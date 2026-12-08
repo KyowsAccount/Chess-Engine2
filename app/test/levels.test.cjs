@@ -89,8 +89,8 @@ const spy = () => { const calls = []; return { calls, analyze: async (...a) => {
   });
   const FORA_DO_LIVRO = 'position fen rnbqkbnr/pppp1ppp/8/4p3/8/5N2/PPPPPPPP/RNBQKB1R w KQkq - 0 2 moves h2h3 a7a6\ngo\n';
   const moveOf = (out) => (out.match(/bestmove (\S+)/) || [])[1];
-  const o1 = await ask(`uci\nsetoption name Level value iniciante\nsetoption name Seed value 11\n${FORA_DO_LIVRO}`);
-  const o2 = await ask(`uci\nsetoption name Level value iniciante\nsetoption name Seed value 11\n${FORA_DO_LIVRO}`);
+  const o1 = await ask(`uci\nsetoption name Level value ini1\nsetoption name Seed value 11\n${FORA_DO_LIVRO}`);
+  const o2 = await ask(`uci\nsetoption name Level value ini1\nsetoption name Seed value 11\n${FORA_DO_LIVRO}`);
   const fen = core.step(core.step('rnbqkbnr/pppp1ppp/8/4p3/8/5N2/PPPPPPPP/RNBQKB1R w KQkq - 0 2', 'h2h3').fen, 'a7a6').fen;
   check('adaptador anuncia as opções Level e Seed', /option name Level type combo/.test(o1) && /option name Seed/.test(o1) && /uciok/.test(o1));
   check('adaptador joga um lance legal', core.legal(fen).moves.includes(moveOf(o1)), o1);

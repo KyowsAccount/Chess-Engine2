@@ -1,0 +1,56 @@
+# 2026-12-08T23:14:48Z  commit 3b0674a  4 núcleos
+# comando: tools/target/release/chess-tools play --engine1 app/test/levels_uci.sh --engine1-option Level=casual --engine1-option Config={"erro":0.45} --engine2 app/test/levels_uci.sh --engine2-option Level=casual --engine2-option Config={"erro":0.30} --games 30 --tc 20000+200 --seed 500 --concurrency 3
+
+30 partidas, relógio 20000+200 ms por lado, abertura aleatória de 6 meios-lances, semente 500
+motor 1: Mapinguari-niveis | /home/user/Chess-Engine2/app/test/levels_uci.sh | opções: Level=casual; Config={"erro":0.45}
+motor 2: Mapinguari-niveis | /home/user/Chess-Engine2/app/test/levels_uci.sh | opções: Level=casual; Config={"erro":0.30}
+(mesmo programa nos dois lados: cada partida tem uma abertura diferente)
+
+Jogo   1 (motor 1 de brancas): motor 2 vence por xeque-mate em 98 meios-lances
+Jogo   2 (motor 1 de pretas ): motor 2 vence por xeque-mate em 107 meios-lances
+Jogo   3 (motor 1 de brancas): motor 2 vence por xeque-mate em 138 meios-lances
+Jogo   5 (motor 1 de brancas): motor 2 vence por xeque-mate em 128 meios-lances
+Jogo   4 (motor 1 de pretas ): motor 2 vence por xeque-mate em 143 meios-lances
+Jogo   6 (motor 1 de pretas ): motor 2 vence por xeque-mate em 115 meios-lances
+Jogo   7 (motor 1 de brancas): motor 2 vence por xeque-mate em 128 meios-lances
+Jogo   9 (motor 1 de brancas): motor 2 vence por xeque-mate em 120 meios-lances
+Jogo   8 (motor 1 de pretas ): motor 2 vence por xeque-mate em 201 meios-lances
+Jogo  11 (motor 1 de brancas): motor 2 vence por xeque-mate em 60 meios-lances
+Jogo  10 (motor 1 de pretas ): empate por tripla repetição em 171 meios-lances
+Jogo  12 (motor 1 de pretas ): motor 2 vence por xeque-mate em 123 meios-lances
+Jogo  13 (motor 1 de brancas): motor 2 vence por xeque-mate em 102 meios-lances
+Jogo  14 (motor 1 de pretas ): motor 2 vence por xeque-mate em 71 meios-lances
+Jogo  16 (motor 1 de pretas ): motor 2 vence por xeque-mate em 57 meios-lances
+Jogo  15 (motor 1 de brancas): empate por material insuficiente em 217 meios-lances
+Jogo  17 (motor 1 de brancas): motor 2 vence por xeque-mate em 122 meios-lances
+Jogo  18 (motor 1 de pretas ): motor 2 vence por xeque-mate em 177 meios-lances
+Jogo  19 (motor 1 de brancas): motor 2 vence por xeque-mate em 176 meios-lances
+Jogo  20 (motor 1 de pretas ): motor 1 vence por xeque-mate em 164 meios-lances
+Jogo  21 (motor 1 de brancas): motor 2 vence por xeque-mate em 108 meios-lances
+Jogo  23 (motor 1 de brancas): motor 2 vence por xeque-mate em 116 meios-lances
+Jogo  24 (motor 1 de pretas ): empate por afogamento em 133 meios-lances
+Jogo  22 (motor 1 de pretas ): empate por material insuficiente em 248 meios-lances
+Jogo  25 (motor 1 de brancas): motor 2 vence por xeque-mate em 128 meios-lances
+Jogo  27 (motor 1 de brancas): motor 2 vence por xeque-mate em 108 meios-lances
+Jogo  26 (motor 1 de pretas ): motor 1 vence por xeque-mate em 216 meios-lances
+Jogo  28 (motor 1 de pretas ): motor 2 vence por xeque-mate em 149 meios-lances
+Jogo  29 (motor 1 de brancas): motor 2 vence por xeque-mate em 120 meios-lances
+Jogo  30 (motor 1 de pretas ): motor 2 vence por xeque-mate em 67 meios-lances
+
+=== Resumo (30 partidas, 30 distintas) ===
+Motor 1 (Mapinguari-niveis): +2 =4 -24
+Motor 2 (Mapinguari-niveis)
+Placar do motor 1: 13.3%  |  diferença de Elo (motor 1 menos motor 2): -325 [-600 a -204] (95%, trinomial)  |  chance de o motor 1 ser melhor: 0.0%
+  O Elo é a diferença entre estes dois motores neste controle de tempo, não um valor absoluto. Aberturas pareadas deixam a margem um pouco otimista.
+Como terminaram:
+  xeque-mate               26
+  afogamento               1
+  tripla repetição         1
+  material insuficiente    2
+Meios-lances por partida: média 133, menor 57, maior 248
+Menor sobra de relógio depois de um lance: 19987.3 ms
+Falhas do motor 1 (Mapinguari-niveis): lances ilegais 0 | estouros de tempo 0 | falhas/travadas 0
+Falhas do motor 2 (Mapinguari-niveis): lances ilegais 0 | estouros de tempo 0 | falhas/travadas 0
+RESULTADO: OK
+
+# saída da ferramenta: 0 (0 = nenhuma falha de nenhum lado)

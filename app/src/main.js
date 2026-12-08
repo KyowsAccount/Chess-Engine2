@@ -18,7 +18,7 @@ let BOOK = { next: {}, names: {}, errors: [] };
 rules.buildBook(BOOK_LINES, START_FEN).then((b) => { BOOK = b; render(); });
 
 const S = {
-  gid: 0, human: 'w', level: 'medio', orientation: 'w',
+  gid: 0, human: 'w', level: 'int2', orientation: 'w',
   fens: [START_FEN], plies: [], view: 0, legalList: [], legalByFrom: new Map(),
   selected: null, drag: null, thinking: false, over: null, animate: false,
   evalWhite: 0.5, evalText: '', opening: '', endAt: 0,
@@ -33,7 +33,7 @@ const turnOf = (fen) => fen.split(' ')[1];
 const curFen = () => S.fens[S.plies.length];
 const live = () => S.view === S.plies.length;
 const levelCfg = (id) => (id === 'custom' ? S.custom : LEVELS[id]);
-const engineName = (c) => `${S.engines[c].motor === 'stockfish' ? 'Stockfish' : 'Mapinguari'} ${S.engines[c].nome.toLowerCase()}`;
+const engineName = (c) => `${S.engines[c].motor === 'stockfish' ? 'Stockfish' : 'Mapinguari'} ${S.engines[c].nome}`;
 const humansTurn = () => !S.over && !S.thinking && live() && turnOf(curFen()) === S.human;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -303,7 +303,7 @@ function renderEval() {
 function renderStatus() {
   const eve = S.mode === 'motores';
   $('levelline').textContent = eve ? `Motor contra motor${S.paused && !S.over ? ' · em pausa' : ''}`
-    : `Você joga de ${S.human === 'w' ? 'brancas' : 'pretas'} · nível ${levelCfg(S.level).nome.toLowerCase()}${eloText(levelCfg(S.level)) && !levelCfg(S.level).custom ? ` (${eloText(levelCfg(S.level))})` : ''}`;
+    : `Você joga de ${S.human === 'w' ? 'brancas' : 'pretas'} · nível ${levelCfg(S.level).nome}${eloText(levelCfg(S.level)) && !levelCfg(S.level).custom ? ` · ${eloText(levelCfg(S.level))}` : ''}`;
   $('opening').textContent = S.opening;
   const top = S.orientation === 'w' ? 'b' : 'w';
   const who = (c) => eve ? engineName(c) : (c === S.human ? 'Você' : 'Motor');

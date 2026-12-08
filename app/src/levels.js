@@ -12,10 +12,20 @@
 
 const levelScoreCp = typeof scoreCp === 'function' ? scoreCp : require('./labels.js').scoreCp;
 
+// Os degraus abaixo do Casual são o próprio Casual (profundidade 3, com livro) que, em parte dos lances, joga um lance legal ao
+// acaso (`erro`). Não dá para usar o Stockfish de régua abaixo de 1320; o Elo deles vem de uma cadeia de partidas entre
+// vizinhos, a partir do Casual (tools/medicoes/niveis.md).
+const CASUAL = { depth: 3, multipv: 3, margin: 90 };
+
 const LEVELS = {
-  iniciante: { nome: 'Iniciante', desc: 'Joga rápido e comete erros', depth: 2, multipv: 5, margin: 250, elo: { abaixo: 1320 } },
-  casual: { nome: 'Casual', desc: 'Vê as ameaças simples', depth: 3, multipv: 3, margin: 90, elo: { valor: 1370, margem: 120 } },
-  medio: { nome: 'Intermediário', desc: 'Joga com cuidado', depth: 5, multipv: 1, elo: { valor: 1700, margem: 110 } },
+  ini1: { nome: 'Iniciante I', desc: 'Joga ao acaso em 52% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.52 },
+  ini2: { nome: 'Iniciante II', desc: 'Joga ao acaso em 37% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.37 },
+  int1: { nome: 'Intermediário I', desc: 'Joga ao acaso em 27% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.27 },
+  int2: { nome: 'Intermediário II', desc: 'Joga ao acaso em 15% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.15 },
+  int3: { nome: 'Intermediário III', desc: 'Joga ao acaso em 11% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.11 },
+  amador: { nome: 'Amador', desc: 'Joga ao acaso em 5,5% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.055 },
+  casual: { nome: 'Casual', desc: 'Vê as ameaças simples', ...CASUAL, elo: { valor: 1370, margem: 120 } },
+  medio: { nome: 'Avançado', desc: 'Joga com cuidado', depth: 5, multipv: 1, elo: { valor: 1700, margem: 110 } },
   forte: { nome: 'Forte', desc: 'Pensa cerca de 1 segundo por lance', depth: 14, movetime: 900, multipv: 1, elo: { valor: 1980, margem: 120 } },
   maximo: { nome: 'Máximo', desc: 'Pensa até 3 segundos por lance', depth: 20, movetime: 2800, multipv: 1, elo: { valor: 1970, margem: 120 } },
   // Stockfish 19 lite do site (WebAssembly), limitado pelo UCI_Elo dele, 0,5 s por lance. O lite joga uns 95 Elo abaixo do número

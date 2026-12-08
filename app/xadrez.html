@@ -580,21 +580,33 @@ if (typeof module !== 'undefined') module.exports = { LABELS, LIMITS, GREAT, MIS
 
 const levelScoreCp = typeof scoreCp === 'function' ? scoreCp : require('./labels.js').scoreCp;
 
+// Os degraus abaixo do Casual são o próprio Casual (profundidade 3, com livro) que, em parte dos lances, joga um lance legal ao
+// acaso (`erro`). Não dá para usar o Stockfish de régua abaixo de 1320; o Elo deles vem de uma cadeia de partidas entre
+// vizinhos, a partir do Casual (tools/medicoes/niveis.md).
+const CASUAL = { depth: 3, multipv: 3, margin: 90 };
+
 const LEVELS = {
-  iniciante: { nome: 'Iniciante', desc: 'Joga rápido e comete erros', depth: 2, multipv: 5, margin: 250, elo: { abaixo: 1320 } },
-  casual: { nome: 'Casual', desc: 'Vê as ameaças simples', depth: 3, multipv: 3, margin: 90, elo: { valor: 1370, margem: 120 } },
-  medio: { nome: 'Intermediário', desc: 'Joga com cuidado', depth: 5, multipv: 1, elo: { valor: 1700, margem: 110 } },
+  ini1: { nome: 'Iniciante I', desc: 'Joga ao acaso em 52% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.52 },
+  ini2: { nome: 'Iniciante II', desc: 'Joga ao acaso em 37% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.37 },
+  int1: { nome: 'Intermediário I', desc: 'Joga ao acaso em 27% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.27 },
+  int2: { nome: 'Intermediário II', desc: 'Joga ao acaso em 15% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.15 },
+  int3: { nome: 'Intermediário III', desc: 'Joga ao acaso em 11% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.11 },
+  amador: { nome: 'Amador', desc: 'Joga ao acaso em 5,5% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.055 },
+  casual: { nome: 'Casual', desc: 'Vê as ameaças simples', ...CASUAL, elo: { valor: 1370, margem: 120 } },
+  medio: { nome: 'Avançado', desc: 'Joga com cuidado', depth: 5, multipv: 1, elo: { valor: 1700, margem: 110 } },
   forte: { nome: 'Forte', desc: 'Pensa cerca de 1 segundo por lance', depth: 14, movetime: 900, multipv: 1, elo: { valor: 1980, margem: 120 } },
   maximo: { nome: 'Máximo', desc: 'Pensa até 3 segundos por lance', depth: 20, movetime: 2800, multipv: 1, elo: { valor: 1970, margem: 120 } },
-  // Stockfish 19 lite do site (WebAssembly), limitado pelo UCI_Elo dele, 0,5 s por lance. Os nomes são só referência aos
-  // títulos do xadrez: o Elo é o da escala do Stockfish, que não é a da FIDE nem a do chess.com.
-  sf2000: { nome: 'Especialista', desc: 'Stockfish limitado a 2000', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2000, movetime: 500, elo: { nominal: 2000 } },
-  sf2200: { nome: 'Mestre Nacional', desc: 'Stockfish limitado a 2200', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2200, movetime: 500, elo: { nominal: 2200 } },
-  sf2400: { nome: 'Mestre Internacional', desc: 'Stockfish limitado a 2400', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2400, movetime: 500, elo: { nominal: 2400 } },
-  sf2600: { nome: 'Grande Mestre', desc: 'Stockfish limitado a 2600', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2600, movetime: 500, elo: { nominal: 2600 } },
-  sf2800: { nome: 'Super Grande Mestre', desc: 'Stockfish limitado a 2800', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2800, movetime: 500, elo: { nominal: 2800 } },
-  sf3190: { nome: 'Monstro', desc: 'O máximo que o Stockfish deixa limitar (3190)', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 3190, movetime: 500, elo: { nominal: 3190 } },
-  sflivre: { nome: 'Stockfish sem limite', desc: 'Sem limite de força; depende do aparelho', motor: 'stockfish', grupo: 'stockfish', book: false, movetime: 500 },
+  // Stockfish 19 lite do site (WebAssembly), limitado pelo UCI_Elo dele, 0,5 s por lance. O lite joga uns 95 Elo abaixo do número
+  // do UCI_Elo (medido em 2200, 2800 e 3190: tools/medicoes/niveis.md), então cada nível usa o UCI_Elo do alvo + 95. O teto do
+  // Stockfish é 3190, onde não dá para compensar: o Monstro vale o que o lite mede ali (≈3070). Os nomes são só referência aos
+  // títulos do xadrez; o Elo é o da escala do Stockfish, que não é a da FIDE nem a do chess.com.
+  sf2000: { nome: 'Especialista', desc: 'Stockfish lite, 0,5 s por lance', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2095, movetime: 500, elo: { valor: 2000, margem: 100, estimado: true } },
+  sf2200: { nome: 'Mestre Nacional', desc: 'Stockfish lite, 0,5 s por lance', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2295, movetime: 500, elo: { valor: 2200, margem: 100, estimado: true } },
+  sf2400: { nome: 'Mestre Internacional', desc: 'Stockfish lite, 0,5 s por lance', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2495, movetime: 500, elo: { valor: 2400, margem: 100, estimado: true } },
+  sf2600: { nome: 'Grande Mestre', desc: 'Stockfish lite, 0,5 s por lance', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2695, movetime: 500, elo: { valor: 2600, margem: 100, estimado: true } },
+  sf2800: { nome: 'Super Grande Mestre', desc: 'Stockfish lite, 0,5 s por lance', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2895, movetime: 500, elo: { valor: 2800, margem: 100, estimado: true } },
+  sf3070: { nome: 'Monstro', desc: 'O máximo que o Stockfish deixa limitar (3190)', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 3190, movetime: 500, elo: { valor: 3070, margem: 90 } },
+  sflivre: { nome: 'Stockfish sem limite', desc: 'Sem limite de força: acima de 3190. Depende do aparelho', motor: 'stockfish', grupo: 'stockfish', book: false, movetime: 500 },
 };
 
 const CUSTOM_STYLES = { melhor: 'Só os melhores lances', pior: 'Só os piores lances', aleatorio: 'Lances ao acaso' };
@@ -613,7 +625,6 @@ function customConfig(estilo, depth) {
 // Stockfish consegue ter, 1320: sem âncora para medir). O personalizado não foi medido.
 function eloText(cfg) {
   if (cfg.elo && cfg.elo.abaixo) return `abaixo de ${cfg.elo.abaixo}`;
-  if (cfg.elo && cfg.elo.nominal) return `Elo ${cfg.elo.nominal} do Stockfish`;
   if (cfg.elo) return `Elo ≈ ${cfg.elo.valor} ±${cfg.elo.margem}${cfg.elo.estimado ? ' (estimado)' : ''}`;
   return cfg.custom ? 'Elo não medido' : '';
 }
@@ -1069,7 +1080,7 @@ let BOOK = { next: {}, names: {}, errors: [] };
 rules.buildBook(BOOK_LINES, START_FEN).then((b) => { BOOK = b; render(); });
 
 const S = {
-  gid: 0, human: 'w', level: 'medio', orientation: 'w',
+  gid: 0, human: 'w', level: 'int2', orientation: 'w',
   fens: [START_FEN], plies: [], view: 0, legalList: [], legalByFrom: new Map(),
   selected: null, drag: null, thinking: false, over: null, animate: false,
   evalWhite: 0.5, evalText: '', opening: '', endAt: 0,
@@ -1084,7 +1095,7 @@ const turnOf = (fen) => fen.split(' ')[1];
 const curFen = () => S.fens[S.plies.length];
 const live = () => S.view === S.plies.length;
 const levelCfg = (id) => (id === 'custom' ? S.custom : LEVELS[id]);
-const engineName = (c) => `${S.engines[c].motor === 'stockfish' ? 'Stockfish' : 'Mapinguari'} ${S.engines[c].nome.toLowerCase()}`;
+const engineName = (c) => `${S.engines[c].motor === 'stockfish' ? 'Stockfish' : 'Mapinguari'} ${S.engines[c].nome}`;
 const humansTurn = () => !S.over && !S.thinking && live() && turnOf(curFen()) === S.human;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -1354,7 +1365,7 @@ function renderEval() {
 function renderStatus() {
   const eve = S.mode === 'motores';
   $('levelline').textContent = eve ? `Motor contra motor${S.paused && !S.over ? ' · em pausa' : ''}`
-    : `Você joga de ${S.human === 'w' ? 'brancas' : 'pretas'} · nível ${levelCfg(S.level).nome.toLowerCase()}${eloText(levelCfg(S.level)) && !levelCfg(S.level).custom ? ` (${eloText(levelCfg(S.level))})` : ''}`;
+    : `Você joga de ${S.human === 'w' ? 'brancas' : 'pretas'} · nível ${levelCfg(S.level).nome}${eloText(levelCfg(S.level)) && !levelCfg(S.level).custom ? ` · ${eloText(levelCfg(S.level))}` : ''}`;
   $('opening').textContent = S.opening;
   const top = S.orientation === 'w' ? 'b' : 'w';
   const who = (c) => eve ? engineName(c) : (c === S.human ? 'Você' : 'Motor');

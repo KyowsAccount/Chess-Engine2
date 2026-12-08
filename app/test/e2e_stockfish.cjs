@@ -77,7 +77,7 @@ const server = http.createServer((req, res) => {
   const opcoes = await page.evaluate(() => [...document.querySelectorAll('#eve-w optgroup')].map((g) => g.label));
   check('motor contra motor: as listas têm os grupos Mapinguari, Stockfish e Estilos', ['Mapinguari', 'Stockfish 19 (só no site)', 'Estilos'].every((l) => opcoes.includes(l)), opcoes);
   await page.selectOption('#eve-w', 'sf2200'); await page.selectOption('#eve-b', 'casual');
-  await page.selectOption('#speed', '300');
+  await page.evaluate(() => { document.getElementById('speed').value = '300'; });  // o seletor só aparece depois que a partida começa
   await page.click('#newform button[type=submit]');
   await waitFor(() => S.mode === 'motores' && S.plies.length >= 4, null, 60000);
   const eve = await page.evaluate(() => ({ nomes: [engineName('w'), engineName('b')], motor: S.engines.w.motor, n: S.plies.length }));

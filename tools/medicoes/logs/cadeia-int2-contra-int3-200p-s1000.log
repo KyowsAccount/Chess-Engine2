@@ -1,0 +1,33 @@
+# 2026-12-08T23:17:50Z  commit 3b0674a  4 núcleos
+# comando: tools/target/release/chess-tools play --engine1 app/test/levels_uci.sh --engine1-option Level=int2 --engine2 app/test/levels_uci.sh --engine2-option Level=int3 --games 200 --tc 20000+200 --seed 1000 --concurrency 4
+
+200 partidas, relógio 20000+200 ms por lado, abertura aleatória de 6 meios-lances, semente 1000
+motor 1: Mapinguari-niveis | /home/user/Chess-Engine2/app/test/levels_uci.sh | opções: Level=int2
+motor 2: Mapinguari-niveis | /home/user/Chess-Engine2/app/test/levels_uci.sh | opções: Level=int3
+(mesmo programa nos dois lados: cada partida tem uma abertura diferente)
+
+Jogo   4 (motor 1 de pretas ): motor 2 vence por xeque-mate em 115 meios-lances
+Jogo   3 (motor 1 de brancas): motor 2 vence por xeque-mate em 104 meios-lances
+Jogo   1 (motor 1 de brancas): motor 2 vence por xeque-mate em 196 meios-lances
+Jogo   2 (motor 1 de pretas ): motor 1 vence por xeque-mate em 152 meios-lances
+Jogo   5 (motor 1 de brancas): motor 2 vence por xeque-mate em 120 meios-lances
+Jogo   6 (motor 1 de pretas ): motor 1 vence por xeque-mate em 88 meios-lances
+Jogo   7 (motor 1 de brancas): motor 2 vence por xeque-mate em 78 meios-lances
+Jogo   8 (motor 1 de pretas ): motor 1 vence por xeque-mate em 234 meios-lances
+Jogo  10 (motor 1 de pretas ): motor 1 vence por xeque-mate em 214 meios-lances
+Jogo   9 (motor 1 de brancas): motor 2 vence por xeque-mate em 106 meios-lances
+Jogo  11 (motor 1 de brancas): motor 1 vence por xeque-mate em 67 meios-lances
+Jogo  13 (motor 1 de brancas): motor 2 vence por xeque-mate em 88 meios-lances
+Jogo  12 (motor 1 de pretas ): motor 2 vence por xeque-mate em 163 meios-lances
+Jogo  14 (motor 1 de pretas ): motor 1 vence por xeque-mate em 92 meios-lances
+Jogo  15 (motor 1 de brancas): motor 1 vence por xeque-mate em 65 meios-lances
+Jogo  16 (motor 1 de pretas ): motor 1 vence por xeque-mate em 110 meios-lances
+Jogo  18 (motor 1 de pretas ): empate por tripla repetição em 159 meios-lances
+Jogo  17 (motor 1 de brancas): motor 1 vence por xeque-mate em 91 meios-lances
+Jogo  21 (motor 1 de brancas): motor 1 vence por xeque-mate em 7 meios-lances
+Jogo  19 (motor 1 de brancas): motor 2 vence por xeque-mate em 162 meios-lances
+Jogo  20 (motor 1 de pretas ): motor 2 vence por xeque-mate em 181 meios-lances
+Jogo  23 (motor 1 de brancas): motor 2 vence por xeque-mate em 102 meios-lances
+Jogo  22 (motor 1 de pretas ): motor 2 vence por xeque-mate em 165 meios-lances
+Jogo  24 (motor 1 de pretas ): motor 1 vence por xeque-mate em 100 meios-lances
+Jogo  25 (motor 1 de brancas): motor 1 vence por xeque-mate em 175 meios-lances
