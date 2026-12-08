@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess-Engine2 · jogar</title>
+<style>{{CSS}}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">{{SYMBOLS}}</svg>
+<main class="app">
+  <section class="stage" aria-label="Tabuleiro">
+    <div class="bar" id="evalbar" title="Quem está melhor, segundo o motor"><div class="bar-fill" id="evalfill"></div></div>
+    <div class="board-col">
+      <div class="who" id="who-top"></div>
+      <div class="board-wrap">
+        <div class="board" id="board" role="application" aria-label="Tabuleiro de xadrez"></div>
+        <div class="promo" id="promo" hidden></div>
+      </div>
+      <div class="who" id="who-bottom"></div>
+      <div class="strip" id="strip" aria-label="Linha do jogo: um traço por lance, na cor do rótulo"></div>
+    </div>
+  </section>
+  <aside class="notebook">
+    <header>
+      <h1>Chess-Engine2</h1>
+      <p class="sub" id="levelline"></p>
+    </header>
+    <p class="opening" id="opening"></p>
+    <ol class="moves" id="moves" aria-label="Lances da partida"></ol>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <div class="summary" id="summary" hidden></div>
+    <div class="actions">
+      <button class="primary" id="btn-new">Nova partida</button>
+      <button id="btn-undo">Desfazer</button>
+      <button id="btn-flip">Virar</button>
+    </div>
+    <details>
+      <summary>Como os rótulos funcionam</summary>
+      <ul id="legend"></ul>
+      <p>O motor avalia a posição antes e depois de cada lance (profundidade 6, duas linhas) e compara com o melhor lance dele. Por isso o rótulo é a opinião deste motor, que é bem mais fraco que um Stockfish, e não a de uma análise profunda. Brilhante é raro: exige um sacrifício que vale a pena sob a melhor defesa.</p>
+    </details>
+  </aside>
+</main>
+
+<dialog id="dlg">
+  <form method="dialog" id="newform">
+    <h2>Nova partida</h2>
+    <fieldset>
+      <legend>Você joga de</legend>
+      <div class="choices cols">
+        <label><input type="radio" name="color" value="w" checked><span class="opt">Brancas</span></label>
+        <label><input type="radio" name="color" value="b"><span class="opt">Pretas</span></label>
+        <label><input type="radio" name="color" value="r"><span class="opt">Sorteio</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Nível do motor</legend>
+      <div class="choices" id="levels"></div>
+    </fieldset>
+    <div class="dialog-actions">
+      <button type="button" id="dlg-cancel">Cancelar</button>
+      <button type="submit" class="primary" value="ok">Jogar</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="application/octet-stream" id="wasm-b64">{{WASM}}</script>
+<script>{{JS}}</script>
+</body>
+</html>

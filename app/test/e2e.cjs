@@ -1,0 +1,118 @@
+// Teste ponta a ponta do app: abre o arquivo único por file:// num navegador de verdade e joga.
+// Uso: node app/test/e2e.cjs [pasta-para-capturas]   (precisa do Playwright; sem ele, pula)
+const path = require('node:path');
+let chromium;
+try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwright não encontrado: teste de tela pulado.'); process.exit(0); }
+
+const shots = process.argv[2];
+const url = 'file://' + path.resolve(__dirname, '../xadrez.html');
+let failures = 0, total = 0;
+const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name}`); else { failures++; console.log(`ERRO  ${name}${detail !== undefined ? ': ' + JSON.stringify(detail) : ''}`); } };
+
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(e.message));
+  const shot = async (name) => { if (shots) await page.screenshot({ path: path.join(shots, name + '.png') }); };
+  const text = (sel) => page.locator(sel).innerText();
+  const plies = () => page.evaluate(() => S.plies.map((p) => ({ san: p.san, label: p.label })));
+  const waitFor = (fn, arg, ms = 25000) => page.waitForFunction(fn, arg, { timeout: ms });
+
+  await page.goto(url);
+  await waitFor(() => document.querySelectorAll('#board .sq').length === 64 && /Sua vez/.test(document.getElementById('status').textContent));
+  check('abre por file:// e mostra 64 casas e "Sua vez"', true);
+  check('workers criados (não caiu no modo sem worker)', await page.evaluate(() => !!rules.worker && !!analysis.worker));
+
+  // 1) clicar: e2-e4, o motor responde, os rótulos chegam
+  await page.click('[data-sq="e2"]');
+  check('clicar numa peça mostra os destinos legais', (await page.locator('.sq.hint').count()) === 2);
+  await page.click('[data-sq="e4"]');
+  await waitFor(() => S.plies.length >= 2 && !S.thinking);
+  await waitFor(() => S.plies.every((p) => p.label), null, 30000);
+  let p = await plies();
+  check('lance do jogador registrado em SAN', p[0].san === 'e4', p);
+  check('1.e4 é Livro', p[0].label === 'livro', p);
+  check('o motor respondeu com um lance legal', p.length === 2 && /^[a-hNBRQKO]/.test(p[1].san), p);
+  await shot('02-jogo');
+
+  // 2) desfazer volta ao começo
+  await page.click('#btn-undo');
+  await waitFor(() => S.plies.length === 0);
+  check('desfazer volta à posição inicial com a vez do jogador', await page.evaluate(() => S.view === 0 && turnOf(curFen()) === 'w'));
+
+  // 3) arrastar d2-d4 com o mouse
+  const a = await page.locator('[data-sq="d2"]').boundingBox(), b = await page.locator('[data-sq="d4"]').boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await waitFor(() => S.plies.length >= 1);
+  p = await plies();
+  check('arrastar d2 até d4 joga 1.d4', p[0].san === 'd4', p);
+  await waitFor(() => S.plies.length >= 2 && !S.thinking);
+
+  // 4) lance ilegal por clique é ignorado
+  await page.click('[data-sq="a1"]'); await page.click('[data-sq="a5"]');
+  check('lance ilegal não muda a partida', (await plies()).length === 2);
+
+  // 5) revisar: clicar no lance 1 mostra a posição e bloqueia jogar
+  await page.click('.mv[data-i="1"]');
+  check('revisão mostra "Revendo" e não deixa jogar', /Revendo/.test(await text('#status')) && (await page.evaluate(() => !humansTurn())));
+  await page.click('#btn-live');
+  check('voltar à partida', await page.evaluate(() => live()));
+
+  // 6) virar o tabuleiro
+  const firstBefore = await page.locator('#board .sq').first().getAttribute('data-sq');
+  await page.click('#btn-flip');
+  const firstAfter = await page.locator('#board .sq').first().getAttribute('data-sq');
+  check('virar tabuleiro inverte a orientação', firstBefore === 'a8' && firstAfter === 'h1', [firstBefore, firstAfter]);
+  await page.click('#btn-flip');
+
+  // 7) mate do tolo injetado: fim de partida, resumo e rótulo Capivarada no g4
+  await page.evaluate(async () => {
+    await newGame('w', 'medio');
+    for (const m of ['f2f3', 'e7e5', 'g2g4', 'd8h4']) await applyMove(m);
+  });
+  await waitFor(() => S.over && S.plies.every((p) => p.label), null, 40000);
+  p = await plies();
+  check('fim de partida: xeque-mate, o motor venceu', /Xeque-mate\. O motor venceu/.test(await text('#status')));
+  check('g4 (mate do tolo) é Capivarada', p[2].label === 'capivarada', p);
+  check('resumo da partida aparece', await page.locator('#summary').isVisible());
+  await shot('03-fim');
+
+  // 8) promoção: posição montada, o seletor aparece e a dama é escolhida
+  await page.evaluate(async () => {
+    S.gid++; S.fens = ['8/P6k/8/8/8/8/8/K7 w - - 0 1']; S.plies = []; S.view = 0; S.over = null; S.human = 'w';
+    setLegal((await rules.legal(S.fens[0])).moves); render();
+  });
+  await page.click('[data-sq="a7"]'); await page.click('[data-sq="a8"]');
+  check('promoção abre o seletor', await page.locator('#promo').isVisible());
+  await shot('04-promocao');
+  await page.click('#promo button[data-uci="a7a8q"]');
+  await waitFor(() => S.plies.length >= 1);
+  check('promoção a dama: a7a8=Q', (await plies())[0].san.startsWith('a8=Q'), await plies());
+
+  // 9) nova partida pelo diálogo, como pretas
+  await page.click('#btn-new');
+  await page.locator('input[name=color][value=b]').check({ force: true });
+  await page.locator('input[name=level][value=casual]').check({ force: true });
+  await shot('05-dialogo');
+  await page.click('#newform button[type=submit]');
+  await waitFor(() => S.human === 'b' && S.plies.length >= 1 && !S.thinking, null, 20000);
+  check('nova partida como pretas: o motor abre e o tabuleiro vira', await page.evaluate(() => S.orientation === 'b' && turnOf(curFen()) === 'b'));
+  await shot('06-pretas');
+
+  // 10) celular
+  await page.setViewportSize({ width: 390, height: 844 });
+  await shot('07-celular');
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  check('celular: sem rolagem horizontal', !overflow);
+
+  check('nenhum erro no console durante todo o teste', errors.length === 0, errors);
+  await browser.close();
+  console.log(`\n${total} verificações, ${failures} falha(s).`);
+  process.exit(failures ? 1 : 0);
+})().catch((e) => { console.log('FALHOU:', e.message); process.exit(1); });

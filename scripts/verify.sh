@@ -21,6 +21,10 @@ echo "== app: livro de aberturas e rótulos dos lances (motor em WebAssembly) ==
 node --no-warnings app/test/book.test.cjs | tail -2
 node --no-warnings app/test/labels.test.cjs | tail -2
 
+echo "== app: montar o arquivo único e jogar nele num navegador de verdade =="
+python3 app/build.py
+node app/test/e2e.cjs | tail -2
+
 echo "== ferramenta Rust: compilar e testar =="
 (cd tools && cargo build --release -q && cargo test --release -q)
 
