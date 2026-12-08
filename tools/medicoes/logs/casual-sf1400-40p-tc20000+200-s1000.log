@@ -1,0 +1,63 @@
+# 2026-12-08T18:39:06Z  commit b6e7088  4 núcleos
+# Stockfish 19 by the Stockfish developers (see AUTHORS file)
+# comando: tools/target/release/chess-tools play --engine1 app/test/levels_uci.sh --engine1-option Level=casual --engine2 /opt/stockfish19/stockfish --engine2-option Threads=1 --engine2-option Hash=16 --engine2-option Move Overhead=20 --engine2-option UCI_LimitStrength=true --engine2-option UCI_Elo=1400 --games 40 --tc 20000+200 --seed 1000 --concurrency 3
+
+40 partidas, relógio 20000+200 ms por lado, abertura aleatória de 6 meios-lances, semente 1000
+motor 1: Mapinguari-niveis | /home/user/Chess-Engine2/app/test/levels_uci.sh | opções: Level=casual
+motor 2: Stockfish 19 | /opt/stockfish19/stockfish | opções: Threads=1; Hash=16; Move Overhead=20; UCI_LimitStrength=true; UCI_Elo=1400
+
+Jogo   3 (motor 1 de brancas): motor 2 vence por xeque-mate em 52 meios-lances
+Jogo   2 (motor 1 de pretas ): motor 2 vence por xeque-mate em 77 meios-lances
+Jogo   1 (motor 1 de brancas): motor 1 vence por xeque-mate em 107 meios-lances
+Jogo   4 (motor 1 de pretas ): motor 1 vence por xeque-mate em 84 meios-lances
+Jogo   6 (motor 1 de pretas ): motor 2 vence por xeque-mate em 51 meios-lances
+Jogo   5 (motor 1 de brancas): motor 2 vence por xeque-mate em 76 meios-lances
+Jogo   7 (motor 1 de brancas): motor 2 vence por xeque-mate em 26 meios-lances
+Jogo   8 (motor 1 de pretas ): motor 1 vence por xeque-mate em 96 meios-lances
+Jogo   9 (motor 1 de brancas): motor 1 vence por xeque-mate em 113 meios-lances
+Jogo  10 (motor 1 de pretas ): motor 2 vence por xeque-mate em 219 meios-lances
+Jogo  11 (motor 1 de brancas): motor 1 vence por xeque-mate em 91 meios-lances
+Jogo  12 (motor 1 de pretas ): motor 1 vence por xeque-mate em 180 meios-lances
+Jogo  13 (motor 1 de brancas): motor 2 vence por xeque-mate em 78 meios-lances
+Jogo  14 (motor 1 de pretas ): motor 1 vence por xeque-mate em 84 meios-lances
+Jogo  15 (motor 1 de brancas): motor 2 vence por xeque-mate em 58 meios-lances
+Jogo  17 (motor 1 de brancas): motor 1 vence por xeque-mate em 59 meios-lances
+Jogo  16 (motor 1 de pretas ): motor 2 vence por xeque-mate em 119 meios-lances
+Jogo  18 (motor 1 de pretas ): motor 2 vence por xeque-mate em 85 meios-lances
+Jogo  19 (motor 1 de brancas): motor 1 vence por xeque-mate em 59 meios-lances
+Jogo  21 (motor 1 de brancas): motor 1 vence por xeque-mate em 67 meios-lances
+Jogo  20 (motor 1 de pretas ): motor 2 vence por xeque-mate em 241 meios-lances
+Jogo  22 (motor 1 de pretas ): motor 2 vence por xeque-mate em 121 meios-lances
+Jogo  23 (motor 1 de brancas): motor 2 vence por xeque-mate em 140 meios-lances
+Jogo  24 (motor 1 de pretas ): motor 1 vence por xeque-mate em 84 meios-lances
+Jogo  25 (motor 1 de brancas): motor 2 vence por xeque-mate em 74 meios-lances
+Jogo  27 (motor 1 de brancas): motor 1 vence por xeque-mate em 93 meios-lances
+Jogo  26 (motor 1 de pretas ): motor 2 vence por xeque-mate em 127 meios-lances
+Jogo  28 (motor 1 de pretas ): motor 2 vence por xeque-mate em 65 meios-lances
+Jogo  29 (motor 1 de brancas): motor 1 vence por xeque-mate em 93 meios-lances
+Jogo  30 (motor 1 de pretas ): motor 2 vence por xeque-mate em 87 meios-lances
+Jogo  32 (motor 1 de pretas ): motor 2 vence por xeque-mate em 49 meios-lances
+Jogo  31 (motor 1 de brancas): motor 2 vence por xeque-mate em 314 meios-lances
+Jogo  33 (motor 1 de brancas): motor 2 vence por xeque-mate em 90 meios-lances
+Jogo  34 (motor 1 de pretas ): motor 1 vence por xeque-mate em 86 meios-lances
+Jogo  35 (motor 1 de brancas): motor 1 vence por xeque-mate em 97 meios-lances
+Jogo  36 (motor 1 de pretas ): motor 1 vence por xeque-mate em 208 meios-lances
+Jogo  37 (motor 1 de brancas): motor 2 vence por xeque-mate em 74 meios-lances
+Jogo  38 (motor 1 de pretas ): motor 1 vence por xeque-mate em 166 meios-lances
+Jogo  39 (motor 1 de brancas): motor 1 vence por xeque-mate em 81 meios-lances
+Jogo  40 (motor 1 de pretas ): motor 2 vence por xeque-mate em 121 meios-lances
+
+=== Resumo (40 partidas, 40 distintas) ===
+Motor 1 (Mapinguari-niveis): +18 =0 -22
+Motor 2 (Stockfish 19)
+Placar do motor 1: 45.0%  |  diferença de Elo (motor 1 menos motor 2): -35 [-151 a +73] (95%, trinomial)  |  chance de o motor 1 ser melhor: 26.4%
+  O Elo é a diferença entre estes dois motores neste controle de tempo, não um valor absoluto. Aberturas pareadas deixam a margem um pouco otimista.
+Como terminaram:
+  xeque-mate               40
+Meios-lances por partida: média 104, menor 26, maior 314
+Menor sobra de relógio depois de um lance: 67.8 ms
+Falhas do motor 1 (Mapinguari-niveis): lances ilegais 0 | estouros de tempo 0 | falhas/travadas 0
+Falhas do motor 2 (Stockfish 19): lances ilegais 0 | estouros de tempo 0 | falhas/travadas 0
+RESULTADO: OK
+
+# saída da ferramenta: 0 (0 = nenhuma falha de nenhum lado)

@@ -149,6 +149,14 @@ dialog fieldset { border: 0; padding: 0; margin: 0 0 1.1rem; }
 dialog legend { padding: 0; margin-bottom: 0.4rem; color: var(--cal-suave); font-size: 0.88rem; }
 .choices { display: grid; gap: 0.4rem; }
 .choices.cols { grid-template-columns: repeat(3, 1fr); }
+.choices.cols2 { grid-template-columns: repeat(2, 1fr); }
+dialog select, .speed select { width: 100%; padding: 0.5rem 0.6rem; border: 1px solid var(--linha); border-radius: 6px; background: var(--mare-2); color: var(--cal); font: inherit; }
+#custom-box { display: grid; gap: 0.7rem; margin-top: 0.6rem; padding: 0.8rem; border: 1px solid var(--linha); border-radius: 6px; }
+#custom-box label { display: grid; gap: 0.3rem; color: var(--cal-suave); font-size: 0.88rem; }
+#custom-box[hidden], #mode-jogo[hidden], #mode-motores[hidden], #custom-depth-row[hidden] { display: none; }
+.speed { display: flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; color: var(--cal-suave); }
+.speed[hidden] { display: none; }
+.speed select { width: auto; padding: 0.35rem 0.5rem; }
 .opt { display: block; border: 1px solid var(--linha); border-radius: 6px; padding: 0.55rem 0.8rem; cursor: pointer; }
 .opt small { display: block; color: var(--cal-suave); }
 input[type=radio] { position: absolute; opacity: 0; }
@@ -269,6 +277,12 @@ input:checked + .opt small { color: rgba(14, 21, 38, 0.72); }
       <button class="primary" id="btn-new">Nova partida</button>
       <button id="btn-undo">Desfazer</button>
       <button id="btn-flip">Virar</button>
+      <button id="btn-pause" hidden>Pausar</button>
+      <label class="speed" id="speed-row" hidden>Velocidade
+        <select id="speed" aria-label="Velocidade do motor contra motor">
+          <option value="300">Rápida</option><option value="1000">Normal</option><option value="2200">Lenta</option>
+        </select>
+      </label>
     </div>
     <details>
       <summary>Como os rótulos funcionam</summary>
@@ -282,17 +296,38 @@ input:checked + .opt small { color: rgba(14, 21, 38, 0.72); }
   <form method="dialog" id="newform">
     <h2>Nova partida</h2>
     <fieldset>
-      <legend>Você joga de</legend>
-      <div class="choices cols">
-        <label><input type="radio" name="color" value="w" checked><span class="opt">Brancas</span></label>
-        <label><input type="radio" name="color" value="b"><span class="opt">Pretas</span></label>
-        <label><input type="radio" name="color" value="r"><span class="opt">Sorteio</span></label>
+      <legend>Modo</legend>
+      <div class="choices cols2">
+        <label><input type="radio" name="mode" value="jogo" checked><span class="opt">Jogar contra o motor</span></label>
+        <label><input type="radio" name="mode" value="motores"><span class="opt">Motor contra motor</span></label>
       </div>
     </fieldset>
-    <fieldset>
-      <legend>Nível do motor</legend>
-      <div class="choices" id="levels"></div>
-    </fieldset>
+    <div id="mode-jogo">
+      <fieldset>
+        <legend>Você joga de</legend>
+        <div class="choices cols">
+          <label><input type="radio" name="color" value="w" checked><span class="opt">Brancas</span></label>
+          <label><input type="radio" name="color" value="b"><span class="opt">Pretas</span></label>
+          <label><input type="radio" name="color" value="r"><span class="opt">Sorteio</span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Nível do motor</legend>
+        <div class="choices" id="levels"></div>
+        <p class="note" id="elo-note">O Elo é aproximado e na escala do Stockfish (CCRL Blitz), medido em partidas contra o Stockfish 19 com a força limitada, num computador de 4 núcleos. Forte e Máximo pensam por tempo fixo: em aparelhos lentos jogam mais fraco.</p>
+        <div id="custom-box" hidden>
+          <label>Estilo de jogo <select id="custom-style" name="custom-style"></select></label>
+          <label id="custom-depth-row">Profundidade da busca: <output id="custom-depth-out"></output>
+            <input type="range" id="custom-depth" name="custom-depth" min="1" max="10" value="6"></label>
+          <p class="note">O nível personalizado não usa o livro de aberturas e não tem Elo medido.</p>
+        </div>
+      </fieldset>
+    </div>
+    <div id="mode-motores" hidden>
+      <fieldset><legend>Brancas</legend><select id="eve-w" name="eve-w"></select></fieldset>
+      <fieldset><legend>Pretas</legend><select id="eve-b" name="eve-b"></select></fieldset>
+      <p class="note">Os dois motores jogam sozinhos. A velocidade pode ser mudada durante a partida. Ver um lance antigo pausa a partida.</p>
+    </div>
     <div class="dialog-actions">
       <button type="button" id="dlg-cancel">Cancelar</button>
       <button type="submit" class="primary" value="ok">Jogar</button>
@@ -522,6 +557,68 @@ async function labelPly({ analyze, engine, fenBefore, fenAfter, uci, moverIsWhit
 }
 
 if (typeof module !== 'undefined') module.exports = { LABELS, LIMITS, GREAT, MISS, BRILLIANT, scoreCp, winChance, lossOf, classify, explain, accuracy, labelPly };
+
+// Níveis do motor e a escolha do lance. UMA função (chooseEngineMove) serve o app e o adaptador UCI que mede o Elo
+// dos níveis (app/test/levels_uci.cjs): assim o que é medido é exatamente o que o app joga. Tudo aqui é testado no Node.
+//
+// Um nível é uma configuração: { nome, desc, depth, movetime?, multipv, margin?, estilo?, book?, elo? }.
+// `elo`: medido contra o Stockfish 19 limitado (tools/medicoes/niveis.md): { valor, margem } ou { abaixo }.
+//   estilo 'nivel' (padrão): busca na profundidade/tempo do nível e sorteia entre os lances até `margin` cp do melhor;
+//   estilo 'melhor': sempre o melhor lance da busca; 'pior': o lance de MENOR nota da busca; 'aleatorio': lance legal ao acaso.
+// `book` (padrão true): na abertura, joga um lance do livro, sorteado.
+
+const levelScoreCp = typeof scoreCp === 'function' ? scoreCp : require('./labels.js').scoreCp;
+
+const LEVELS = {
+  iniciante: { nome: 'Iniciante', desc: 'Joga rápido e comete erros', depth: 2, multipv: 5, margin: 250, elo: { abaixo: 1320 } },
+  casual: { nome: 'Casual', desc: 'Vê as ameaças simples', depth: 3, multipv: 3, margin: 90, elo: { valor: 1370, margem: 120 } },
+  medio: { nome: 'Intermediário', desc: 'Joga com cuidado', depth: 5, multipv: 1, elo: { valor: 1700, margem: 110 } },
+  forte: { nome: 'Forte', desc: 'Pensa cerca de 1 segundo por lance', depth: 14, movetime: 900, multipv: 1, elo: { valor: 1980, margem: 120 } },
+  maximo: { nome: 'Máximo', desc: 'Pensa até 3 segundos por lance', depth: 20, movetime: 2800, multipv: 1, elo: { valor: 1970, margem: 120 } },
+};
+
+const CUSTOM_STYLES = { melhor: 'Só os melhores lances', pior: 'Só os piores lances', aleatorio: 'Lances ao acaso' };
+// "pior" pede a nota de TODOS os lances: fica raso de propósito (medido no WebAssembly com 48 lances: prof. 3 = 0,6 s, 5 = 2,5 s).
+const CUSTOM_DEPTH = { min: 1, max: 10, maxPior: 5, melhor: 6, pior: 3 };
+
+// Nível personalizado: sem livro de aberturas (o estilo vale desde o primeiro lance) e sem Elo (não foi medido).
+function customConfig(estilo, depth) {
+  if (!CUSTOM_STYLES[estilo]) throw new Error(`estilo desconhecido: ${estilo}`);
+  const teto = estilo === 'pior' ? CUSTOM_DEPTH.maxPior : CUSTOM_DEPTH.max;
+  const d = Math.max(CUSTOM_DEPTH.min, Math.min(teto, Math.round(depth || CUSTOM_DEPTH[estilo] || 4)));
+  return { nome: 'Personalizado', desc: CUSTOM_STYLES[estilo], estilo, depth: d, multipv: 1, book: false, custom: true };
+}
+
+// Elo de um nível, em texto. cfg.elo = { valor, margem } (medido, com a margem de 95%) ou { abaixo } (abaixo do menor Elo que o
+// Stockfish consegue ter, 1320: sem âncora para medir). O personalizado não foi medido.
+function eloText(cfg) {
+  if (cfg.elo && cfg.elo.abaixo) return `abaixo de ${cfg.elo.abaixo}`;
+  if (cfg.elo) return `Elo ≈ ${cfg.elo.valor} ±${cfg.elo.margem}`;
+  return cfg.custom ? 'Elo não medido' : '';
+}
+
+// lines: linhas da busca, da melhor para a pior; rng: () => número em [0, 1).
+function pickMove(lines, cfg, rng = Math.random) {
+  if (cfg.estilo === 'pior') return lines[lines.length - 1].pv[0];
+  if (!cfg.margin) return lines[0].pv[0];
+  const top = levelScoreCp(lines[0].score);
+  const ok = lines.filter((l) => levelScoreCp(l.score) >= top - cfg.margin);
+  return ok[Math.floor(rng() * ok.length)].pv[0];
+}
+
+// analyze(fen, depth, movetime, multipv) -> linhas; legal: lances legais em UCI; bookMoves: lances do livro nesta posição.
+async function chooseEngineMove({ fen, cfg, analyze, legal, bookMoves = [], rng = Math.random }) {
+  if (!legal.length) return null;
+  const pick = (list) => list[Math.floor(rng() * list.length)];
+  if (cfg.estilo === 'aleatorio') return pick(legal);
+  if (cfg.book !== false && cfg.estilo !== 'pior' && bookMoves.length) return pick(bookMoves);
+  const multipv = cfg.estilo === 'pior' ? Math.min(legal.length, 256) : (cfg.multipv || 1);
+  const lines = await analyze(fen, cfg.depth, cfg.movetime || 0, multipv);
+  if (!lines || !lines.length) return null;
+  return pickMove(lines, cfg, rng);
+}
+
+if (typeof module !== 'undefined') module.exports = { LEVELS, CUSTOM_STYLES, CUSTOM_DEPTH, customConfig, eloText, pickMove, chooseEngineMove };
 
 // Livro de aberturas próprio: linhas escritas à mão em notação algébrica, com nomes em português.
 // O fim de cada linha leva o nome dela; as posições do meio ficam com o primeiro nome que as alcançou,
@@ -826,13 +923,6 @@ class EngineClient {
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const LABEL_DEPTH = 6;  // fixo, para o mesmo lance ter o mesmo rótulo em qualquer máquina
-const LEVELS = {
-  iniciante: { nome: 'Iniciante', desc: 'Joga rápido e comete erros', depth: 2, multipv: 5, margin: 250 },
-  casual: { nome: 'Casual', desc: 'Vê as ameaças simples', depth: 3, multipv: 3, margin: 90 },
-  medio: { nome: 'Intermediário', desc: 'Joga com cuidado', depth: 5, multipv: 1 },
-  forte: { nome: 'Forte', desc: 'Pensa cerca de 1 segundo por lance', depth: 14, movetime: 900, multipv: 1 },
-  maximo: { nome: 'Máximo', desc: 'Pensa até 3 segundos por lance', depth: 20, movetime: 2800, multipv: 1 },
-};
 const PIECE_NAMES = { P: 'peão', N: 'cavalo', B: 'bispo', R: 'torre', Q: 'dama', K: 'rei' };
 const $ = (id) => document.getElementById(id);
 
@@ -847,12 +937,15 @@ const S = {
   fens: [START_FEN], plies: [], view: 0, legalList: [], legalByFrom: new Map(),
   selected: null, drag: null, thinking: false, over: null, animate: false,
   evalWhite: 0.5, evalText: '', opening: '', endAt: 0,
+  mode: 'jogo', engines: {}, custom: null, paused: false, speed: 1000,  // modo 'jogo' (você contra o motor) ou 'motores'; engines[cor] = nível de cada lado
 };
 try { const saved = JSON.parse(localStorage.getItem('xadrez') || '{}'); if (LEVELS[saved.level]) S.level = saved.level; } catch (e) { /* abrindo por arquivo: sem localStorage */ }
 
 const turnOf = (fen) => fen.split(' ')[1];
 const curFen = () => S.fens[S.plies.length];
 const live = () => S.view === S.plies.length;
+const levelCfg = (id) => (id === 'custom' ? S.custom : LEVELS[id]);
+const engineName = (c) => `Mapinguari ${S.engines[c].nome.toLowerCase()}`;
 const humansTurn = () => !S.over && !S.thinking && live() && turnOf(curFen()) === S.human;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -935,7 +1028,7 @@ function setEval(win, text) { S.evalWhite = win; S.evalText = text; renderEval()
 
 // ---------- jogadas ----------
 async function applyMove(uci) {
-  const gid = S.gid, fenBefore = curFen();
+  const gid = S.gid, fenBefore = curFen(), wasLive = live();
   const info = await rules.step(fenBefore, uci);
   if (gid !== S.gid || !info) return false;
   const ply = {
@@ -943,7 +1036,8 @@ async function applyMove(uci) {
     legalCount: S.legalList.length, inBook: keyOf(info.fen) in BOOK.names, label: null, loss: null,
   };
   S.plies.push(ply); S.fens.push(info.fen);
-  S.view = S.plies.length; S.selected = null; S.animate = true;
+  if (wasLive || S.mode !== 'motores') S.view = S.plies.length;
+  S.selected = null; S.animate = true;
   setLegal(info.legal);
   S.over = endOf(ply); S.endAt = performance.now();
   const name = BOOK.names[keyOf(info.fen)]; if (name) S.opening = name;
@@ -957,50 +1051,49 @@ async function humanMove(uci) {
   if (await applyMove(uci)) engineTurn();
 }
 
-function pickMove(lines, lv) {
-  if (!lv.margin) return lines[0].pv[0];
-  const top = scoreCp(lines[0].score);
-  const ok = lines.filter((l) => scoreCp(l.score) >= top - lv.margin);
-  return ok[Math.floor(Math.random() * ok.length)].pv[0];
-}
-
 async function engineTurn() {
-  const gid = S.gid;
-  if (S.over || turnOf(curFen()) === S.human) return;
+  const gid = S.gid, cfg = S.engines[turnOf(curFen())];
+  if (S.over || !cfg || S.thinking) return;                       // sem motor na vez (é a vez de quem joga) ou já pensando
+  if (S.mode === 'motores' && (S.paused || !live())) return;      // pausada, ou revendo um lance antigo
   S.thinking = true; render();
-  const t0 = performance.now(), fen = curFen(), lv = LEVELS[S.level];
-  let uci = null;
-  const book = BOOK.next[keyOf(fen)];
-  if (book && book.length) uci = book[Math.floor(Math.random() * book.length)];
-  else {
-    const lines = await analysis.analyze(fen, lv.depth, lv.movetime || 0, lv.multipv || 1, 1);
-    if (gid !== S.gid || !lines || !lines.length) return;
-    uci = pickMove(lines, lv);
-  }
-  await wait(Math.max(0, 420 - (performance.now() - t0)));
+  const t0 = performance.now(), fen = curFen();
+  const uci = await chooseEngineMove({
+    fen, cfg, legal: S.legalList, bookMoves: BOOK.next[keyOf(fen)] || [],
+    analyze: (f, d, t, n) => analysis.analyze(f, d, t, n, 1),
+  });
+  if (gid !== S.gid || !uci) return;
+  await wait(Math.max(0, (S.mode === 'motores' ? S.speed : 420) - (performance.now() - t0)));
   if (gid !== S.gid) return;
   S.thinking = false;
   await applyMove(uci);
+  if (S.mode === 'motores') engineTurn();                         // motor contra motor: segue até o fim, a menos que pause
 }
 
-async function newGame(color, level) {
+// opts: { mode: 'motores', w, b, speed } para motor contra motor; sem opts, você joga contra o motor do nível `level`.
+async function newGame(color, level, opts = {}) {
   stopPlay();
-  S.gid++; S.level = level;
-  S.human = color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
-  S.orientation = S.human;
+  S.gid++; S.mode = opts.mode || 'jogo'; S.paused = false;
+  if (S.mode === 'motores') {
+    S.level = null; S.human = null; S.engines = { w: opts.w, b: opts.b }; S.speed = opts.speed || 1000; S.orientation = 'w';
+  } else {
+    S.level = level;
+    S.human = color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
+    S.engines = { [S.human === 'w' ? 'b' : 'w']: levelCfg(level) };
+    S.orientation = S.human;
+  }
   S.fens = [START_FEN]; S.plies = []; S.view = 0; S.selected = null; S.drag = null;
   S.thinking = false; S.over = null; S.opening = ''; S.evalWhite = 0.5; S.evalText = '';
   cache.clear(); analysis.restart();
   $('promo').hidden = true;
-  try { localStorage.setItem('xadrez', JSON.stringify({ level })); } catch (e) { /* sem localStorage */ }
+  if (LEVELS[level]) try { localStorage.setItem('xadrez', JSON.stringify({ level })); } catch (e) { /* sem localStorage */ }
   const info = await rules.legal(START_FEN);
   setLegal(info.moves);
   render(); updateEval();
-  if (turnOf(START_FEN) !== S.human) engineTurn();
+  if (S.mode === 'motores' || turnOf(START_FEN) !== S.human) engineTurn();
 }
 
 async function undo() {
-  if (!S.plies.length) return;
+  if (!S.plies.length || S.mode === 'motores') return;
   stopPlay();
   S.gid++; S.thinking = false; S.over = null; S.selected = null;
   do { S.plies.pop(); S.fens.pop(); } while (S.plies.length && turnOf(curFen()) !== S.human);
@@ -1111,12 +1204,13 @@ function renderEval() {
 }
 
 function renderStatus() {
-  const lv = LEVELS[S.level];
-  $('levelline').textContent = `Você joga de ${S.human === 'w' ? 'brancas' : 'pretas'} · nível ${lv.nome.toLowerCase()}`;
+  const eve = S.mode === 'motores';
+  $('levelline').textContent = eve ? `Motor contra motor${S.paused && !S.over ? ' · em pausa' : ''}`
+    : `Você joga de ${S.human === 'w' ? 'brancas' : 'pretas'} · nível ${levelCfg(S.level).nome.toLowerCase()}${eloText(levelCfg(S.level)) && !levelCfg(S.level).custom ? ` (${eloText(levelCfg(S.level))})` : ''}`;
   $('opening').textContent = S.opening;
   const top = S.orientation === 'w' ? 'b' : 'w';
-  const who = (c) => c === S.human ? 'Você' : `Motor`;
-  const cls = (c) => (S.thinking && c !== S.human ? 'who thinking' : 'who');
+  const who = (c) => eve ? engineName(c) : (c === S.human ? 'Você' : 'Motor');
+  const cls = (c) => (S.thinking && turnOf(curFen()) === c ? 'who thinking' : 'who');
   $('who-top').className = cls(top); $('who-bottom').className = cls(top === 'w' ? 'b' : 'w');
   $('who-top').innerHTML = `<span class="dot"></span><b>${who(top)}</b> <span>${top === 'w' ? 'brancas' : 'pretas'}</span><span class="ev" title="Avaliação do motor, do ponto de vista das brancas">${S.evalText}</span>`;
   const bottom = top === 'w' ? 'b' : 'w';
@@ -1125,15 +1219,19 @@ function renderStatus() {
   let text = '';
   if (!live()) text = `Revendo o lance ${S.view} de ${S.plies.length}. <button id="btn-live">Voltar à partida</button>`;
   else if (S.over) {
-    text = S.over.winner ? `${S.over.text}. ${S.over.winner === S.human ? 'Você venceu.' : 'O motor venceu.'}` : `${S.over.text}.`;
-  } else if (S.thinking) text = 'O motor está pensando…';
+    text = S.over.winner ? `${S.over.text}. ${eve ? `As ${S.over.winner === 'w' ? 'brancas' : 'pretas'} venceram.` : S.over.winner === S.human ? 'Você venceu.' : 'O motor venceu.'}` : `${S.over.text}.`;
+  } else if (eve && S.paused) text = 'Partida em pausa.';
+  else if (eve) text = S.thinking ? `${who(turnOf(curFen()))} está pensando…` : `Vez d${turnOf(curFen()) === 'w' ? 'as brancas' : 'as pretas'}.`;
+  else if (S.thinking) text = 'O motor está pensando…';
   else {
     const last = S.plies[S.plies.length - 1];
     text = `Sua vez${last && last.status === 1 ? ': você está em xeque' : ''}.`;
   }
   $('status').innerHTML = text;
   const live2 = $('btn-live'); if (live2) live2.onclick = () => { S.view = S.plies.length; render(); updateEval(); };
-  $('btn-undo').disabled = !S.plies.length;
+  $('btn-undo').disabled = !S.plies.length || eve;
+  $('btn-pause').hidden = !eve || !!S.over; $('speed-row').hidden = !eve;
+  $('btn-pause').textContent = S.paused ? 'Continuar' : 'Pausar';
 }
 
 function renderSummary() {
@@ -1147,11 +1245,13 @@ function renderSummary() {
     const acc = accuracy(mine.filter((p) => p.label !== 'livro').map((p) => p.loss));
     return { rows, acc };
   };
-  const you = side(S.human === 'w'), eng = side(S.human !== 'w');
+  const eve = S.mode === 'motores';
+  const you = side(eve ? true : S.human === 'w'), eng = side(eve ? false : S.human !== 'w');
+  const names = eve ? ['Brancas', 'Pretas'] : ['Você', 'Motor'];
   const pending = S.plies.some((p) => !p.label);
-  box.innerHTML = `<div><h2>Você</h2>${you.rows || '<div class="row">sem lances rotulados</div>'}</div>
-    <div><h2>Motor</h2>${eng.rows || '<div class="row">sem lances rotulados</div>'}</div>
-    <div class="acc">Precisão média (sem lances de livro): você ${you.acc === null ? '–' : you.acc + '%'}, motor ${eng.acc === null ? '–' : eng.acc + '%'}${pending ? ' · calculando os últimos rótulos…' : ''}</div>`;
+  box.innerHTML = `<div><h2>${names[0]}</h2>${you.rows || '<div class="row">sem lances rotulados</div>'}</div>
+    <div><h2>${names[1]}</h2>${eng.rows || '<div class="row">sem lances rotulados</div>'}</div>
+    <div class="acc">Precisão média (sem lances de livro): ${names[0].toLowerCase()} ${you.acc === null ? '–' : you.acc + '%'}, ${names[1].toLowerCase()} ${eng.acc === null ? '–' : eng.acc + '%'}${pending ? ' · calculando os últimos rótulos…' : ''}</div>`;
   box.hidden = false;
 }
 
@@ -1249,11 +1349,12 @@ function stopPlay() { if (player) { clearInterval(player); player = null; setPla
 function togglePlay() {
   if (player) return stopPlay();
   if (!S.plies.length) return;
+  if (S.mode === 'motores' && !S.over) S.paused = true;  // rever a partida pausa o motor contra motor
   if (live()) go(0);  // no último lance, recomeça do início
   player = setInterval(() => { go(S.view + 1); if (live()) stopPlay(); }, 900);
   setPlayIcon();
 }
-function navigate(i) { stopPlay(); go(i); }
+function navigate(i) { stopPlay(); if (S.mode === 'motores' && !S.over) S.paused = true; go(i); }
 
 $('moves').addEventListener('click', (e) => { const b = e.target.closest('.mv'); if (b) navigate(+b.dataset.i); });
 $('strip').addEventListener('click', (e) => { const b = e.target.closest('.tick'); if (b) navigate(+b.dataset.i); });
@@ -1272,16 +1373,50 @@ window.addEventListener('keydown', (e) => {
 
 $('btn-flip').onclick = () => { S.orientation = S.orientation === 'w' ? 'b' : 'w'; render(); };
 $('btn-undo').onclick = undo;
+// Nível por chave: um nível pronto (id) ou um estilo do personalizado ("p:melhor", "p:pior", "p:aleatorio").
+const cfgFromKey = (k) => LEVELS[k] || customConfig(k.slice(2));
+function syncDialog() {
+  const data = new FormData($('newform')), eve = data.get('mode') === 'motores';
+  $('mode-jogo').hidden = eve; $('mode-motores').hidden = !eve;
+  $('custom-box').hidden = eve || data.get('level') !== 'custom';
+  const estilo = $('custom-style').value, depth = $('custom-depth');
+  $('custom-depth-row').hidden = estilo === 'aleatorio';
+  depth.max = estilo === 'pior' ? CUSTOM_DEPTH.maxPior : CUSTOM_DEPTH.max;
+  if (+depth.value > +depth.max) depth.value = depth.max;
+  $('custom-depth-out').textContent = depth.value;
+}
 $('btn-new').onclick = () => {
   $('levels').innerHTML = Object.entries(LEVELS).map(([id, l]) =>
-    `<label><input type="radio" name="level" value="${id}" ${id === S.level ? 'checked' : ''}><span class="opt">${l.nome}<small>${l.desc}</small></span></label>`).join('');
+    `<label><input type="radio" name="level" value="${id}" ${id === S.level ? 'checked' : ''}><span class="opt">${l.nome}<small>${l.desc}${eloText(l) ? ' · ' + eloText(l) : ''}</small></span></label>`).join('')
+    + `<label><input type="radio" name="level" value="custom" ${S.level === 'custom' ? 'checked' : ''}><span class="opt">Personalizado<small>Só os melhores lances, só os piores ou lances ao acaso</small></span></label>`;
+  const opts = Object.entries(LEVELS).map(([id, l]) => `<option value="${id}">${l.nome}${eloText(l) ? ' (' + eloText(l) + ')' : ''}</option>`).join('')
+    + Object.entries(CUSTOM_STYLES).map(([k, v]) => `<option value="p:${k}">${v}</option>`).join('');
+  $('eve-w').innerHTML = opts; $('eve-b').innerHTML = opts; $('eve-w').value = 'forte'; $('eve-b').value = 'medio';
+  $('custom-style').innerHTML = Object.entries(CUSTOM_STYLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  syncDialog();
   $('dlg').showModal();
 };
+$('newform').addEventListener('change', syncDialog);
+$('newform').addEventListener('input', syncDialog);
 $('dlg-cancel').onclick = () => $('dlg').close();
 $('newform').addEventListener('submit', () => {
   const data = new FormData($('newform'));
-  newGame(data.get('color'), data.get('level'));
+  if (data.get('mode') === 'motores') {
+    newGame('w', null, { mode: 'motores', w: cfgFromKey(data.get('eve-w')), b: cfgFromKey(data.get('eve-b')), speed: +$('speed').value });
+    return;
+  }
+  const level = data.get('level');
+  if (level === 'custom') S.custom = customConfig(data.get('custom-style'), +data.get('custom-depth'));
+  newGame(data.get('color'), level);
 });
+
+// Motor contra motor: pausar/continuar e velocidade (vale já para o próximo lance).
+$('btn-pause').onclick = () => {
+  if (S.over) return;
+  if (S.paused) { S.paused = false; S.view = S.plies.length; render(); updateEval(); engineTurn(); }
+  else { S.paused = true; render(); }
+};
+$('speed').onchange = () => { S.speed = +$('speed').value; };
 
 newGame('w', S.level);
 </script>

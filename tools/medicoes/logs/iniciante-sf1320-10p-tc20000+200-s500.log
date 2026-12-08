@@ -1,0 +1,34 @@
+# 2026-12-08T18:27:50Z  commit 3ed17d4  4 núcleos
+# Stockfish 19 by the Stockfish developers (see AUTHORS file)
+# comando: tools/target/release/chess-tools play --engine1 app/test/levels_uci.sh --engine1-option Level=iniciante --engine2 /opt/stockfish19/stockfish --engine2-option Threads=1 --engine2-option Hash=16 --engine2-option Move Overhead=20 --engine2-option UCI_LimitStrength=true --engine2-option UCI_Elo=1320 --games 10 --tc 20000+200 --seed 500 --concurrency 3
+
+10 partidas, relógio 20000+200 ms por lado, abertura aleatória de 6 meios-lances, semente 500
+motor 1: Mapinguari-niveis | /home/user/Chess-Engine2/app/test/levels_uci.sh | opções: Level=iniciante
+motor 2: Stockfish 19 | /opt/stockfish19/stockfish | opções: Threads=1; Hash=16; Move Overhead=20; UCI_LimitStrength=true; UCI_Elo=1320
+
+Jogo   1 (motor 1 de brancas): motor 1 vence por xeque-mate em 71 meios-lances
+Jogo   3 (motor 1 de brancas): motor 2 vence por xeque-mate em 94 meios-lances
+Jogo   2 (motor 1 de pretas ): motor 2 vence por xeque-mate em 199 meios-lances
+Jogo   4 (motor 1 de pretas ): motor 2 vence por xeque-mate em 67 meios-lances
+Jogo   6 (motor 1 de pretas ): motor 2 vence por xeque-mate em 23 meios-lances
+Jogo   5 (motor 1 de brancas): motor 1 vence por xeque-mate em 85 meios-lances
+Jogo   7 (motor 1 de brancas): motor 2 vence por xeque-mate em 100 meios-lances
+Jogo   8 (motor 1 de pretas ): motor 2 vence por xeque-mate em 95 meios-lances
+Jogo   9 (motor 1 de brancas): motor 1 vence por xeque-mate em 89 meios-lances
+Jogo  10 (motor 1 de pretas ): motor 2 vence por xeque-mate em 95 meios-lances
+
+=== Resumo (10 partidas, 10 distintas) ===
+Motor 1 (Mapinguari-niveis): +3 =0 -7
+Motor 2 (Stockfish 19)
+Placar do motor 1: 30.0%  |  diferença de Elo (motor 1 menos motor 2): -147 [-716 a +59] (95%, trinomial)  |  chance de o motor 1 ser melhor: 10.3%
+  Atenção: poucas partidas; a margem de erro é grande.
+  O Elo é a diferença entre estes dois motores neste controle de tempo, não um valor absoluto. Aberturas pareadas deixam a margem um pouco otimista.
+Como terminaram:
+  xeque-mate               10
+Meios-lances por partida: média 91, menor 23, maior 199
+Menor sobra de relógio depois de um lance: 70.4 ms
+Falhas do motor 1 (Mapinguari-niveis): lances ilegais 0 | estouros de tempo 0 | falhas/travadas 0
+Falhas do motor 2 (Stockfish 19): lances ilegais 0 | estouros de tempo 0 | falhas/travadas 0
+RESULTADO: OK
+
+# saída da ferramenta: 0 (0 = nenhuma falha de nenhum lado)
