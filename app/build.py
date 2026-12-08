@@ -25,4 +25,6 @@ html = (html.replace("{{CSS}}", read("style.css")).replace("{{SYMBOLS}}", read("
             .replace("{{WASM}}", base64.b64encode(wasm).decode()).replace("{{JS}}", scripts))
 out = root / "xadrez.html"
 out.write_text(html, encoding="utf-8")
+(root.parent / "docs").mkdir(exist_ok=True)
+(root.parent / "docs" / "jogar.html").write_text(html, encoding="utf-8")  # a página do GitHub Pages joga a mesma cópia
 print(f"{out.relative_to(root.parent)}: {len(html) / 1024:.0f} KB (motor {len(wasm) / 1024:.0f} KB)")
