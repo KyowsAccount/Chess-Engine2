@@ -156,6 +156,67 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
   check('nova partida como pretas: o motor abre e o tabuleiro vira', await page.evaluate(() => S.orientation === 'b' && turnOf(curFen()) === 'b'));
   await shot('06-pretas');
 
+  // 9b) nível personalizado: "só os piores lances" joga o lance de MENOR nota da busca
+  await page.click('#btn-new');
+  await page.locator('input[name=color][value=w]').check({ force: true });
+  await page.locator('input[name=level][value=custom]').check({ force: true });
+  check('Personalizado mostra o estilo e a profundidade', await page.evaluate(() => !document.getElementById('custom-box').hidden));
+  await page.selectOption('#custom-style', 'pior');
+  check('estilo "pior" limita a profundidade a 5', await page.evaluate(() => document.getElementById('custom-depth').max === '5'));
+  await page.selectOption('#custom-style', 'aleatorio');
+  check('estilo "aleatório" esconde a profundidade', await page.evaluate(() => document.getElementById('custom-depth-row').hidden));
+  await page.selectOption('#custom-style', 'pior');
+  await page.evaluate(() => { const d = document.getElementById('custom-depth'); d.value = 3; d.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.click('#newform button[type=submit]');
+  await waitFor(() => S.level === 'custom' && S.human === 'w' && !S.thinking && S.plies.length === 0);
+  await page.click('[data-sq="e2"]'); await page.click('[data-sq="e4"]');
+  await waitFor(() => S.plies.length >= 2 && !S.thinking, null, 30000);
+  const pior = await page.evaluate(async () => {
+    const fen = S.plies[0].fenAfter, n = (await rules.legal(fen)).moves.length;
+    const lines = await analysis.analyze(fen, 3, 0, n, 0);
+    return { jogado: S.plies[1].uci, ultimo: lines[lines.length - 1].pv[0], legais: n, linhas: lines.length };
+  });
+  check('"só os piores lances": o motor jogou o lance de menor nota da busca', pior.jogado === pior.ultimo && pior.linhas === pior.legais, pior);
+
+  // 9c) motor contra motor: avança sozinho, pausa, rotula, retoma e termina
+  await page.click('#btn-new');
+  await page.locator('input[name=mode][value=motores]').check({ force: true });
+  await page.selectOption('#eve-w', 'p:aleatorio'); await page.selectOption('#eve-b', 'p:aleatorio');
+  check('motor contra motor troca as opções do diálogo', await page.evaluate(() => document.getElementById('mode-jogo').hidden && !document.getElementById('mode-motores').hidden));
+  await page.evaluate(() => { document.getElementById('speed').value = '300'; });
+  await page.click('#newform button[type=submit]');
+  await waitFor(() => S.mode === 'motores' && S.plies.length >= 4, null, 30000);
+  check('motor contra motor: ninguém é "você" e o tabuleiro não aceita lance de mão', await page.evaluate(() => S.human === null && !humansTurn()));
+  check('motor contra motor: aparecem Pausar e a velocidade; desfazer fica desligado',
+    await page.evaluate(() => !document.getElementById('btn-pause').hidden && !document.getElementById('speed-row').hidden && document.getElementById('btn-undo').disabled && document.getElementById('btn-pause').textContent === 'Pausar'));
+  await page.click('#btn-pause');
+  await waitFor(() => !S.thinking);
+  const parados = await page.evaluate(() => S.plies.length);
+  await page.waitForTimeout(1200);
+  check('pausar para a partida', (await page.evaluate(() => S.plies.length)) === parados && /em pausa/.test(await text('#levelline')) && /pausa/.test(await text('#status')), parados);
+  await waitFor(() => S.plies.every((x) => x.label), null, 60000);
+  check('os rótulos dos lances dos dois motores chegam (com a partida pausada)', true);
+  await page.click('#btn-pause');
+  await waitFor((n) => S.plies.length > n, parados, 15000);
+  check('continuar retoma a partida', true);
+  await page.click('#nav-first');
+  check('rever um lance antigo pausa a partida', await page.evaluate(() => S.paused === true && S.view === 0));
+  await waitFor(() => !S.thinking);
+  const apos = await page.evaluate(() => S.plies.length);
+  await page.waitForTimeout(1200);
+  check('revendo, a partida não anda e a vista não é arrastada para o fim', (await page.evaluate(() => S.plies.length)) === apos && (await page.evaluate(() => S.view)) === 0);
+  await page.evaluate(async () => {   // um final rápido: Ta8# com o nível Intermediário
+    const fen = '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1';
+    S.gid++; S.mode = 'motores'; S.human = null; S.paused = false; S.thinking = false; S.engines = { w: LEVELS.medio, b: LEVELS.medio };
+    S.speed = 300; S.fens = [fen]; S.plies = []; S.view = 0; S.over = null; S.orientation = 'w';
+    setLegal((await rules.legal(fen)).moves); render(); engineTurn();
+  });
+  await waitFor(() => S.over, null, 30000);
+  check('motor contra motor termina: "As brancas venceram" e o botão de pausa some',
+    /Xeque-mate\. As brancas venceram/.test(await text('#status')) && (await page.evaluate(() => document.getElementById('btn-pause').hidden)), await text('#status'));
+  await page.evaluate(async () => { await newGame('b', 'casual'); });
+  await waitFor(() => S.human === 'b' && S.plies.length >= 1 && !S.thinking, null, 20000);
+
   // 10) celular
   await page.setViewportSize({ width: 390, height: 844 });
   await shot('07-celular');

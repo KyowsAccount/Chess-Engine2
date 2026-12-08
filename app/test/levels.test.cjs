@@ -1,0 +1,81 @@
+// Testes dos níveis: escolha do lance (pura, com sorteio fixo), nível personalizado e o adaptador UCI de medição.
+const { spawn } = require('node:child_process');
+const path = require('node:path');
+const { loadCore, check, finish } = require('./helpers.cjs');
+const { LEVELS, customConfig, eloText, pickMove, chooseEngineMove } = require('../src/levels.js');
+
+const cp = (v) => ({ type: 'cp', value: v });
+const line = (v, uci) => ({ score: cp(v), pv: [uci, 'x'] });
+const lines = [line(100, 'e2e4'), line(60, 'd2d4'), line(-300, 'a2a3')];
+
+// ---------- parte pura ----------
+check('sem margem: o melhor lance', pickMove(lines, { margin: 0 }) === 'e2e4');
+check('com margem 50: sorteia só entre os lances a até 50 cp do melhor (rng baixo)', pickMove(lines, { margin: 50 }, () => 0) === 'e2e4');
+check('com margem 50: sorteia só entre os lances a até 50 cp do melhor (rng alto)', pickMove(lines, { margin: 50 }, () => 0.99) === 'd2d4');
+check('com margem 50 nunca escolhe o lance 400 cp pior', [0, 0.3, 0.6, 0.99].every((r) => pickMove(lines, { margin: 50 }, () => r) !== 'a2a3'));
+check('com margem 500 o lance péssimo entra no sorteio', pickMove(lines, { margin: 500 }, () => 0.99) === 'a2a3');
+check('estilo pior: o lance de menor nota', pickMove(lines, { estilo: 'pior' }) === 'a2a3');
+
+check('Elo medido aparece com a margem', eloText({ elo: { valor: 1450, margem: 90 } }) === 'Elo ≈ 1450 ±90');
+check('abaixo do menor Elo do Stockfish: sem número', eloText({ elo: { abaixo: 1320 } }) === 'abaixo de 1320');
+check('personalizado: Elo não medido; nível sem medida: nada', eloText(customConfig('melhor')) === 'Elo não medido' && eloText({}) === '');
+const legal = ['e2e4', 'd2d4', 'a2a3', 'h2h3'];
+const spy = () => { const calls = []; return { calls, analyze: async (...a) => { calls.push(a); return lines; } }; };
+(async () => {
+  let s = spy();
+  let m = await chooseEngineMove({ fen: 'f', cfg: { ...LEVELS.casual }, analyze: s.analyze, legal, bookMoves: ['h2h3'], rng: () => 0 });
+  check('nível com livro: joga o lance do livro e nem chama a busca', m === 'h2h3' && s.calls.length === 0);
+  s = spy();
+  m = await chooseEngineMove({ fen: 'f', cfg: customConfig('melhor', 5), analyze: s.analyze, legal, bookMoves: ['h2h3'], rng: () => 0 });
+  check('personalizado nunca usa o livro e busca na profundidade pedida', m === 'e2e4' && s.calls.length === 1 && s.calls[0][1] === 5 && s.calls[0][3] === 1, s.calls);
+  s = spy();
+  m = await chooseEngineMove({ fen: 'f', cfg: customConfig('pior', 3), analyze: s.analyze, legal, bookMoves: ['h2h3'] });
+  check('pior: pede a nota de TODOS os lances legais e joga o último', m === 'a2a3' && s.calls[0][3] === legal.length, s.calls);
+  s = spy();
+  m = await chooseEngineMove({ fen: 'f', cfg: customConfig('aleatorio'), analyze: s.analyze, legal, rng: () => 0.75 });
+  check('aleatório: lance legal ao acaso, sem busca', m === 'h2h3' && s.calls.length === 0);
+  check('sem lances legais não há lance', (await chooseEngineMove({ fen: 'f', cfg: LEVELS.medio, analyze: s.analyze, legal: [] })) === null);
+  check('personalizado limita a profundidade (1 a 10)', customConfig('melhor', 99).depth === 10 && customConfig('melhor', 0).depth === 6 && customConfig('pior').depth === 3 && customConfig('pior', 9).depth === 5);
+  let erro = null; try { customConfig('maluco'); } catch (e) { erro = e.message; }
+  check('estilo desconhecido é recusado', !!erro, erro);
+
+  // ---------- com o motor de verdade ----------
+  const core = loadCore();
+  const KIWI = 'r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1';
+  const legalK = core.legal(KIWI).moves;
+  const analyze = async (f, d, t, n) => core.analyze(f, d, t, n);
+  for (const d of [3, 4, 5]) {
+    const t0 = performance.now();
+    const pior = await chooseEngineMove({ fen: KIWI, cfg: customConfig('pior', d), analyze, legal: legalK });
+    const ms = Math.round(performance.now() - t0);
+    console.log(`      (pior, profundidade ${d}, ${legalK.length} lances legais: ${ms} ms)`);
+    if (d === 3) {
+      const todas = core.analyze(KIWI, 3, 0, legalK.length);
+      check('pior no Kiwipete: é legal, e é o lance de menor nota da busca', legalK.includes(pior) && pior === todas[todas.length - 1].pv[0], pior);
+      check('pior no Kiwipete: a busca devolveu uma linha por lance legal', todas.length === legalK.length, todas.length);
+      const melhor = await chooseEngineMove({ fen: KIWI, cfg: customConfig('melhor', 3), analyze, legal: legalK });
+      check('melhor e pior no Kiwipete são lances diferentes', melhor !== pior, [melhor, pior]);
+    }
+    if (d === 3) check('pior (profundidade 3) responde em menos de 3 s no WebAssembly', ms < 3000, ms);
+  }
+
+  // ---------- adaptador UCI ----------
+  const adapter = path.join(__dirname, 'levels_uci.cjs');
+  const ask = (script) => new Promise((resolve) => {
+    const p = spawn(process.execPath, ['--no-warnings', adapter]); let out = '';
+    p.stdout.on('data', (d) => { out += d; });
+    p.on('close', () => resolve(out));
+    p.stdin.write(script); p.stdin.end();
+  });
+  const FORA_DO_LIVRO = 'position fen rnbqkbnr/pppp1ppp/8/4p3/8/5N2/PPPPPPPP/RNBQKB1R w KQkq - 0 2 moves h2h3 a7a6\ngo\n';
+  const moveOf = (out) => (out.match(/bestmove (\S+)/) || [])[1];
+  const o1 = await ask(`uci\nsetoption name Level value iniciante\nsetoption name Seed value 11\n${FORA_DO_LIVRO}`);
+  const o2 = await ask(`uci\nsetoption name Level value iniciante\nsetoption name Seed value 11\n${FORA_DO_LIVRO}`);
+  const fen = core.step(core.step('rnbqkbnr/pppp1ppp/8/4p3/8/5N2/PPPPPPPP/RNBQKB1R w KQkq - 0 2', 'h2h3').fen, 'a7a6').fen;
+  check('adaptador anuncia as opções Level e Seed', /option name Level type combo/.test(o1) && /option name Seed/.test(o1) && /uciok/.test(o1));
+  check('adaptador joga um lance legal', core.legal(fen).moves.includes(moveOf(o1)), o1);
+  check('mesma semente, mesmo lance (reprodutível)', moveOf(o1) === moveOf(o2), [moveOf(o1), moveOf(o2)]);
+  const o3 = await ask('uci\nposition fen 7k/5Q2/6K1/8/8/8/8/8 b - - 0 1\ngo\n');
+  check('sem lance legal (afogado): bestmove 0000', moveOf(o3) === '0000', o3);
+  finish();
+})();

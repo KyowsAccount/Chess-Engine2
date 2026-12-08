@@ -143,6 +143,14 @@ dialog fieldset { border: 0; padding: 0; margin: 0 0 1.1rem; }
 dialog legend { padding: 0; margin-bottom: 0.4rem; color: var(--cal-suave); font-size: 0.88rem; }
 .choices { display: grid; gap: 0.4rem; }
 .choices.cols { grid-template-columns: repeat(3, 1fr); }
+.choices.cols2 { grid-template-columns: repeat(2, 1fr); }
+dialog select, .speed select { width: 100%; padding: 0.5rem 0.6rem; border: 1px solid var(--linha); border-radius: 6px; background: var(--mare-2); color: var(--cal); font: inherit; }
+#custom-box { display: grid; gap: 0.7rem; margin-top: 0.6rem; padding: 0.8rem; border: 1px solid var(--linha); border-radius: 6px; }
+#custom-box label { display: grid; gap: 0.3rem; color: var(--cal-suave); font-size: 0.88rem; }
+#custom-box[hidden], #mode-jogo[hidden], #mode-motores[hidden], #custom-depth-row[hidden] { display: none; }
+.speed { display: flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; color: var(--cal-suave); }
+.speed[hidden] { display: none; }
+.speed select { width: auto; padding: 0.35rem 0.5rem; }
 .opt { display: block; border: 1px solid var(--linha); border-radius: 6px; padding: 0.55rem 0.8rem; cursor: pointer; }
 .opt small { display: block; color: var(--cal-suave); }
 input[type=radio] { position: absolute; opacity: 0; }

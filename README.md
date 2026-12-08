@@ -11,7 +11,7 @@ Não precisa instalar nada.
 1. Baixe `app/xadrez.html`: abra o arquivo no GitHub e clique em *Download raw file*.
 2. Dê dois cliques nele. Ele abre no navegador e funciona sem internet.
 
-Você joga contra o motor, em cinco níveis, e cada lance recebe um rótulo, o seu e o dele: Livro, Brilhante, Ótimo, Melhor, Excelente, Bom, Imprecisão, Chance perdida, Erro e Capivarada. Clique num lance da lista para ver o motivo do rótulo. Para rever a partida, use os botões (primeiro, anterior, próximo e último lance, e reproduzir) ou as setas do teclado.
+Você joga contra o motor, em cinco níveis ou num nível personalizado (só os melhores lances, só os piores ou lances ao acaso). Também dá para pôr dois motores para jogar um contra o outro. Cada lance recebe um rótulo, o seu e o dele: Livro, Brilhante, Ótimo, Melhor, Excelente, Bom, Imprecisão, Chance perdida, Erro e Capivarada. Clique num lance da lista para ver o motivo do rótulo. Para rever a partida, use os botões (primeiro, anterior, próximo e último lance, e reproduzir) ou as setas do teclado.
 
 Os rótulos são a opinião deste motor, que é bem mais fraco que o Stockfish. O critério está explicado no próprio app, em "Como os rótulos funcionam". O app foi testado no Chromium; Firefox e Safari ainda não.
 
