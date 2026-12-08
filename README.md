@@ -1,6 +1,6 @@
-# Chess-Engine2
+# Mapinguari
 
-Um motor de xadrez escrito do zero em C++17. O repositório traz também ferramentas de teste em Rust e um app para jogar contra o motor. Ele fala UCI, o protocolo que os motores de xadrez usam para conversar com as interfaces.
+Mapinguari é um motor de xadrez escrito do zero em C++17, com o nome de um monstro do folclore amazônico. O repositório se chama `Chess-Engine2` e traz também ferramentas de teste em Rust e um app para jogar contra o motor. O motor fala UCI, o protocolo que os motores de xadrez usam para conversar com as interfaces.
 
 Você pode usar o projeto de três jeitos. Escolha o que combina com você.
 

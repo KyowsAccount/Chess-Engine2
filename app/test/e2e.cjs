@@ -105,6 +105,12 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
   check('fim de partida: xeque-mate, o motor venceu', /Xeque-mate\. O motor venceu/.test(await text('#status')));
   check('g4 (mate do tolo) é Capivarada', p[2].label === 'capivarada', p);
   check('resumo da partida aparece', await page.locator('#summary').isVisible());
+  // fim de partida: faixa, rei tombado e selo de xeque-mate
+  const band = await text('#endband');
+  check('faixa de xeque-mate diz quem venceu', /Xeque-mate/.test(band) && /As pretas venceram/.test(band), band);
+  check('o rei mated tomba e leva o selo de xeque-mate', await page.evaluate(() => !!document.querySelector('.piece.mated') && !!document.querySelector('.badge-end')));
+  check('o nome do motor é Mapinguari (título e cabeçalho)', await page.evaluate(() => document.title.includes('Mapinguari') && document.querySelector('h1').textContent === 'Mapinguari'));
+  check('nenhum id duplicado na página', await page.evaluate(() => { const ids = [...document.querySelectorAll('[id]')].map((e) => e.id); return ids.length === new Set(ids).size; }));
   await page.click('#moves .mv[data-i="3"]');
   const whyG4 = await text('#why');
   check('motivo da capivarada (g4): joga fora a partida e cita o mate', /Joga fora a partida/.test(whyG4) && /mate em 1/.test(whyG4), whyG4);
@@ -113,6 +119,19 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
   await page.click('#nav-first'); await page.click('#nav-play');
   await page.evaluate(async () => { await newGame('w', 'medio'); });
   check('nova partida interrompe a reprodução', (await playLabel()) === 'Reproduzir partida');
+  check('nova partida esconde a faixa de fim', await page.evaluate(() => document.getElementById('endband').hidden));
+
+  // empate por afogamento: os dois reis se inclinam e a faixa diz o motivo
+  await page.evaluate(async () => {
+    const fen = '7k/8/6K1/8/8/8/5Q2/8 w - - 0 1';
+    S.gid++; S.fens = [fen]; S.plies = []; S.view = 0; S.over = null; S.human = 'w'; S.thinking = false;
+    setLegal((await rules.legal(fen)).moves); render(); await applyMove('f2f7');
+  });
+  const drawBand = await text('#endband');
+  check('faixa de empate diz o motivo (afogamento)', /Empate/.test(drawBand) && /por afogamento/.test(drawBand), drawBand);
+  check('no empate os dois reis se inclinam e levam o selo "="', await page.evaluate(() => document.querySelectorAll('.piece.tilt').length === 2 && document.querySelectorAll('.badge-end').length === 2));
+  await page.click('#nav-first');
+  check('ao rever a partida a faixa some', await page.evaluate(() => document.getElementById('endband').hidden));
   await shot('03-fim');
 
   // 8) promoção: posição montada, o seletor aparece e a dama é escolhida

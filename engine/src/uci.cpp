@@ -21,7 +21,7 @@ namespace chess {
 
 namespace {
 
-constexpr const char* ENGINE_NAME = "Chess-Engine2 0.3";
+constexpr const char* ENGINE_NAME = "Mapinguari 0.3";
 
 // Folga para o atraso de pipe e de processo entre o motor e quem o chama.
 constexpr int64_t MOVE_OVERHEAD_MS = 30;

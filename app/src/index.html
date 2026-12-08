@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chess-Engine2 · jogar</title>
+<title>Mapinguari · jogar</title>
 <style>{{CSS}}</style>
 </head>
 <body>
@@ -16,6 +16,7 @@
       <div class="board-wrap">
         <div class="board" id="board" role="application" aria-label="Tabuleiro de xadrez"></div>
         <div class="promo" id="promo" hidden></div>
+        <div class="endband" id="endband" role="status" hidden></div>
       </div>
       <div class="who" id="who-bottom"></div>
       <div class="strip" id="strip" aria-label="Linha do jogo: um traço por lance, na cor do rótulo"></div>
@@ -23,7 +24,7 @@
   </section>
   <aside class="notebook">
     <header>
-      <h1>Chess-Engine2</h1>
+      <h1>Mapinguari</h1>
       <p class="sub" id="levelline"></p>
     </header>
     <p class="opening" id="opening"></p>

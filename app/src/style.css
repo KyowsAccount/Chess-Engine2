@@ -6,8 +6,8 @@
   --cal: #ece6d6;
   --cal-suave: rgba(236, 230, 214, 0.66);
   --cal-fraco: rgba(236, 230, 214, 0.4);
-  --clara: #e7e1d1;
-  --escura: #5873a6;
+  --clara: #eeeed2;
+  --escura: #769656;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --board: min(calc(100vh - 12rem), calc(100vw - 33rem), 44rem);
@@ -48,8 +48,8 @@ button:focus-visible, .sq:focus-visible, input:focus-visible + .opt { outline: 2
 .sq.hint.cap::after { width: 100%; height: 100%; border-radius: 0; background: none; box-shadow: inset 0 0 0 0.28rem rgba(14, 21, 38, 0.3); }
 .sq.check { box-shadow: inset 0 0 0 0.24rem rgba(214, 69, 61, 0.95); }
 .piece { position: relative; width: 92%; height: 92%; z-index: 2; pointer-events: none; filter: drop-shadow(0 1px 0 rgba(0,0,0,.18)); }
-.piece.w { --f: #f8f4e8; --s: #141b30; }
-.piece.b { --f: #27335a; --s: #efe9d9; }
+.piece.w { --f: #f8f6ee; --s: #34322d; }
+.piece.b { --f: #4d4a45; --s: #181714; }
 .piece.dragging { z-index: 20; cursor: grabbing; filter: drop-shadow(0 6px 8px rgba(0,0,0,.35)); }
 
 .badge { --c: #888; --bg: var(--c); display: inline-grid; place-items: center; flex: none; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--c); color: #fff; font: 800 0.62rem/1 var(--sans); }
@@ -57,6 +57,30 @@ button:focus-visible, .sq:focus-visible, input:focus-visible + .opt { outline: 2
 .badge.b-imprecisao { color: #3a2b00; }
 .badge-board { position: absolute; z-index: 5; right: 0.12rem; top: 0.12rem; width: 1.6rem; height: 1.6rem; font-size: 0.8rem; box-shadow: 0 0 0 2px rgba(14, 21, 38, 0.6); }
 .badge-board.pending { display: none; }
+.badge-board.badge-end { left: 0.12rem; right: auto; }
+.badge.b-bom, .badge.b-excelente { color: #14280a; }
+
+/* Fim de partida: o rei mated tomba, no empate os reis se inclinam um para o outro, e uma faixa aparece e some sozinha. */
+.piece.mated, .piece.tilt { transform-origin: 50% 92%; }
+.piece.mated { transform: translateY(-14%) rotate(var(--fall)); }
+.piece.tilt { transform: rotate(var(--tilt)); }
+.piece.mated.anim { animation: tomba 0.9s cubic-bezier(.45, 0, .75, .55) both; }
+.piece.tilt.anim { animation: inclina 0.8s ease-out both; }
+@keyframes tomba { 0% { transform: translateY(0) rotate(0); } 35% { transform: translateY(0) rotate(calc(var(--fall) * -0.1)); } 100% { transform: translateY(-14%) rotate(var(--fall)); } }
+@keyframes inclina { from { transform: rotate(0); } to { transform: rotate(var(--tilt)); } }
+.board-wrap.thud { animation: tranco 0.4s ease-out; }
+@keyframes tranco { 20% { transform: translateY(3px); } 45% { transform: translateY(-2px); } 70% { transform: translateY(1px); } }
+.endband { position: absolute; left: 50%; top: 50%; z-index: 40; display: flex; align-items: center; gap: 0.9rem; padding: 0.9rem 1.5rem 0.9rem 1rem;
+  border-radius: 0.7rem; background: rgba(14, 21, 38, 0.93); box-shadow: 0 1rem 2.4rem rgba(0, 0, 0, 0.45); pointer-events: none;
+  transform: translate(-50%, -50%); opacity: 0; animation: faixa 3.4s ease both; }
+.endband[hidden] { display: none; }
+.endband.mate { animation-delay: 1s; }
+.endband.empate { animation-delay: 0.45s; }
+.endband .endicon { width: 2.8rem; height: 2.8rem; padding: 0.5rem; border-radius: 50%; background: #d6453d; color: #fff; flex: none; }
+.endband.empate .endicon { background: #6d8fc7; }
+.endband b { display: block; font: 600 1.5rem/1.1 var(--serif); }
+.endband span { color: var(--cal-suave); font-size: 0.95rem; }
+@keyframes faixa { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.94); } 10% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 82% { opacity: 1; } 100% { opacity: 0; } }
 
 .strip { display: flex; gap: 2px; height: 1.25rem; align-items: stretch; margin-top: 0.5rem; }
 .tick { flex: 1 1 0; max-width: 0.9rem; min-width: 3px; border: 0; padding: 0; border-radius: 2px; background: rgba(236, 230, 214, 0.16); }
@@ -133,4 +157,8 @@ input:checked + .opt small { color: rgba(14, 21, 38, 0.72); }
   .notebook { width: min(100%, 38rem); min-height: 0; }
   .moves { height: 11rem; }
 }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+  /* sem animação a faixa fica parada, pequena, na borda de baixo (senão ficaria invisível) */
+  .endband { opacity: 1; top: auto; bottom: 0.6rem; transform: translateX(-50%); }
+}

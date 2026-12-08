@@ -23,7 +23,7 @@ const S = {
   gid: 0, human: 'w', level: 'medio', orientation: 'w',
   fens: [START_FEN], plies: [], view: 0, legalList: [], legalByFrom: new Map(),
   selected: null, drag: null, thinking: false, over: null, animate: false,
-  evalWhite: 0.5, evalText: '', opening: '',
+  evalWhite: 0.5, evalText: '', opening: '', endAt: 0,
 };
 try { const saved = JSON.parse(localStorage.getItem('xadrez') || '{}'); if (LEVELS[saved.level]) S.level = saved.level; } catch (e) { /* abrindo por arquivo: sem localStorage */ }
 
@@ -34,15 +34,13 @@ const humansTurn = () => !S.over && !S.thinking && live() && turnOf(curFen()) ==
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- selos ----------
+// Cada rótulo tem um ícone próprio (ver pieces.svg); a cor sozinha não basta para distingui-los.
+const GLYPH = { livro: 'book', brilhante: 'l-brilhante', otimo: 'l-otimo', melhor: 'star', excelente: 'l-excelente', bom: 'check',
+  imprecisao: 'l-imprecisao', chanceperdida: 'l-chanceperdida', erro: 'l-erro', capivarada: 'capy' };
 function badge(id, extra = '') {
   if (!id) return '';
   const l = LABELS[id];
-  // Glifos provisórios, cada um diferente dos outros (a cor sozinha não distingue); a arte final vem na fase do visual.
-  const inner = id === 'brilhante' ? '!!' : id === 'otimo' ? '!' : id === 'melhor' ? '<svg><use href="#star"/></svg>'
-    : id === 'excelente' ? '<svg><use href="#check"/></svg>' : id === 'bom' ? '+'
-    : id === 'livro' ? '<svg><use href="#book"/></svg>' : id === 'imprecisao' ? '?!' : id === 'chanceperdida' ? '×' : id === 'erro' ? '?'
-    : '<svg><use href="#capy"/></svg>';
-  return `<span class="badge b-${id} ${extra}" style="--c:${l.cor}" title="${l.nome}">${inner}</span>`;
+  return `<span class="badge b-${id} ${extra}" style="--c:${l.cor}" title="${l.nome}"><svg><use href="#${GLYPH[id]}"/></svg></span>`;
 }
 $('legend').innerHTML = Object.entries(LABELS).map(([id, l]) => {
   const what = { livro: 'lance de abertura conhecido', brilhante: 'quase o melhor lance, com um sacrifício que compensa',
@@ -124,9 +122,10 @@ async function applyMove(uci) {
   S.plies.push(ply); S.fens.push(info.fen);
   S.view = S.plies.length; S.selected = null; S.animate = true;
   setLegal(info.legal);
-  S.over = endOf(ply);
+  S.over = endOf(ply); S.endAt = performance.now();
   const name = BOOK.names[keyOf(info.fen)]; if (name) S.opening = name;
   render(); labelLater(ply, gid); updateEval();
+  if (S.over && S.over.winner) setTimeout(thud, 750);
   return true;
 }
 
@@ -194,9 +193,33 @@ async function undo() {
 }
 
 // ---------- desenho ----------
-function pieceSvg(ch) {
+function pieceSvg(ch, extra = '', style = '') {
   const white = ch === ch.toUpperCase();
-  return `<svg class="piece ${white ? 'w' : 'b'}" viewBox="0 0 100 100" aria-hidden="true"><use href="#${ch.toUpperCase()}"/></svg>`;
+  return `<svg class="piece ${white ? 'w' : 'b'} ${extra}" style="${style}" viewBox="0 0 100 100" aria-hidden="true"><use href="#${ch.toUpperCase()}"/></svg>`;
+}
+const endBadge = (glyph, cor, titulo) => `<span class="badge badge-board badge-end" style="--c:${cor}" title="${titulo}"><svg><use href="#${glyph}"/></svg></span>`;
+
+// Fim de partida: o rei mated tomba; no empate os dois reis se inclinam um para o outro. A animação dura FX_MS
+// e, como o tabuleiro é redesenhado quando chegam os rótulos, ela continua de onde estava (atraso negativo) em vez de recomeçar.
+const FX_MS = 1500;
+function endEffects(flip) {
+  if (!S.over || S.view !== S.plies.length) return null;
+  const age = performance.now() - S.endAt, p = parseFen(S.fens[S.view]);
+  const col = (ch) => { const i = p.board.indexOf(ch); return i < 0 ? 0 : (flip ? 7 - (i % 8) : i % 8); };
+  const live = age < FX_MS, delay = `animation-delay:${(0.3 - age / 1000).toFixed(3)}s`;
+  if (S.over.winner) {
+    const loser = S.over.winner === 'w' ? 'k' : 'K';
+    return { [loser]: { cls: 'mated' + (live ? ' anim' : ''), style: `--fall:${col(loser) >= 4 ? -84 : 84}deg;${delay}`, badge: endBadge('l-mate', '#d6453d', 'Xeque-mate') } };
+  }
+  const leftIsWhite = col('K') <= col('k');
+  const tilt = (ch) => ((ch === 'K') === leftIsWhite ? 9 : -9);
+  const one = (ch) => ({ cls: 'tilt' + (live ? ' anim' : ''), style: `--tilt:${tilt(ch)}deg;${delay}`, badge: endBadge('l-empate', '#6d8fc7', 'Empate') });
+  return { K: one('K'), k: one('k') };
+}
+function thud() {
+  const wrap = document.querySelector('.board-wrap');
+  wrap.classList.add('thud');
+  setTimeout(() => wrap.classList.remove('thud'), 450);
 }
 
 function renderBoard() {
@@ -208,6 +231,7 @@ function renderBoard() {
   if (S.selected && humansTurn()) for (const m of S.legalByFrom.get(S.selected) || []) targets.set(m.to, true);
   const status = ply ? ply.status : 0;
   const kingSq = status >= 1 && status <= 2 ? p.board.findIndex((c) => c === (turnOf(fen) === 'w' ? 'K' : 'k')) : -1;
+  const fx = endEffects(flip) || {};
   let html = '';
   for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
     const f = flip ? 7 - col : col, r = flip ? row : 7 - row, i = r * 8 + f, name = sqName(i), ch = p.board[i];
@@ -220,7 +244,7 @@ function renderBoard() {
     const bd = name === lastTo && ply ? badge(ply.label && ply.label !== 'nenhum' ? ply.label : null, 'badge-board') : '';
     html += `<div class="${cls.join(' ')}" data-sq="${name}" aria-label="${label}">` +
       (col === 0 ? `<span class="co r">${r + 1}</span>` : '') + (row === 7 ? `<span class="co f">${'abcdefgh'[f]}</span>` : '') +
-      (ch ? pieceSvg(ch) : '') + bd + '</div>';
+      (ch ? pieceSvg(ch, fx[ch] ? fx[ch].cls : '', fx[ch] ? fx[ch].style : '') : '') + bd + (ch && fx[ch] ? fx[ch].badge : '') + '</div>';
   }
   $('board').innerHTML = html;
   if (S.animate && ply) {
@@ -317,6 +341,19 @@ function renderWhy() {
   box.querySelector('p').textContent = p.reason || 'Calculando o rótulo…';
 }
 
+// Faixa de fim de partida, no centro do tabuleiro: aparece uma vez por final e some sozinha (a animação está no CSS).
+function renderEnd() {
+  const band = $('endband'), over = S.over && live() ? S.over : null;
+  const key = over ? `${S.gid}:${S.plies.length}` : '';
+  if (band.dataset.key === key) return;  // já mostrada: não recomeça a animação a cada redesenho
+  band.dataset.key = key;
+  if (!over) { band.hidden = true; return; }
+  const mate = !!over.winner;
+  band.className = `endband ${mate ? 'mate' : 'empate'}`;
+  band.innerHTML = `<svg class="endicon"><use href="#${mate ? 'l-mate' : 'l-empate'}"/></svg><div><b>${mate ? 'Xeque-mate' : 'Empate'}</b><span>${mate ? `As ${over.winner === 'w' ? 'brancas' : 'pretas'} venceram` : over.text.replace(/^Empate /, '')}</span></div>`;
+  band.hidden = false;
+}
+
 function renderNav() {
   const n = S.plies.length;
   $('nav-first').disabled = $('nav-prev').disabled = S.view === 0;
@@ -324,7 +361,7 @@ function renderNav() {
   $('nav-play').disabled = n === 0;
 }
 
-function render() { renderBoard(); renderMoves(); renderStrip(); renderEval(); renderStatus(); renderSummary(); renderWhy(); renderNav(); }
+function render() { renderBoard(); renderMoves(); renderStrip(); renderEval(); renderStatus(); renderSummary(); renderWhy(); renderNav(); renderEnd(); }
 
 // ---------- entrada: clicar, arrastar, teclado ----------
 function tryMove(from, to) {
