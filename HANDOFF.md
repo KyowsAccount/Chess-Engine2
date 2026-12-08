@@ -2,6 +2,13 @@
 
 Passagem de bastão entre sessões. Leia este arquivo antes de continuar; não refaça a escolha de skills nem as decisões abaixo.
 
+## Situação atual (parcial, 2026-12-08): leia primeiro
+- **Metas 1 a 3: prontas. Meta 4: ferramenta pronta; a rodada contra o Stockfish 19 está EM ANDAMENTO** (ver abaixo). Meta 5 **não** começou (o usuário não pediu).
+- **Stockfish 19** foi liberado pelo usuário ("pode liberar o Stockfish sim"). Compilado da fonte, tag `sf_19`, em `/home/user/official-stockfish/stockfish` (fora do repositório; GPL, nunca commitar). Para recompilar: `cd src && make net && make -j3 build ARCH=x86-64-avx2` (o `make net` baixa a rede neural de 98 MB). Binário a copiar para `/opt/stockfish19/stockfish` e conferir `id name Stockfish 19`. Como o container é temporário, isso se perde se ele for reciclado.
+- **Mudanças de rede no ambiente do usuário** (pessoal, "Chess Engine Claude"), aprovadas por ele: `tests.stockfishchess.org` e `data.stockfishchess.org` (só para baixar a rede neural). Persistem nas sessões futuras; ele pode remover em Configurações do ambiente. `add_repo` (leitura) de `official-stockfish/Stockfish` e `official-stockfish/networks` foi aceito desta vez; o clone das redes por git traz só um ponteiro LFS de 133 bytes, não o arquivo.
+- **Pedido novo, fora das metas 1–5:** um **app para jogar 1v1 contra o motor**, "o mais simples possível de usar", **UI bonita, sem cara de IA genérica**, em que o motor **rotula os lances** com exatamente estes rótulos: **Livro, Brilhante, Excelente, Bom, Imprecisão, Erro, Capivarada** (não acrescentar outros; lance forçado único não recebe selo). Plano: compilar o próprio motor C++ para WebAssembly (clang-18 + wasm-ld, pacotes `libc++-18-dev-wasm32`, `libclang-rt-18-dev-wasm32`, `wasi-libc`, `lld-18` já instalados no container) e entregar **um único arquivo HTML** (`app/xadrez.html`) que abre com duplo clique, sem instalar nada. Rótulos por perda de chance de vitória contra o melhor lance, livro de aberturas próprio, "Brilhante" = lance quase ótimo que sacrifica material sem a posição já estar ganha. Skill `frontend-design` usada para a interface (acrescentada por pedido implícito de "sem AI slop").
+- O usuário aceitou o Stockfish 16 como apoio se ajudar, e quer **este HANDOFF completo no fim** para limpar o contexto.
+
 ## Objetivo
 Criar do zero uma chess engine própria que jogue partidas e analise posições, via UCI.
 - **Motor:** C++17 (pasta `engine/`).
