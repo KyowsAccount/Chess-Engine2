@@ -112,6 +112,23 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
   check('celular: sem rolagem horizontal', !overflow);
 
   check('nenhum erro no console durante todo o teste', errors.length === 0, errors);
+
+  // 11) Worker quebrado (falha ao carregar, como pode ocorrer por file:// em outros navegadores): o app cai para o modo sem worker
+  const broken = await browser.newContext({ viewport: { width: 1360, height: 900 } });
+  await broken.addInitScript(() => {
+    window.Worker = class { constructor() { setTimeout(() => this.onerror && this.onerror({ message: 'worker bloqueado' }), 10); } postMessage() {} terminate() {} };
+  });
+  const p2 = await broken.newPage();
+  const errors2 = [];
+  p2.on('pageerror', (e) => errors2.push(e.message));
+  await p2.goto(url);
+  await p2.waitForFunction(() => document.querySelectorAll('#board .sq').length === 64 && /Sua vez/.test(document.getElementById('status').textContent), null, { timeout: 30000 });
+  check('Worker quebrado: o app abre mesmo assim (modo sem worker)', await p2.evaluate(() => !rules.worker && !analysis.worker));
+  await p2.click('[data-sq="e2"]'); await p2.click('[data-sq="e4"]');
+  await p2.waitForFunction(() => S.plies.length >= 2 && !S.thinking, null, { timeout: 40000 });
+  check('Worker quebrado: o motor ainda responde ao lance', (await p2.evaluate(() => S.plies.length)) >= 2);
+  check('Worker quebrado: sem erro de página', errors2.length === 0, errors2);
+  await broken.close();
   await browser.close();
   console.log(`\n${total} verificações, ${failures} falha(s).`);
   process.exit(failures ? 1 : 0);

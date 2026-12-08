@@ -2,12 +2,26 @@
 
 Passagem de bastão entre sessões. Leia este arquivo antes de continuar; não refaça a escolha de skills nem as decisões abaixo.
 
-## Situação atual (parcial, 2026-12-08): leia primeiro
-- **Metas 1 a 3: prontas. Meta 4: ferramenta pronta; a rodada contra o Stockfish 19 está EM ANDAMENTO** (ver abaixo). Meta 5 **não** começou (o usuário não pediu).
-- **Stockfish 19** foi liberado pelo usuário ("pode liberar o Stockfish sim"). Compilado da fonte, tag `sf_19`, em `/home/user/official-stockfish/stockfish` (fora do repositório; GPL, nunca commitar). Para recompilar: `cd src && make net && make -j3 build ARCH=x86-64-avx2` (o `make net` baixa a rede neural de 98 MB). Binário a copiar para `/opt/stockfish19/stockfish` e conferir `id name Stockfish 19`. Como o container é temporário, isso se perde se ele for reciclado.
-- **Mudanças de rede no ambiente do usuário** (pessoal, "Chess Engine Claude"), aprovadas por ele: `tests.stockfishchess.org` e `data.stockfishchess.org` (só para baixar a rede neural). Persistem nas sessões futuras; ele pode remover em Configurações do ambiente. `add_repo` (leitura) de `official-stockfish/Stockfish` e `official-stockfish/networks` foi aceito desta vez; o clone das redes por git traz só um ponteiro LFS de 133 bytes, não o arquivo.
-- **Pedido novo, fora das metas 1–5:** um **app para jogar 1v1 contra o motor**, "o mais simples possível de usar", **UI bonita, sem cara de IA genérica**, em que o motor **rotula os lances** com exatamente estes rótulos: **Livro, Brilhante, Excelente, Bom, Imprecisão, Erro, Capivarada** (não acrescentar outros; lance forçado único não recebe selo). Plano: compilar o próprio motor C++ para WebAssembly (clang-18 + wasm-ld, pacotes `libc++-18-dev-wasm32`, `libclang-rt-18-dev-wasm32`, `wasi-libc`, `lld-18` já instalados no container) e entregar **um único arquivo HTML** (`app/xadrez.html`) que abre com duplo clique, sem instalar nada. Rótulos por perda de chance de vitória contra o melhor lance, livro de aberturas próprio, "Brilhante" = lance quase ótimo que sacrifica material sem a posição já estar ganha. Skill `frontend-design` usada para a interface (acrescentada por pedido implícito de "sem AI slop").
-- O usuário aceitou o Stockfish 16 como apoio se ajudar, e quer **este HANDOFF completo no fim** para limpar o contexto.
+## Situação atual (2026-12-08): leia primeiro
+- **Metas 1 a 4: prontas e verificadas**, inclusive a rodada contra o **Stockfish 19**. **A meta 5 NÃO começou** (o usuário não pediu).
+- **Pedido extra, concluído:** um **app para jogar 1v1 contra o motor, com rótulos nos lances**, em um único arquivo HTML: `app/xadrez.html` (seção "App de jogo"). O usuário recebeu o arquivo pelo chat.
+- `scripts/verify.sh` passa por inteiro (~1 min). Tudo está na branch `claude/fervent-hawking-q60ryq` e enviado ao GitHub. **Não existe pull request e nada está em `main`**: o README e o app só existem nessa branch. **Perguntar ao usuário se quer um pull request para `main`** (não abrir sem pedido).
+- Para retomar numa sessão nova: o usuário vai dizer algo como "leia o HANDOFF.md e continue". Comece rodando `scripts/verify.sh` para ver o estado real.
+
+### O que some quando o container é reciclado, e como refazer
+O container é temporário. O que está no GitHub fica; o resto, não.
+- **Pacotes do sistema:** `stockfish` (16), `lld-18`, `libc++-18-dev-wasm32`, `libclang-rt-18-dev-wasm32`, `wasi-libc`. Há um **script de configuração salvo no ambiente do usuário** ("Chess Engine Claude") que os instala em container novo, mas **ele ainda não foi provado numa sessão nova**. Se faltar algo: `apt-get update -qq && apt-get install -y -qq stockfish lld-18 libc++-18-dev-wasm32 libclang-rt-18-dev-wasm32 wasi-libc`. Sem eles, `scripts/verify.sh` falha no passo do WebAssembly.
+- **Stockfish 19** (`/opt/stockfish19/stockfish`, fonte em `/home/user/official-stockfish`; GPL, **nunca commitar**). Refazer:
+  ```bash
+  mkdir -p /home/user/official-stockfish && cd /home/user/official-stockfish
+  GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 https://github.com/official-stockfish/stockfish stockfish   # pode exigir add_repo (somente leitura)
+  cd stockfish && git fetch --depth 1 origin tag sf_19 && git checkout sf_19     # o clone traz o ramo de desenvolvimento: a tag é obrigatória
+  cd src && make net && make -j3 build ARCH=x86-64-avx2                          # make net baixa a rede neural de 98 MB
+  mkdir -p /opt/stockfish19 && cp stockfish /opt/stockfish19/ && printf 'uci\nquit\n' | /opt/stockfish19/stockfish | grep "id name"   # tem que dizer Stockfish 19
+  ```
+  O `make net` só funciona porque o usuário liberou no ambiente dele os endereços **`tests.stockfishchess.org`** e **`data.stockfishchess.org`** (persistem; ele pode removê-los em Configurações do ambiente). A rede é um objeto Git LFS: clonar `official-stockfish/networks` por git **não** serve (vem só um ponteiro de 133 bytes).
+- **python-chess** (só para `tools/tests/validate_pgn.py`; GPL, fora do repositório): `python3 -m venv /tmp/venv && /tmp/venv/bin/pip install python-chess`.
+- **Playwright** vem no container. Se faltar, `app/test/e2e.cjs` **pula em silêncio** (imprime "Playwright não encontrado" e sai com 0): confira que o `verify.sh` mostra a linha de verificações do navegador.
 
 ## Objetivo
 Criar do zero uma chess engine própria que jogue partidas e analise posições, via UCI.
@@ -21,8 +35,9 @@ Criar do zero uma chess engine própria que jogue partidas e analise posições,
 | 1 | Tabuleiro e geração de lances; perft: início d5 = 4.865.609, d6 = 119.060.324; Kiwipete d4 = 4.085.603 | **FEITA e verificada** (2026-12-08) |
 | 2 | UCI, busca alpha-beta, avaliação simples. Pronto quando joga partidas inteiras sem lance ilegal nem estouro de tempo | **FEITA e verificada** (2026-12-08), ver abaixo |
 | 3 | Análise: busca contínua, `stop`, MultiPV | **FEITA e verificada** (2026-12-08), ver abaixo |
-| 4 | Ferramenta Rust: partidas entre versões e contra o Stockfish com força limitada | **FERRAMENTA PRONTA e verificada** (2026-12-08). **Em aberto:** a rodada contra o **Stockfish 19**: não foi possível obter o binário (acesso negado, ver Ambiente). Todos os resultados abaixo são contra o **Stockfish 16** (apt) e rotulados assim |
-| 5 | Melhorias de força, uma por vez, mantidas só se ganharem nos testes entre versões | depois da rodada com o Stockfish 19 |
+| 4 | Ferramenta Rust: partidas entre versões e contra o Stockfish com força limitada | **FEITA e verificada** (2026-12-08), contra o Stockfish 16 e o **19**, ver abaixo |
+| 5 | Melhorias de força, uma por vez, mantidas só se ganharem nos testes entre versões | **não começou** |
+| extra | App de jogo 1v1 com rótulos nos lances (pedido do usuário) | **FEITO e verificado** (2026-12-08), ver "App de jogo" |
 
 ## Regras do usuário
 - Stockfish **só como programa externo**, para comparar. Não copiar nem incorporar código dele. (Nada de tabelas de terceiros, magics publicados etc.: tudo escrito do zero.)
@@ -36,6 +51,7 @@ Criar do zero uma chess engine própria que jogue partidas e analise posições,
 - `superpowers:verification-before-completion`: antes de qualquer "passou/pronto", rodar o comando e mostrar a saída nova.
 - `superpowers:systematic-debugging`: só se um perft divergir (usar o `divide`).
 - Descartadas: `brainstorming`, `writing-plans`, TDD (as duas), `ponytail`. `scientific-coding` pode valer na meta 5 (testes A/B com estatística): pedir aval de novo lá.
+- `frontend-design:frontend-design`: **acrescentada** para a interface do app. O usuário não a citou pelo nome; foi tratada como implícita no pedido "UI bem bonita, sem AI slop". Se ele não gostar, avisar que foi uma decisão minha.
 - Plugins: nenhum. Sem subagentes, a menos que o usuário peça.
 - Advisor (Opus): consultar quando um perft resistir ao `divide`, antes de declarar cada meta pronta, e se uma abordagem não convergir.
 
@@ -74,7 +90,7 @@ Criar do zero uma chess engine própria que jogue partidas e analise posições,
 
 ## Como compilar e testar
 ```bash
-scripts/verify.sh        # tudo, ~45 s: compila, ctest, cargo test, juiz e verificador de análise (e as provas de que reprovam motores falsos)
+scripts/verify.sh        # tudo, ~1 min: motor, WebAssembly, app no navegador, ferramenta Rust, juiz e verificador de análise (e as provas de que reprovam motores falsos)
 ```
 Partes:
 ```bash
@@ -118,6 +134,9 @@ engine/tests/{perft.sh, perft_suite.txt, uci_tactics.sh, search_baseline.sh, sea
 tools/Cargo.toml, tools/src/{main.rs, game.rs, uci_engine.rs, analysis_check.rs, stats.rs, pgn.rs}
 tools/tests/{negative.sh, fake_illegal.sh, fake_slow.sh, fake_hang.sh, fake_crash.sh,
              negative_analysis.sh, fake_analysis.sh, fake_a_*.sh, options.sh, fake_options.sh, validate_pgn.py}
+engine/wasm/{wasm_api.cpp, build.sh, test_wasm.mjs}
+app/{build.py, xadrez.html (gerado e versionado)}, app/src/{index.html, style.css, pieces.svg, util.js, labels.js, book-lines.js, core.js, engine-client.js, main.js}
+app/test/{helpers.cjs, book.test.cjs, labels.test.cjs, e2e.cjs}
 scripts/{verify.sh, build_version.sh}
 ```
 
@@ -186,11 +205,53 @@ Limitações conhecidas: em 300+0 mais da metade das partidas acaba em tripla re
 2. Em modo limitado o Stockfish escolhe lances ao acaso: duas rodadas com os mesmos argumentos dão resultados diferentes; use 100+ partidas.
 3. Estouro de tempo do adversário invalida a rodada (a saída é 1 de propósito).
 
-**NÃO FEITO (meta 4 continua aberta nisto): rodada contra o Stockfish 19.** O Stockfish 19 existe (lançado em 2026-09-05 segundo o site oficial; o binário está nas releases do GitHub `official-stockfish/Stockfish`, tag `sf_19`, arquivo `stockfish-linux-x86-64-universal.tar.gz`; a CPU do container tem AVX2/BMI2). O container só tem acesso ao repositório deste projeto: `github.com/official-stockfish/...` responde 403 (página e API) e `stockfishchess.org` está bloqueado. Tentei `add_repo` para `official-stockfish/Stockfish` (somente leitura) e **o classificador de segurança do ambiente negou** (a mensagem sugere ao usuário adicionar uma regra de permissão para `mcp__claude-code-remote__add_repo`); não contornei (nada de baixar por buscador de terceiros e não repetir a tentativa). Segundo a documentação do ambiente, regras de permissão vão em `permissions.allow` no `.claude/settings.json` do repositório, commitado; só vale numa sessão com um único repositório. Isso permitiria adicionar QUALQUER repositório, então é decisão do usuário. Outras saídas: rodar a ferramenta no computador dele (onde ele baixa o Stockfish 19 do site oficial; o motor e `chess-tools` compilam lá com CMake e Rust) ou aceitar o Stockfish 16. Quando o usuário decidir como liberar (por exemplo adicionar uma regra de permissão para `add_repo`, ou fornecer o binário), baixe para fora do repositório (`/opt/stockfish19/`, o Stockfish é GPL e este repositório é MIT; **nunca commitar o binário**), confira que `uci` responde `id name Stockfish 19` e repita a rodada acima apontando `--engine2` para ele. Primeiro uma sonda de 20 partidas para achar o nível (`UCI_Elo` do 19 pode ter outro intervalo mínimo), depois 100 partidas, e rotule como "Stockfish 19".
+**Contra o Stockfish 19** (compilado da fonte, tag `sf_19`; `id name Stockfish 19`; `UCI_Elo` de 1320 a 3190, o mesmo intervalo do 16; mesmas opções: `Threads=1`, `Hash=16`, `Move Overhead=20`, `UCI_LimitStrength=true`; relógio 2000+30):
+- **Tempo e profundidade medidos de fora** (mediana de 6 lances em 4 posições, `UCI_Elo=1900`; `tools/tests/measure_stockfish_time.py /opt/stockfish19/stockfish`):
+
+  | Configuração | Tempo por lance | Profundidade final |
+  |---|---|---|
+  | `Move Overhead=10`, 1000+20 | 54–74 ms | 9–10 |
+  | `Move Overhead=50`, 1000+20 | ~10 ms | 3–4 |
+  | `Move Overhead=20`, 1000+20 | 33–51 ms | 8–10 |
+  | `Move Overhead=20`, 2000+30 (**a rodada principal**) | 84–131 ms | 10–12 |
+
+  A mesma armadilha do 16: com 50 e relógio de 1 s ele joga raso. A configuração da rodada principal lhe dá tempo e profundidade normais.
+- **Escada** (30 partidas cada, sementes iguais): 1500 → 86,7% (Elo +325); 1700 → 61,7% (+83); 1800 → 40,0% (−70); 2000 → 23,3% (−207); 2200 → 26,7% (−176). O ponto de 50% fica perto de 1750.
+- **Rodada principal:** `UCI_Elo=1750`, 2000+30, semente 1000, 100 partidas (99 distintas): **+38 =16 −46, placar 46,0%, diferença de Elo −28 [−92 a +34], chance de o motor ser melhor 19,1%**; 84 mates e 16 repetições; **0 falhas de qualquer lado**; PGN válido pelo python-chess; menor sobra de relógio 68,4 ms. Ou seja, o motor está **aproximadamente no nível 1750 do Stockfish 19 limitado** (incerteza de ±60 Elo). O Elo é a escala do próprio Stockfish, aproximada.
+
+## App de jogo (`app/`)
+**O que é:** `app/xadrez.html`, **um único arquivo** (~384 KB) com página, estilos, scripts e o motor em WebAssembly (base64). Abre com dois cliques, sem instalar nada e sem internet. O usuário joga contra o motor (cinco níveis) e o motor rotula todos os lances, os dois lados.
+
+**Reconstruir (obrigatório antes de commitar qualquer mudança em `app/src/` ou em `engine/`, porque o `xadrez.html` é versionado):**
+```bash
+engine/wasm/build.sh && python3 app/build.py     # o verify.sh faz isso
+```
+**Testes** (todos no `verify.sh`): `node --no-warnings engine/wasm/test_wasm.mjs` (40: perft, regras e **mesma busca e mesmos nós do nativo** nas 6 posições do baseline; igualdade de nós denunciaria corrupção de memória), `app/test/book.test.cjs` (11), `app/test/labels.test.cjs` (25), `app/test/e2e.cjs` (23, num Chromium real abrindo por `file://`: clicar, arrastar, motor responde, rótulos chegam, desfazer, revisão, virar, mate do tolo = Capivarada, promoção, nova partida como pretas, celular sem rolagem horizontal, Worker quebrado cai para o modo sem worker, sem erro no console).
+
+**Arquitetura:**
+- `engine/wasm/wasm_api.cpp`: interface em C (`w_legal_moves`, `w_status`, `w_apply`, `w_material`, `w_perft`, `w_analyze`) sobre os fontes do motor, sem tocar nos nativos. Compilação por `engine/wasm/build.sh` (clang-18 `--target=wasm32-wasi`, `-mexec-model=reactor`, pilha de 8 MB, memória inicial de 32 MB, sem exceções). Duas funções `__cxa_*` vazias são necessárias porque o `operator new` do libc++ as referencia. O módulo só pede 4 funções ao sistema (`clock_time_get`, `fd_write`, `fd_close`, `fd_seek`), simuladas em `app/src/core.js`.
+- `app/src/core.js` (carrega o WebAssembly, funções síncronas) roda dentro de **Web Workers** criados por Blob (`engine-client.js`): um motor para regras (respostas rápidas) e outro para análise (fila com prioridade: a jogada do motor passa na frente dos rótulos). **Se o Worker falhar ao carregar ou não responder em 5 s, o motor passa a rodar na própria página** (a tela pode engasgar, mas o app continua). Esse caminho só foi testado com um Worker simulado quebrado, **não** em Firefox nem Safari.
+- `app/src/util.js` (FEN, SAN), `labels.js` (rótulos, puro e testável), `book-lines.js` (livro), `main.js` (tela e fluxo), `style.css`, `pieces.svg`, `index.html` (molde), `build.py` (monta o arquivo único).
+
+**Rótulos** (exatamente os do usuário: Livro, Brilhante, Excelente, Bom, Imprecisão, Erro, Capivarada; não acrescentar outros; lance forçado único não recebe selo; Livro tem prioridade):
+- Chance de vitória = `1/(1+10^(-cp/400))`. Perda = chance do melhor lance menos a do lance jogado. **Limites são nossos, não copiam nenhum site:** ≤2% Excelente, ≤5% Bom, ≤10% Imprecisão, ≤20% Erro, acima disso Capivarada.
+- **Brilhante:** perda ≤2%, **perda líquida de material ≥3 depois do meu segundo lance na melhor linha do adversário** (assim uma troca simples, em que ele captura e eu recapturo, não conta), o 2º melhor lance não ganha com folga (≤80%) e a posição fica pelo menos equilibrada (≥45%).
+- **Profundidade fixa 6, duas linhas** (mesmo rótulo em qualquer máquina). Motivo medido: com 2 linhas, numa posição de meio-jogo a profundidade 6 leva ~1 s, a 7 leva ~10 s e a 8 passa de 50 s, porque o motor ainda não tem tabela de transposição. Se a meta 5 acelerar o motor, dá para subir.
+- **Limites honestos:** o rótulo é a opinião deste motor (perto do Stockfish 16/19 limitados a ~1750–1800), não de uma análise profunda; por isso 1.f3 sai Excelente. **Légal (Cxe5) sai Excelente, não Brilhante:** a melhor defesa (dxe5) recusa a dama (aceitar leva a mate), então o sacrifício não é forçado; foi mantido assim de propósito, sem afrouxar a regra. **Não há exemplo real verificado de Brilhante**: o ramo só tem casos sintéticos (1 positivo e 4 negativos) mais o negativo real da recaptura simples.
+- Dependência: o rótulo de um lance precisa da análise da posição antes e depois; chegam em segundo plano (ponto cinza = calculando).
+
+**Níveis do motor** (em `main.js`, `LEVELS`): Iniciante (profundidade 2, escolhe ao acaso entre até 5 lances a 250 cp do melhor), Casual (3, 3 lances a 90 cp), Intermediário (5), Forte (~0,9 s por lance), Máximo (~2,8 s). Em qualquer nível, a abertura usa o livro, com lance sorteado. A força de cada nível **não foi medida contra o Stockfish**; a interface não promete Elo.
+
+**Livro de aberturas** (`book-lines.js`): 63 linhas escritas à mão, conferidas por teste (lances legais). Nome: o fim de cada linha leva o nome dela; posições do meio ficam com o primeiro nome que as alcançou; por isso há linhas curtas com o nome de cada ponto de ramificação. Chave de posição = peças, vez e roques (sem en passant).
+
+**Design:** azul-noite, casas de azulejo, tipografia só com fontes do sistema (arquivo offline), peças e ícones SVG **desenhados para o projeto** (sem conjuntos de terceiros por causa de licença), selo da Capivarada é uma capivara desenhada. Sem gradientes decorativos, sem caixa-alta, sem cartões iguais; movimento só em resposta a ação (a peça desliza, o motor "pensando" pulsa).
+
+**Não coberto / limites:** testado **só no Chromium**; Firefox e Safari não. Não há exportar PGN, carregar FEN, dica de lance, som nem jogar pelo teclado (só navegar nos lances com as setas). A rotulagem de um lance leva ~0,2–1 s.
 
 ## Ambiente
-g++ 13.3, clang 18, CMake 3.28, Ninja, cargo/rustc 1.97, Python 3.13. **Stockfish 16** instalado por `apt-get install stockfish` (`/usr/games/stockfish`; opções `Threads`, `Hash`, `Move Overhead`, `Skill Level`, `UCI_LimitStrength`, `UCI_Elo` 1320–3190); isso some se o container for reciclado, reinstale com o mesmo comando. python-chess só num venv em `/tmp` (GPL, fora do repositório). cutechess-cli não instalado (não é necessário). Não há `CLAUDE.md`.
+g++ 13.3, clang 18 (e `wasm-ld`), CMake 3.28, Ninja, cargo/rustc 1.97, Python 3.13, Node 22 com Playwright e Chromium. Stockfish 16 por `apt` (`/usr/games/stockfish`; opções `Threads`, `Hash`, `Move Overhead`, `Skill Level`, `UCI_LimitStrength`, `UCI_Elo` 1320–3190) e Stockfish 19 compilado (ver "O que some quando o container é reciclado"). cutechess-cli não é necessário. Não há `CLAUDE.md`.
 
 ## Próximo passo
-1. **Fechar a meta 4:** obter o Stockfish 19 (ver acima) e repetir a sonda e a rodada de 100 partidas, rotulando como Stockfish 19. Perguntar ao usuário como liberar o acesso antes de tentar de novo.
-2. **Meta 5 (melhorias de força, uma por vez):** cada mudança só fica se ganhar nas partidas entre a versão nova e a anterior. A ferramenta já faz isso (`build_version.sh` + `play`), mas ainda faltam **SPRT** (parar quando houver evidência suficiente) e **estatística pentanomial** (respeita o pareamento das aberturas). Regravar `search_baseline.txt` com `--record` a cada mudança proposital da busca. A skill `scientific-coding` pode valer aqui: pedir aval ao usuário. Candidatos estão na lista em "Decisões de projeto". Consultar o advisor antes de começar.
+1. **Perguntar ao usuário se quer um pull request para `main`** (o app e o README só estão na branch de trabalho). Não abrir sem pedido.
+2. **Meta 5 (melhorias de força, uma por vez):** cada mudança só fica se ganhar nas partidas entre a versão nova e a anterior (`build_version.sh` + `play`). Faltam **SPRT** (parar quando houver evidência) e **estatística pentanomial** (respeita o pareamento das aberturas). Regravar `search_baseline.txt` com `--record` a cada mudança proposital da busca, **e reconstruir o app** (`engine/wasm/build.sh && python3 app/build.py`), porque o `test_wasm.mjs` compara com esse baseline. Começar pela **tabela de transposição**: além de força, ela acelera a análise do app e permitiria rotular em profundidade maior. A skill `scientific-coding` pode valer: pedir aval. Candidatos na lista em "Decisões de projeto". Consultar o advisor antes de começar.
+3. **Só se o usuário pedir, melhorias do app:** exportar PGN, carregar FEN, dica de lance, testar em Firefox e Safari, publicar como página (GitHub Pages), medir a força real de cada nível.

@@ -559,7 +559,9 @@ if (typeof module !== 'undefined') module.exports = { makeCore };
 // Fala com o motor por Web Workers (a busca nunca trava a tela). Há dois motores independentes:
 //  - "regras": respostas rápidas (lances legais, aplicar lance);
 //  - "análise": buscas demoradas, com fila e prioridade (a jogada do motor passa na frente dos rótulos).
-// Se o navegador não deixar criar Workers, cai para o modo sem worker (a tela pode engasgar durante a busca).
+// Se o navegador não deixar criar Workers, ou o Worker falhar ao carregar (por exemplo por file:// em
+// alguns navegadores) ou não responder em 5 s, o motor passa a rodar na própria página: a tela pode
+// engasgar durante uma busca longa, mas o app continua funcionando.
 
 class EngineClient {
   constructor(b64) {
@@ -571,18 +573,24 @@ class EngineClient {
     this.queue = [];
     this.busy = false;
     this.generation = (this.generation || 0) + 1;
+    this.inited = false;
+    clearTimeout(this.watchdog);
     try {
+      if (this.forceInline) throw new Error('sem worker');
       const src = WORKER_SOURCE + '\nself.onmessage=(e)=>{const{id,fn,args}=e.data;try{' +
         'const r=fn==="init"?(core=makeCore(args[0]),true):core[fn](...args);self.postMessage({id,r});}' +
         'catch(err){self.postMessage({id,error:String(err&&err.stack||err)});}};let core=null;';
       this.url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
-      this.worker = new Worker(this.url);
-      this.worker.onmessage = (e) => this.done(e.data);
-      this.worker.onerror = (e) => this.fail(e.message || 'erro no worker');
+      const w = new Worker(this.url);
+      this.worker = w;
+      // Eventos de um Worker que já foi abandonado (reinício ou queda para o modo sem worker) são ignorados.
+      w.onmessage = (e) => { if (this.worker === w) this.done(e.data); };
+      w.onerror = (e) => { if (this.worker === w) this.fail(e.message || 'erro no worker'); };
       this.inline = null;
+      this.watchdog = setTimeout(() => { if (!this.inited && this.worker) this.toInline(); }, 5000);
     } catch (err) {
       this.worker = null;
-      this.inline = null;  // criado sob demanda em run()
+      this.inline = null;  // criado sob demanda em pump()
     }
     this.ready = this.call('init', [this.b64], 0);
   }
@@ -594,6 +602,19 @@ class EngineClient {
     if (this.worker) { this.worker.terminate(); URL.revokeObjectURL(this.url); }
     this.current = null;
     this.start();
+  }
+
+  // Abandona o Worker e roda o motor na própria página; a tarefa em andamento recomeça nesse modo.
+  toInline() {
+    this.forceInline = true;
+    clearTimeout(this.watchdog);
+    if (this.worker) { try { this.worker.terminate(); URL.revokeObjectURL(this.url); } catch (e) { /* já morto */ } }
+    this.worker = null;
+    const task = this.current;
+    this.current = null;
+    this.busy = false;
+    if (task) this.queue.unshift(task);
+    this.pump();
   }
 
   // priority: 0 normal, 1 passa na frente.
@@ -625,6 +646,8 @@ class EngineClient {
 
   done(msg) {
     const task = this.current;
+    if (task && task.fn === 'init' && this.worker && !this.inited && msg.error) return this.toInline();  // worker não conseguiu iniciar o motor
+    if (task && task.fn === 'init' && !msg.error) { this.inited = true; clearTimeout(this.watchdog); }
     this.current = null;
     this.busy = false;
     if (task) (msg.error ? task.reject(new Error(msg.error)) : task.resolve(msg.r));
@@ -632,6 +655,7 @@ class EngineClient {
   }
 
   fail(message) {
+    if (this.worker && !this.inited) return this.toInline();  // falhou ao carregar: cai para o modo sem worker
     const task = this.current;
     this.current = null;
     this.busy = false;

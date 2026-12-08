@@ -4,7 +4,7 @@ Um motor de xadrez escrito do zero (C++), com ferramentas de teste em Rust e um 
 
 ## Jogar
 
-1. Baixe o arquivo **`app/xadrez.html`** (neste repositório: abra o arquivo no GitHub e clique em *Download raw file*).
+1. Baixe o arquivo **`app/xadrez.html`**: abra-o no GitHub e clique em *Download raw file*. (Enquanto não houver um pull request para `main`, ele está na branch `claude/fervent-hawking-q60ryq`.)
 2. Dê dois cliques nele. Abre no navegador, sem instalar nada e sem internet.
 
 Você joga contra o motor (cinco níveis) e ele rotula cada lance, o seu e o dele:
