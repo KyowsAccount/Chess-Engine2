@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess-Engine2: um motor de xadrez feito do zero</title>
+<meta name="description" content="Motor de xadrez escrito do zero em C++, com app para jogar contra ele no navegador, rótulos em cada lance e ferramentas de teste em Rust.">
+<meta name="color-scheme" content="dark">
+<script>document.documentElement.classList.add('js')</script>
+<style>
+:root {
+  --noite: #0e1526; --mare: #141d34; --mare-2: #1b2745;
+  --linha: rgba(236, 230, 214, 0.14);
+  --cal: #ece6d6; --cal-suave: rgba(236, 230, 214, 0.74);
+  --clara: #e7e1d1; --escura: #5873a6; --capivarada: #d6453d;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { color-scheme: dark; scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+body { margin: 0; background: var(--noite); color: var(--cal); font: 1.125rem/1.7 var(--serif); }
+a { color: var(--cal); text-underline-offset: 0.2em; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--cal); outline-offset: 3px; border-radius: 2px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 2rem;
+  max-width: 78rem; margin: 0 auto; padding: 1.25rem clamp(1rem, 4vw, 3rem); font: 600 0.95rem var(--sans); }
+.marca { font: 600 1.15rem var(--serif); letter-spacing: 0.01em; text-decoration: none; }
+.topo nav { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.topo nav a { padding: 0.35rem 0; color: var(--cal-suave); text-decoration: none; }
+.topo nav a:hover { color: var(--cal); text-decoration: underline; text-underline-offset: 0.3em; }
+
+.pagina { max-width: 78rem; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 3rem) 5rem; }
+
+/* hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 33rem); align-items: center;
+  gap: clamp(2rem, 5vw, 4.5rem); padding: clamp(1.5rem, 4vw, 3.5rem) 0 1rem; }
+h1 { margin: 0 0 1.25rem; max-width: 15em; font: 600 clamp(2.3rem, 5.2vw, 3.7rem)/1.06 var(--serif); letter-spacing: -0.012em; text-wrap: balance; }
+.lead { max-width: 31em; margin: 0 0 1.75rem; font-size: 1.3rem; line-height: 1.55; }
+.acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; margin: 0 0 1.25rem; font-family: var(--sans); }
+.botao { display: inline-block; padding: 0.8rem 1.4rem; border-radius: 0.3rem; background: var(--cal); color: var(--noite);
+  font-weight: 700; text-decoration: none; }
+.botao:hover { background: #fff; }
+.nota { max-width: 31em; margin: 0; font: 0.95rem/1.55 var(--sans); color: var(--cal-suave); }
+
+/* tabuleiro */
+.tabuleiro { margin: 0; }
+.tabuleiro svg { display: block; width: 100%; height: auto; border-radius: 0.25rem; }
+.piece.w { --f: #f8f4e8; --s: #141b30; }
+.piece.b { --f: #27335a; --s: #efe9d9; }
+.coord { font: 600 15px var(--sans); opacity: 0.8; }
+.stamp, .mate { opacity: 1; }
+.js .tabuleiro svg:not(.go) .mv { transform: translate(var(--dx), var(--dy)); }
+.js .tabuleiro svg:not(.go) .stamp, .js .tabuleiro svg:not(.go) .mate { opacity: 0; }
+.js .tabuleiro svg.go .mv { transition: transform var(--d, 0.55s) cubic-bezier(0.3, 0.7, 0.25, 1) var(--t); }
+.js .tabuleiro svg.go .stamp, .js .tabuleiro svg.go .mate { transition: opacity 0.35s ease var(--t); }
+.lances { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem 1.5rem; margin: 1rem 0 0; padding: 0; list-style: none; font: 0.98rem/1.4 var(--sans); }
+.lances li { display: flex; align-items: center; gap: 0.5rem; }
+.lances .n { min-width: 3.1rem; font-variant-numeric: tabular-nums; color: var(--cal-suave); }
+.lances .r { color: var(--cal-suave); }
+.legenda { max-width: 32rem; margin: 0.9rem 0 0; font: 0.95rem/1.55 var(--sans); color: var(--cal-suave); }
+.rever { margin: 0.75rem 0 0; padding: 0.3rem 0; border: 0; background: none; color: var(--cal); font: 600 0.95rem var(--sans);
+  text-decoration: underline; text-underline-offset: 0.25em; cursor: pointer; }
+.rever[hidden] { display: none; }
+
+/* selos */
+.selo { --c: #888; --bg: var(--c); display: inline-grid; place-items: center; flex: none; width: 1.45rem; height: 1.45rem;
+  border-radius: 50%; background: var(--c); color: var(--noite); font: 800 0.72rem/1 var(--sans); }
+.selo svg { width: 78%; height: 78%; }
+.selo.capivarada { color: #fff; }
+
+/* texto corrido */
+section { margin-top: 5rem; }
+h2 { margin: 0 0 1rem; font: 600 clamp(1.65rem, 3vw, 2.15rem)/1.15 var(--serif); letter-spacing: -0.005em; }
+h3 { margin: 2.25rem 0 0.5rem; font: 600 1.3rem/1.25 var(--serif); }
+section p, section ul, section ol { max-width: 40rem; }
+section p { margin: 0 0 1rem; }
+section ul, section ol { margin: 0 0 1rem; padding-left: 1.4rem; }
+section li { margin-bottom: 0.4rem; }
+code { font: 0.9em var(--mono); }
+pre { max-width: 58rem; margin: 0.5rem 0 1.25rem; padding: 1rem 1.25rem; overflow-x: auto; border-radius: 0.3rem;
+  background: var(--mare); font: 0.9rem/1.6 var(--mono); }
+pre code { font: inherit; }
+.passos { max-width: 48rem; padding-left: 0; list-style: none; counter-reset: passo; }
+.passos > li { position: relative; padding-left: 2.4rem; margin-bottom: 1.25rem; counter-increment: passo; }
+.passos > li::before { content: counter(passo); position: absolute; left: 0; top: 0.05em; display: grid; place-items: center;
+  width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--mare-2); font: 700 0.85rem var(--sans); }
+.passos pre { margin-bottom: 0; }
+
+/* tabelas */
+.tabela { margin: 1.25rem 0 1.5rem; overflow-x: auto; }
+table { width: 100%; max-width: 62rem; border-collapse: collapse; font: 0.97rem/1.45 var(--sans); }
+th, td { padding: 0.7rem 1.25rem 0.7rem 0; border-bottom: 1px solid var(--linha); text-align: left; vertical-align: top; }
+th { font-size: 0.9rem; font-weight: 600; color: var(--cal-suave); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.sel { width: 2.6rem; padding-right: 0; }
+.estado-feita { font-weight: 700; }
+
+footer { max-width: 78rem; margin: 0 auto; padding: 2.5rem clamp(1rem, 4vw, 3rem) 3.5rem; border-top: 1px solid var(--linha); font: 0.95rem/1.6 var(--sans); color: var(--cal-suave); }
+footer p { max-width: 44rem; margin: 0 0 0.5rem; }
+
+@media (max-width: 56rem) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .tabuleiro { max-width: 33rem; }
+}
+@media (max-width: 30rem) {
+  body { font-size: 1.06rem; }
+  .lances { grid-template-columns: 1fr; }
+  section { margin-top: 3.75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .js .tabuleiro svg .mv { transform: none !important; transition: none !important; }
+  .js .tabuleiro svg .stamp, .js .tabuleiro svg .mate { opacity: 1 !important; transition: none !important; }
+  .rever { display: none; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <!-- Peças desenhadas para este projeto (nenhum conjunto de terceiros). As cores vêm de --f (preenchimento) e --s (contorno). -->
+  <symbol id="P" viewBox="0 0 100 100"><g fill="var(--f)" stroke="var(--s)" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="50" cy="30" r="12.5"/>
+    <path d="M40 42 H60 C60 52 71 58 71 74 H29 C29 58 40 52 40 42 Z"/>
+    <path d="M24 87 H76 V78 Q76 74 72 74 H28 Q24 74 24 78 Z"/></g></symbol>
+  <symbol id="R" viewBox="0 0 100 100"><g fill="var(--f)" stroke="var(--s)" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M28 16 H40 V25 H45 V16 H55 V25 H60 V16 H72 V38 H28 Z"/>
+    <path d="M33 38 H67 L65 70 H35 Z"/>
+    <path d="M25 87 H75 V79 Q75 70 66 70 H34 Q25 70 25 79 Z"/></g></symbol>
+  <symbol id="B" viewBox="0 0 100 100"><g fill="var(--f)" stroke="var(--s)" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="50" cy="15" r="6.5"/>
+    <path d="M50 22 C66 33 70 47 62 58 C59 62 58 64 58 68 H42 C42 64 41 62 38 58 C30 47 34 33 50 22 Z"/>
+    <path d="M26 87 H74 V80 Q74 71 66 71 H34 Q26 71 26 80 Z"/>
+    <path d="M45 35 L56 46" fill="none"/></g></symbol>
+  <symbol id="N" viewBox="0 0 100 100"><g fill="var(--f)" stroke="var(--s)" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M28 87 C28 67 33 57 44 48 C39 46 35 43 33 38 L31 30 L39 27 L42 17 L50 23 C67 24 77 39 75 59 C74 69 71 77 71 87 Z"/>
+    <circle cx="51" cy="35" r="2.7" fill="var(--s)" stroke="none"/>
+    <path d="M32 38 L40 40" fill="none"/></g></symbol>
+  <symbol id="Q" viewBox="0 0 100 100"><g fill="var(--f)" stroke="var(--s)" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="21" cy="30" r="4.8"/><circle cx="35.5" cy="21" r="4.8"/><circle cx="50" cy="17" r="4.8"/><circle cx="64.5" cy="21" r="4.8"/><circle cx="79" cy="30" r="4.8"/>
+    <path d="M24 37 L33 62 L38 29 L46 58 L50 25 L54 58 L62 29 L67 62 L76 37 L72 73 H28 Z"/>
+    <path d="M25 87 H75 V80 Q75 73 68 73 H32 Q25 73 25 80 Z"/></g></symbol>
+  <symbol id="K" viewBox="0 0 100 100"><g fill="var(--f)" stroke="var(--s)" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M46 8 H54 V16 H62 V23 H54 V31 H46 V23 H38 V16 H46 Z"/>
+    <path d="M50 31 C68 31 77 46 72 60 L69 73 H31 L28 60 C23 46 32 31 50 31 Z"/>
+    <path d="M25 87 H75 V80 Q75 73 68 73 H32 Q25 73 25 80 Z"/></g></symbol>
+  <symbol id="capy" viewBox="0 0 24 24"><path fill="currentColor" d="M2.8 12.3c0-3.4 2.9-5.2 6.6-5.2h6.2c3.4 0 5.6 1.9 5.6 4.9v2.9c0 1.9-1.1 3-3 3H6.5c-2.2 0-3.7-1.4-3.7-3.4Z"/><path fill="currentColor" d="M6.6 7.6c-.1-1.9.9-3.1 2.2-3.1s2.2 1.1 2.1 3.1Z"/><circle cx="14.6" cy="10.8" r="1.15" fill="var(--bg)"/><circle cx="19.4" cy="11.9" r=".85" fill="var(--bg)"/><path d="M15.8 15.6h4.2" stroke="var(--bg)" stroke-width="1.1" stroke-linecap="round" fill="none"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M3.5 6.2c3-1.2 5.6-.9 8.5 1 2.9-1.9 5.5-2.2 8.5-1v11.6c-3-1.2-5.6-.9-8.5 1-2.9-1.9-5.5-2.2-8.5-1ZM12 7.2v11.6"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" d="M5 12.8l4.6 4.6L19.2 7.6"/></symbol>
+</defs>
+</svg>
+
+<header class="topo">
+  <a class="marca" href="#">Chess-Engine2</a>
+  <nav aria-label="Seções da página">
+    <a href="jogar.html">Jogar</a>
+    <a href="#rotulos">Rótulos</a>
+    <a href="#motor">Usar o motor</a>
+    <a href="#forca">Força</a>
+    <a href="#provas">Testes</a>
+    <a href="#estado">Estado</a>
+    <a href="#repositorio">Repositório</a>
+    <a href="https://github.com/KyowsAccount/Chess-Engine2">GitHub</a>
+  </nav>
+</header>
+
+<main class="pagina">
+  <div class="hero">
+    <div>
+      <h1>Um motor de xadrez feito do zero, que avisa quando você faz uma capivarada.</h1>
+      <p class="lead">Jogue contra ele no navegador, sem instalar nada. Cada lance, o seu e o dele, ganha um rótulo, de Livro a Capivarada.</p>
+      <p class="acoes">
+        <a class="botao" href="jogar.html">Jogar agora</a>
+        <a href="https://github.com/KyowsAccount/Chess-Engine2">Ver o código no GitHub</a>
+      </p>
+      <p class="nota">O motor roda dentro da página: nada do que você joga sai do seu computador. Testado no Chromium; Firefox e Safari ainda não.</p>
+    </div>
+
+    <figure class="tabuleiro">
+      <svg id="quadro" viewBox="0 0 800 800" role="img" aria-labelledby="quadro-t">
+        <title id="quadro-t">Tabuleiro depois de 1.f3 e5 2.g4 Qh4, xeque-mate. O peão branco em g4 leva o selo de capivara.</title>
+        <rect x="0" y="0" width="100" height="100" fill="#e7e1d1"/>
+        <text class="coord" x="6" y="20" fill="#5873a6">8</text>
+        <rect x="100" y="0" width="100" height="100" fill="#5873a6"/>
+        <rect x="200" y="0" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="300" y="0" width="100" height="100" fill="#5873a6"/>
+        <rect x="400" y="0" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="500" y="0" width="100" height="100" fill="#5873a6"/>
+        <rect x="600" y="0" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="700" y="0" width="100" height="100" fill="#5873a6"/>
+        <rect x="0" y="100" width="100" height="100" fill="#5873a6"/>
+        <text class="coord" x="6" y="120" fill="#e7e1d1">7</text>
+        <rect x="100" y="100" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="200" y="100" width="100" height="100" fill="#5873a6"/>
+        <rect x="300" y="100" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="400" y="100" width="100" height="100" fill="#5873a6"/>
+        <rect x="500" y="100" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="600" y="100" width="100" height="100" fill="#5873a6"/>
+        <rect x="700" y="100" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="0" y="200" width="100" height="100" fill="#e7e1d1"/>
+        <text class="coord" x="6" y="220" fill="#5873a6">6</text>
+        <rect x="100" y="200" width="100" height="100" fill="#5873a6"/>
+        <rect x="200" y="200" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="300" y="200" width="100" height="100" fill="#5873a6"/>
+        <rect x="400" y="200" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="500" y="200" width="100" height="100" fill="#5873a6"/>
+        <rect x="600" y="200" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="700" y="200" width="100" height="100" fill="#5873a6"/>
+        <rect x="0" y="300" width="100" height="100" fill="#5873a6"/>
+        <text class="coord" x="6" y="320" fill="#e7e1d1">5</text>
+        <rect x="100" y="300" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="200" y="300" width="100" height="100" fill="#5873a6"/>
+        <rect x="300" y="300" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="400" y="300" width="100" height="100" fill="#5873a6"/>
+        <rect x="500" y="300" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="600" y="300" width="100" height="100" fill="#5873a6"/>
+        <rect x="700" y="300" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="0" y="400" width="100" height="100" fill="#e7e1d1"/>
+        <text class="coord" x="6" y="420" fill="#5873a6">4</text>
+        <rect x="100" y="400" width="100" height="100" fill="#5873a6"/>
+        <rect x="200" y="400" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="300" y="400" width="100" height="100" fill="#5873a6"/>
+        <rect x="400" y="400" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="500" y="400" width="100" height="100" fill="#5873a6"/>
+        <rect x="600" y="400" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="700" y="400" width="100" height="100" fill="#5873a6"/>
+        <rect x="0" y="500" width="100" height="100" fill="#5873a6"/>
+        <text class="coord" x="6" y="520" fill="#e7e1d1">3</text>
+        <rect x="100" y="500" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="200" y="500" width="100" height="100" fill="#5873a6"/>
+        <rect x="300" y="500" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="400" y="500" width="100" height="100" fill="#5873a6"/>
+        <rect x="500" y="500" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="600" y="500" width="100" height="100" fill="#5873a6"/>
+        <rect x="700" y="500" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="0" y="600" width="100" height="100" fill="#e7e1d1"/>
+        <text class="coord" x="6" y="620" fill="#5873a6">2</text>
+        <rect x="100" y="600" width="100" height="100" fill="#5873a6"/>
+        <rect x="200" y="600" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="300" y="600" width="100" height="100" fill="#5873a6"/>
+        <rect x="400" y="600" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="500" y="600" width="100" height="100" fill="#5873a6"/>
+        <rect x="600" y="600" width="100" height="100" fill="#e7e1d1"/>
+        <rect x="700" y="600" width="100" height="100" fill="#5873a6"/>
+        <rect x="0" y="700" width="100" height="100" fill="#5873a6"/>
+        <text class="coord" x="6" y="720" fill="#e7e1d1">1</text>
+        <text class="coord" x="94" y="794" text-anchor="end" fill="#e7e1d1">a</text>
+        <rect x="100" y="700" width="100" height="100" fill="#e7e1d1"/>
+        <text class="coord" x="194" y="794" text-anchor="end" fill="#5873a6">b</text>
+        <rect x="200" y="700" width="100" height="100" fill="#5873a6"/>
+        <text class="coord" x="294" y="794" text-anchor="end" fill="#e7e1d1">c</text>
+        <rect x="300" y="700" width="100" height="100" fill="#e7e1d1"/>
+        <text class="coord" x="394" y="794" text-anchor="end" fill="#5873a6">d</text>
+        <rect x="400" y="700" width="100" height="100" fill="#5873a6"/>
+        <text class="coord" x="494" y="794" text-anchor="end" fill="#e7e1d1">e</text>
+        <rect x="500" y="700" width="100" height="100" fill="#e7e1d1"/>
+        <text class="coord" x="594" y="794" text-anchor="end" fill="#5873a6">f</text>
+        <rect x="600" y="700" width="100" height="100" fill="#5873a6"/>
+        <text class="coord" x="694" y="794" text-anchor="end" fill="#e7e1d1">g</text>
+        <rect x="700" y="700" width="100" height="100" fill="#e7e1d1"/>
+        <text class="coord" x="794" y="794" text-anchor="end" fill="#5873a6">h</text>
+        <use href="#R" class="piece w" x="4" y="704" width="92" height="92"/>
+        <use href="#N" class="piece w" x="104" y="704" width="92" height="92"/>
+        <use href="#B" class="piece w" x="204" y="704" width="92" height="92"/>
+        <use href="#Q" class="piece w" x="304" y="704" width="92" height="92"/>
+        <use href="#K" class="piece w" x="404" y="704" width="92" height="92"/>
+        <use href="#B" class="piece w" x="504" y="704" width="92" height="92"/>
+        <use href="#N" class="piece w" x="604" y="704" width="92" height="92"/>
+        <use href="#R" class="piece w" x="704" y="704" width="92" height="92"/>
+        <use href="#P" class="piece w" x="4" y="604" width="92" height="92"/>
+        <use href="#P" class="piece w" x="104" y="604" width="92" height="92"/>
+        <use href="#P" class="piece w" x="204" y="604" width="92" height="92"/>
+        <use href="#P" class="piece w" x="304" y="604" width="92" height="92"/>
+        <use href="#P" class="piece w" x="404" y="604" width="92" height="92"/>
+        <use href="#P" class="piece w" x="704" y="604" width="92" height="92"/>
+        <use href="#P" class="piece b" x="4" y="104" width="92" height="92"/>
+        <use href="#P" class="piece b" x="104" y="104" width="92" height="92"/>
+        <use href="#P" class="piece b" x="204" y="104" width="92" height="92"/>
+        <use href="#P" class="piece b" x="304" y="104" width="92" height="92"/>
+        <use href="#P" class="piece b" x="504" y="104" width="92" height="92"/>
+        <use href="#P" class="piece b" x="604" y="104" width="92" height="92"/>
+        <use href="#P" class="piece b" x="704" y="104" width="92" height="92"/>
+        <use href="#R" class="piece b" x="4" y="4" width="92" height="92"/>
+        <use href="#N" class="piece b" x="104" y="4" width="92" height="92"/>
+        <use href="#B" class="piece b" x="204" y="4" width="92" height="92"/>
+        <use href="#K" class="piece b" x="404" y="4" width="92" height="92"/>
+        <use href="#B" class="piece b" x="504" y="4" width="92" height="92"/>
+        <use href="#N" class="piece b" x="604" y="4" width="92" height="92"/>
+        <use href="#R" class="piece b" x="704" y="4" width="92" height="92"/>
+        <use href="#P" class="piece w mv" x="504" y="504" width="92" height="92" style="--dx:0px;--dy:100px;--t:0.6s;--d:0.55s"/>
+        <use href="#P" class="piece b mv" x="404" y="304" width="92" height="92" style="--dx:0px;--dy:-200px;--t:1.6s;--d:0.55s"/>
+        <use href="#P" class="piece w mv" x="604" y="404" width="92" height="92" style="--dx:0px;--dy:200px;--t:2.6s;--d:0.55s"/>
+        <use href="#Q" class="piece b mv" x="704" y="404" width="92" height="92" style="--dx:-400px;--dy:-400px;--t:3.8s;--d:0.85s"/>
+        <g class="stamp" style="--t:3.3s"><circle cx="676" cy="424" r="26" fill="#d6453d" stroke="#0e1526" stroke-opacity="0.6" stroke-width="4"/><use href="#capy" x="658" y="406" width="36" height="36" style="color:#fff;--bg:#d6453d"/></g>
+        <rect class="mate" style="--t:4.65s" x="404" y="704" width="92" height="92" fill="none" stroke="#d6453d" stroke-width="8"/>
+      </svg>
+      <figcaption>
+        <ol class="lances" aria-label="Lances da partida e rótulos que o app deu">
+          <li><span class="n">1.f3</span><span class="selo excelente" style="--c:#3da35d">!</span><span class="r">Excelente</span></li>
+          <li><span class="n">1…e5</span><span class="selo excelente" style="--c:#3da35d">!</span><span class="r">Excelente</span></li>
+          <li><span class="n">2.g4</span><span class="selo capivarada" style="--c:#d6453d"><svg aria-hidden="true"><use href="#capy"/></svg></span><span class="r">Capivarada</span></li>
+          <li><span class="n">2…Qh4#</span><span class="selo excelente" style="--c:#3da35d">!</span><span class="r">Excelente</span></li>
+        </ol>
+        <p class="legenda">O mate do tolo, jogado no próprio app. O 2.g4 abre a diagonal da dama preta, e os rótulos são os que o motor deu.</p>
+        <button class="rever" id="rever" type="button" hidden>Rever a partida</button>
+      </figcaption>
+    </figure>
+  </div>
+
+  <section id="rotulos">
+    <h2>Como o app rotula os lances</h2>
+    <p>O motor calcula a chance de vitória depois do melhor lance e depois do lance que você jogou. O rótulo vem da diferença entre as duas. O cálculo usa profundidade 6 com duas linhas, então o mesmo lance recebe o mesmo rótulo em qualquer computador.</p>
+    <div class="tabela">
+      <table>
+        <caption class="vh">Os sete rótulos, o que cada um quer dizer e quanto de chance de vitória o lance perde</caption>
+        <thead><tr><th scope="col"><span class="vh">Selo</span></th><th scope="col">Rótulo</th><th scope="col">Quando aparece</th><th scope="col" class="num">Perda de chance</th></tr></thead>
+        <tbody>
+          <tr><td class="sel"><span class="selo livro" style="--c:#a67c52"><svg aria-hidden="true"><use href="#book"/></svg></span></td><th scope="row">Livro</th><td>lance de abertura conhecido</td><td class="num">não se aplica</td></tr>
+          <tr><td class="sel"><span class="selo brilhante" style="--c:#1fb7c9">!!</span></td><th scope="row">Brilhante</th><td>quase o melhor lance, com um sacrifício que compensa</td><td class="num">até 2%</td></tr>
+          <tr><td class="sel"><span class="selo excelente" style="--c:#3da35d">!</span></td><th scope="row">Excelente</th><td>o melhor lance ou quase</td><td class="num">até 2%</td></tr>
+          <tr><td class="sel"><span class="selo bom" style="--c:#86b855"><svg aria-hidden="true"><use href="#check"/></svg></span></td><th scope="row">Bom</th><td>perde pouco</td><td class="num">até 5%</td></tr>
+          <tr><td class="sel"><span class="selo imprecisao" style="--c:#e0b12e">?!</span></td><th scope="row">Imprecisão</th><td>perde um pouco de vantagem</td><td class="num">até 10%</td></tr>
+          <tr><td class="sel"><span class="selo erro" style="--c:#e6862b">?</span></td><th scope="row">Erro</th><td>perde bastante</td><td class="num">até 20%</td></tr>
+          <tr><td class="sel"><span class="selo capivarada" style="--c:#d6453d"><svg aria-hidden="true"><use href="#capy"/></svg></span></td><th scope="row">Capivarada</th><td>joga fora a partida</td><td class="num">acima de 20%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Os limites são nossos, não copiados de nenhum site. O rótulo é a opinião deste motor, que é bem mais fraco que o Stockfish. Por isso 1.f3 sai Excelente, e ainda não existe um exemplo real de Brilhante: o ramo foi testado só com posições montadas.</p>
+
+    <h3>Os cinco níveis do motor</h3>
+    <ul>
+      <li><strong>Iniciante:</strong> busca com profundidade 2 e escolhe ao acaso entre até 5 lances perto do melhor.</li>
+      <li><strong>Casual:</strong> profundidade 3, escolhendo entre até 3 lances perto do melhor.</li>
+      <li><strong>Intermediário:</strong> profundidade 5.</li>
+      <li><strong>Forte:</strong> pensa cerca de 0,9 s por lance.</li>
+      <li><strong>Máximo:</strong> pensa cerca de 2,8 s por lance.</li>
+    </ul>
+    <p>A força de cada nível ainda não foi medida contra o Stockfish, e o app não promete Elo. Em qualquer nível, a abertura sai de um livro de 63 linhas escritas à mão.</p>
+  </section>
+
+  <section id="motor">
+    <h2>Usar o motor fora do app</h2>
+    <p>O motor fala UCI, o protocolo que os motores de xadrez usam para conversar com as interfaces. Você precisa de <code>git</code>, CMake 3.16 ou mais novo e um compilador C++17 (GCC ou Clang). Só o Linux foi testado. No Windows o caminho mais provável é o WSL, e o macOS ficou de fora. O Visual Studio (MSVC) não serve, porque o motor usa recursos do GCC e do Clang.</p>
+    <ol class="passos">
+      <li>Baixe e compile. Leva poucos segundos.
+<pre><code>git clone https://github.com/KyowsAccount/Chess-Engine2.git
+cd Chess-Engine2
+cmake -S engine -B build &amp;&amp; cmake --build build</code></pre></li>
+      <li>Confira mandando lances por UCI. A resposta termina em <code>bestmove</code>, com o lance escolhido.
+<pre><code>printf 'uci\nisready\nposition startpos moves e2e4\ngo movetime 1000\n' \
+  | ./build/chess_engine</code></pre></li>
+      <li>Para chamá-lo de qualquer pasta, copie o binário para uma pasta do seu <code>PATH</code> (a lista de pastas onde o terminal procura programas). O motor não lê nenhum arquivo, então só o binário basta.
+<pre><code>install -Dm755 build/chess_engine ~/.local/bin/chess-engine2</code></pre></li>
+    </ol>
+
+    <h3>Levar para outra máquina Linux</h3>
+    <p>O binário comum usa bibliotecas do sistema. Compilado de forma estática, vira um arquivo único de 2,6 MB. Ele passou no verificador de análise aqui, em x86-64, mas ainda não foi testado em outra máquina.</p>
+<pre><code>cmake -S engine -B build-static -DCMAKE_EXE_LINKER_FLAGS="-static" &amp;&amp; cmake --build build-static</code></pre>
+
+    <h3>O que o motor entende</h3>
+    <p><code>uci</code>, <code>isready</code>, <code>ucinewgame</code>, <code>position</code>, <code>go</code> (com <code>depth</code>, <code>movetime</code>, <code>wtime</code>, <code>btime</code>, <code>winc</code>, <code>binc</code> e <code>infinite</code>), <code>stop</code>, <code>setoption</code>, <code>quit</code> e <code>d</code>, que mostra o tabuleiro. A única opção é <code>MultiPV</code>, de 1 a 256. Ainda não existem <code>go ponder</code>, <code>go nodes</code>, <code>go mate</code> nem <code>searchmoves</code>. Ligar o motor a uma interface gráfica, como o Cute Chess, nunca foi testado.</p>
+
+    <h3>Ferramentas em Rust: partidas entre motores</h3>
+    <p>Precisam do Rust 1.88 ou mais novo (testado com 1.97), instalado pelo <a href="https://rustup.rs">rustup</a>. Um juiz independente confere lances ilegais e estouro de tempo, e o resultado vem com placar, diferença de Elo e margem de erro. Sem <code>--engine2</code>, o motor joga contra si mesmo.</p>
+<pre><code>cd tools &amp;&amp; cargo build --release &amp;&amp; cd ..
+tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --tc 1000+20</code></pre>
+  </section>
+
+  <section id="forca">
+    <h2>Quão forte é</h2>
+    <p>Medimos em partidas contra o Stockfish com a força limitada pelo próprio Stockfish, usado só como programa externo para comparar. Cada rodada teve 100 partidas, com relógio de 2 s mais 30 ms por lance para cada lado.</p>
+    <div class="tabela">
+      <table>
+        <caption class="vh">Resultados contra o Stockfish com força limitada</caption>
+        <thead><tr><th scope="col">Adversário</th><th scope="col" class="num">Vitórias</th><th scope="col" class="num">Empates</th><th scope="col" class="num">Derrotas</th><th scope="col" class="num">Placar</th><th scope="col" class="num">Diferença de Elo (95%)</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Stockfish 19, nível 1750</th><td class="num">38</td><td class="num">16</td><td class="num">46</td><td class="num">46,0%</td><td class="num">−28 (de −92 a +34)</td></tr>
+          <tr><th scope="row">Stockfish 16, nível 1800</th><td class="num">45</td><td class="num">8</td><td class="num">47</td><td class="num">49,0%</td><td class="num">−7 (de −73 a +59)</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Em resumo, o motor joga mais ou menos no nível 1750 do Stockfish 19 limitado, com incerteza de uns 60 Elo. Esse Elo é a escala do próprio Stockfish, aproximada, e não uma nota oficial.</p>
+    <p>Duas rodadas foram descartadas. Numa, o Stockfish estourou o tempo. Noutra, a configuração <code>Move Overhead=50</code> com relógio de 1 s fez o Stockfish jogar quase sem pensar, na profundidade 1. O motivo medido está no <a href="https://github.com/KyowsAccount/Chess-Engine2/blob/main/HANDOFF.md">HANDOFF.md</a>.</p>
+  </section>
+
+  <section id="provas">
+    <h2>Como sabemos que funciona</h2>
+    <p>As regras foram conferidas contando posições (perft): o motor tem de achar exatamente o mesmo número de lances possíveis que o valor conhecido.</p>
+    <div class="tabela">
+      <table>
+        <caption class="vh">Contagens de perft que o motor acerta</caption>
+        <thead><tr><th scope="col">Posição</th><th scope="col" class="num">Profundidade</th><th scope="col" class="num">Posições contadas</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Início</th><td class="num">5</td><td class="num">4.865.609</td></tr>
+          <tr><th scope="row">Início</th><td class="num">6</td><td class="num">119.060.324</td></tr>
+          <tr><th scope="row">Kiwipete</th><td class="num">4</td><td class="num">4.085.603</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Mais 36 casos de referência cobrem en passant, roque e promoções. O comando <code>scripts/verify.sh</code> roda tudo em cerca de um minuto:</p>
+    <ul>
+      <li>40 verificações do motor em WebAssembly, que precisa dar o mesmo lance e os mesmos nós que o nativo.</li>
+      <li>11 do livro de aberturas e 25 dos rótulos.</li>
+      <li>23 no navegador, abrindo o app de verdade, jogando, desfazendo, virando o tabuleiro e promovendo.</li>
+      <li>15 testes unitários do juiz e da estatística, em Rust.</li>
+      <li>Provas de que o juiz e o verificador de análise <em>reprovam</em> motores defeituosos de propósito.</li>
+    </ul>
+    <p>Em 300 partidas do motor contra si mesmo, com um juiz independente, não houve lance ilegal, estouro de tempo nem motor travado. Três defeitos apareceram no caminho e foram corrigidos: o relógio chegava a zero em partidas longas, o juiz arredondava o tempo de cada lance para baixo, e pares de partidas repetiam a mesma partida espelhada. Um quarto, um teste do app que falhava de vez em quando, era uma corrida entre o teste e o redesenho do tabuleiro.</p>
+  </section>
+
+  <section id="estado">
+    <h2>O que está pronto e o que falta</h2>
+    <div class="tabela">
+      <table>
+        <caption class="vh">Metas do projeto e seu estado</caption>
+        <thead><tr><th scope="col">Meta</th><th scope="col">Estado</th></tr></thead>
+        <tbody>
+          <tr><td>Tabuleiro e geração de lances, conferidos por perft</td><td class="estado-feita">feita</td></tr>
+          <tr><td>UCI, busca alfa-beta e avaliação simples</td><td class="estado-feita">feita</td></tr>
+          <tr><td>Análise contínua, <code>stop</code> e MultiPV</td><td class="estado-feita">feita</td></tr>
+          <tr><td>Ferramenta em Rust: partidas entre versões e contra o Stockfish</td><td class="estado-feita">feita</td></tr>
+          <tr><td>Melhorias de força, uma por vez, mantidas só se ganharem partidas</td><td>não começou; a primeira será a tabela de transposição</td></tr>
+          <tr><td>App para jogar contra o motor, com rótulos nos lances</td><td class="estado-feita">feito</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h3>Ainda não foi testado</h3>
+    <ul>
+      <li>Compilar o motor no Windows e no macOS.</li>
+      <li>Usar o motor numa interface gráfica UCI.</li>
+      <li>O app no Firefox e no Safari.</li>
+      <li>O binário estático em outra máquina.</li>
+    </ul>
+    <h3>Limites conhecidos do motor</h3>
+    <p>A base é simples de propósito, para ter o que melhorar e medir. O motor ainda não tem tabela de transposição e não enxerga repetição de posição durante a busca, por isso passa de metade das partidas com pouco relógio em tripla repetição.</p>
+  </section>
+
+  <section id="repositorio">
+    <h2>O que tem no repositório</h2>
+    <div class="tabela">
+      <table>
+        <caption class="vh">Pastas do repositório</caption>
+        <thead><tr><th scope="col">Pasta</th><th scope="col">O que tem</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>engine/</code></th><td>o motor em C++17: regras, busca, UCI, testes de perft e de busca</td></tr>
+          <tr><th scope="row"><code>engine/wasm/</code></th><td>o mesmo motor compilado para WebAssembly, usado pelo app</td></tr>
+          <tr><th scope="row"><code>tools/</code></th><td>ferramentas em Rust: partidas com juiz independente, comparação de versões e contra o Stockfish</td></tr>
+          <tr><th scope="row"><code>app/</code></th><td>o app de jogo; <code>python3 app/build.py</code> monta o arquivo único</td></tr>
+          <tr><th scope="row"><code>docs/</code></th><td>esta página</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Para ler com calma: o <a href="https://github.com/KyowsAccount/Chess-Engine2/blob/main/README.md">README.md</a> explica como usar, o <a href="https://github.com/KyowsAccount/Chess-Engine2/blob/main/HANDOFF.md">HANDOFF.md</a> guarda o contexto, as decisões e os resultados completos, e o <a href="https://github.com/KyowsAccount/Chess-Engine2/blob/main/CLAUDE.md">CLAUDE.md</a> traz as regras de trabalho do projeto.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Licença MIT. O motor foi escrito do zero: o Stockfish aparece só como adversário externo para comparar, e nenhum código dele foi usado.</p>
+  <p>Esta página é estática, sem rastreadores e sem fontes externas. Os números vêm dos testes registrados no <a href="https://github.com/KyowsAccount/Chess-Engine2/blob/main/HANDOFF.md">HANDOFF.md</a>.</p>
+</footer>
+
+<script>
+(function () {
+  var quadro = document.getElementById('quadro'), botao = document.getElementById('rever');
+  function tocar() {
+    quadro.classList.remove('go');
+    void quadro.getBoundingClientRect();
+    requestAnimationFrame(function () { quadro.classList.add('go'); });
+  }
+  botao.hidden = false;
+  botao.addEventListener('click', tocar);
+  requestAnimationFrame(function () { requestAnimationFrame(tocar); });
+})();
+</script>
+</body>
+</html>
