@@ -3,25 +3,27 @@
 # o MESMO UCI_Elo e o mesmo relógio. Se o lite jogar como o completo, o placar fica perto de 50%; abaixo disso, o lite
 # vale menos do que o número do UCI_Elo. Guarda TUDO em tools/medicoes/logs/ (comando, data, commit, saída inteira).
 #
-# Uso: tools/medicoes/medir_sf_lite.sh ELO PARTIDAS CONTROLE_DE_TEMPO [CONCORRENCIA] [SEMENTE]
+# Uso: [ELO_LITE=N] tools/medicoes/medir_sf_lite.sh ELO PARTIDAS CONTROLE_DE_TEMPO [CONCORRENCIA] [SEMENTE]
 #   ELO = 1320..3190 (os dois limitados a esse Elo) ou "livre" (lite sem limite contra o completo em 3190)
+#   ELO_LITE (opcional) = Elo só do lite, para conferir uma compensação (ex.: lite em 2295 contra o completo em 2200)
 #   ex.: tools/medicoes/medir_sf_lite.sh 2200 40 10000+200 3 1000
 # Deixe a máquina parada: a força depende do tempo de CPU.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 elo=${1:?Elo (1320 a 3190) ou livre}; partidas=${2:?partidas}; tc=${3:?controle de tempo, ex. 10000+200}
-conc=${4:-3}; semente=${5:-1000}
+conc=${4:-3}; semente=${5:-1000}; elo_lite=${ELO_LITE:-$elo}
 SF=${STOCKFISH:-/opt/stockfish19/stockfish}
 mkdir -p tools/medicoes/logs
-log="tools/medicoes/logs/sflite-${elo}-${partidas}p-tc${tc}-s${semente}.log"
+nome="$elo"; [ "$elo_lite" != "$elo" ] && nome="${elo}-lite${elo_lite}"
+log="tools/medicoes/logs/sflite-${nome}-${partidas}p-tc${tc}-s${semente}.log"
 
 base=(--engine2-option Threads=1 --engine2-option Hash=16 --engine2-option "Move Overhead=20")
 lite=(--engine1-option Threads=1 --engine1-option Hash=16 --engine1-option "Move Overhead=20")
 if [ "$elo" = livre ]; then
   lim1=(); lim2=(--engine2-option UCI_LimitStrength=true --engine2-option UCI_Elo=3190)
 else
-  lim1=(--engine1-option UCI_LimitStrength=true --engine1-option "UCI_Elo=$elo")
+  lim1=(--engine1-option UCI_LimitStrength=true --engine1-option "UCI_Elo=$elo_lite")
   lim2=(--engine2-option UCI_LimitStrength=true --engine2-option "UCI_Elo=$elo")
 fi
 
