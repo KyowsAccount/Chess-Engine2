@@ -33,3 +33,54 @@ Jogo  25 (motor 1 de brancas): motor 1 vence por xeque-mate em 165 meios-lances
 Jogo  24 (motor 1 de pretas ): motor 1 vence por xeque-mate em 224 meios-lances
 Jogo  26 (motor 1 de pretas ): empate por material insuficiente em 168 meios-lances
 Jogo  28 (motor 1 de pretas ): motor 2 vence por xeque-mate em 111 meios-lances
+Jogo  27 (motor 1 de brancas): empate por material insuficiente em 185 meios-lances
+Jogo  30 (motor 1 de pretas ): motor 2 vence por xeque-mate em 85 meios-lances
+Jogo  31 (motor 1 de brancas): empate por tripla repetição em 72 meios-lances
+Jogo  29 (motor 1 de brancas): motor 1 vence por xeque-mate em 203 meios-lances
+Jogo  32 (motor 1 de pretas ): motor 2 vence por xeque-mate em 101 meios-lances
+Jogo  34 (motor 1 de pretas ): motor 2 vence por xeque-mate em 139 meios-lances
+Jogo  33 (motor 1 de brancas): motor 2 vence por xeque-mate em 198 meios-lances
+Jogo  35 (motor 1 de brancas): motor 1 vence por xeque-mate em 81 meios-lances
+Jogo  36 (motor 1 de pretas ): motor 2 vence por xeque-mate em 135 meios-lances
+Jogo  38 (motor 1 de pretas ): motor 2 vence por xeque-mate em 99 meios-lances
+Jogo  37 (motor 1 de brancas): motor 2 vence por xeque-mate em 154 meios-lances
+Jogo  41 (motor 1 de brancas): motor 1 vence por xeque-mate em 7 meios-lances
+Jogo  42 (motor 1 de pretas ): motor 2 vence por xeque-mate em 7 meios-lances
+Jogo  39 (motor 1 de brancas): motor 2 vence por xeque-mate em 150 meios-lances
+Jogo  40 (motor 1 de pretas ): empate por material insuficiente em 171 meios-lances
+Jogo  44 (motor 1 de pretas ): empate por tripla repetição em 108 meios-lances
+Jogo  43 (motor 1 de brancas): empate por regra dos 50 lances em 391 meios-lances
+Jogo  45 (motor 1 de brancas): motor 2 vence por xeque-mate em 168 meios-lances
+Jogo  48 (motor 1 de pretas ): motor 1 vence por xeque-mate em 142 meios-lances
+Jogo  47 (motor 1 de brancas): motor 1 vence por xeque-mate em 193 meios-lances
+Jogo  46 (motor 1 de pretas ): empate por regra dos 50 lances em 339 meios-lances
+Jogo  49 (motor 1 de brancas): empate por tripla repetição em 147 meios-lances
+Jogo  50 (motor 1 de pretas ): motor 2 vence por xeque-mate em 141 meios-lances
+Jogo  51 (motor 1 de brancas): motor 1 vence por xeque-mate em 167 meios-lances
+Jogo  52 (motor 1 de pretas ): motor 2 vence por xeque-mate em 135 meios-lances
+Jogo  54 (motor 1 de pretas ): motor 2 vence por xeque-mate em 121 meios-lances
+Jogo  53 (motor 1 de brancas): empate por regra dos 50 lances em 239 meios-lances
+Jogo  55 (motor 1 de brancas): motor 2 vence por xeque-mate em 200 meios-lances
+Jogo  56 (motor 1 de pretas ): motor 2 vence por xeque-mate em 177 meios-lances
+Jogo  57 (motor 1 de brancas): motor 1 vence por xeque-mate em 143 meios-lances
+Jogo  58 (motor 1 de pretas ): motor 2 vence por xeque-mate em 99 meios-lances
+Jogo  60 (motor 1 de pretas ): motor 2 vence por xeque-mate em 99 meios-lances
+Jogo  59 (motor 1 de brancas): motor 1 vence por xeque-mate em 127 meios-lances
+
+=== Resumo (60 partidas, 59 distintas) ===
+Motor 1 (Stockfish 19 Lite WASM): +12 =16 -32
+Motor 2 (Stockfish 19)
+Placar do motor 1: 33.3%  |  diferença de Elo (motor 1 menos motor 2): -120 [-206 a -47] (95%, trinomial)  |  chance de o motor 1 ser melhor: 0.1%
+  O Elo é a diferença entre estes dois motores neste controle de tempo, não um valor absoluto. Aberturas pareadas deixam a margem um pouco otimista.
+Como terminaram:
+  xeque-mate               44
+  regra dos 50 lances      5
+  tripla repetição         6
+  material insuficiente    5
+Meios-lances por partida: média 153, menor 7, maior 391
+Menor sobra de relógio depois de um lance: 65.5 ms
+Falhas do motor 1 (Stockfish 19 Lite WASM): lances ilegais 0 | estouros de tempo 0 | falhas/travadas 0
+Falhas do motor 2 (Stockfish 19): lances ilegais 0 | estouros de tempo 0 | falhas/travadas 0
+RESULTADO: OK
+
+# saída da ferramenta: 0 (0 = nenhuma falha de nenhum lado)

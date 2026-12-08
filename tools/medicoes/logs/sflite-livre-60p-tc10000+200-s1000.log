@@ -1,0 +1,8 @@
+# 2026-12-08T22:24:31Z  commit d1fc792  4 núcleos
+# motor 1: Stockfish 19 lite (WebAssembly, Node v22.23.5); motor 2: Stockfish 19 by the Stockfish developers (see AUTHORS file) nativo
+# comando: tools/target/release/chess-tools play --engine1 tools/medicoes/sf_lite.sh --engine1-option Threads=1 --engine1-option Hash=16 --engine1-option Move Overhead=20 --engine2 /opt/stockfish19/stockfish --engine2-option Threads=1 --engine2-option Hash=16 --engine2-option Move Overhead=20 --engine2-option UCI_LimitStrength=true --engine2-option UCI_Elo=3190 --games 60 --tc 10000+200 --seed 1000 --concurrency 3
+
+60 partidas, relógio 10000+200 ms por lado, abertura aleatória de 6 meios-lances, semente 1000
+motor 1: Stockfish 19 Lite WASM | /home/user/Chess-Engine2/tools/medicoes/sf_lite.sh | opções: Threads=1; Hash=16; Move Overhead=20
+motor 2: Stockfish 19 | /opt/stockfish19/stockfish | opções: Threads=1; Hash=16; Move Overhead=20; UCI_LimitStrength=true; UCI_Elo=3190
+
