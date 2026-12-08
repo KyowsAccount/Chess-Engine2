@@ -150,6 +150,9 @@ dialog legend { padding: 0; margin-bottom: 0.4rem; color: var(--cal-suave); font
 .choices { display: grid; gap: 0.4rem; }
 .choices.cols { grid-template-columns: repeat(3, 1fr); }
 .choices.cols2 { grid-template-columns: repeat(2, 1fr); }
+#levels { max-height: 21rem; overflow-y: auto; padding-right: 0.3rem; }
+.choices .group { margin: 0.5rem 0 0; color: var(--cal-suave); font-size: 0.82rem; letter-spacing: 0.02em; }
+.choices .group:first-child { margin-top: 0; }
 dialog select, .speed select { width: 100%; padding: 0.5rem 0.6rem; border: 1px solid var(--linha); border-radius: 6px; background: var(--mare-2); color: var(--cal); font: inherit; }
 #custom-box { display: grid; gap: 0.7rem; margin-top: 0.6rem; padding: 0.8rem; border: 1px solid var(--linha); border-radius: 6px; }
 #custom-box label { display: grid; gap: 0.3rem; color: var(--cal-suave); font-size: 0.88rem; }
@@ -283,11 +286,16 @@ input:checked + .opt small { color: rgba(14, 21, 38, 0.72); }
           <option value="300">Rápida</option><option value="1000">Normal</option><option value="2200">Lenta</option>
         </select>
       </label>
+      <label class="speed" id="analysis-row" hidden>Análise por
+        <select id="analysis-by" aria-label="Quem avalia a posição e rotula os lances">
+          <option value="mapinguari">Mapinguari</option><option value="stockfish">Stockfish 19</option><option value="ambos">Os dois</option>
+        </select>
+      </label>
     </div>
     <details>
       <summary>Como os rótulos funcionam</summary>
       <ul id="legend"></ul>
-      <p>O motor avalia a posição antes e depois de cada lance (profundidade 6, duas linhas) e compara com o melhor lance dele. Por isso o rótulo é a opinião deste motor, que é bem mais fraco que um Stockfish, e não a de uma análise profunda. Brilhante é raro: exige um sacrifício que vale a pena sob a melhor defesa. Ótimo é o melhor lance quando todos os outros perdem bastante; retomar na casa do lance anterior ou dar mate nunca vale Ótimo. Chance perdida aparece quando o adversário errou, você tinha vantagem de verdade e seu lance devolve parte dela. Clique em qualquer lance para ver o motivo do rótulo.</p>
+      <p>O motor avalia a posição antes e depois de cada lance (profundidade 6, duas linhas) e compara com o melhor lance dele. Por isso o rótulo é a opinião deste motor, que é bem mais fraco que um Stockfish, e não a de uma análise profunda. No site, em “Análise por”, dá para trocar para o Stockfish 19 (profundidade 12, duas linhas); aí o rótulo e a barra são a opinião dele, e “Os dois” mostra o número de cada motor. Brilhante é raro: exige um sacrifício que vale a pena sob a melhor defesa. Ótimo é o melhor lance quando todos os outros perdem bastante; retomar na casa do lance anterior ou dar mate nunca vale Ótimo. Chance perdida aparece quando o adversário errou, você tinha vantagem de verdade e seu lance devolve parte dela. Clique em qualquer lance para ver o motivo do rótulo.</p>
     </details>
   </aside>
 </main>
@@ -314,7 +322,7 @@ input:checked + .opt small { color: rgba(14, 21, 38, 0.72); }
       <fieldset>
         <legend>Nível do motor</legend>
         <div class="choices" id="levels"></div>
-        <p class="note" id="elo-note">O Elo é aproximado e na escala do Stockfish (CCRL Blitz), medido em partidas contra o Stockfish 19 com a força limitada, num computador de 4 núcleos. Forte e Máximo pensam por tempo fixo: em aparelhos lentos jogam mais fraco.</p>
+        <p class="note" id="elo-note">O Elo é aproximado e está na escala do Stockfish (parecida com a do CCRL, de motores), que não é a da FIDE nem a do chess.com. Do Casual para cima foi medido em partidas contra o Stockfish 19 limitado, num computador de 4 núcleos; abaixo disso é estimado em cadeia, com margem grande. Forte e Máximo pensam por tempo fixo: em aparelhos lentos jogam mais fraco. Os nomes de títulos nos níveis do Stockfish são só referência.</p>
         <div id="custom-box" hidden>
           <label>Estilo de jogo <select id="custom-style" name="custom-style"></select></label>
           <label id="custom-depth-row">Profundidade da busca: <output id="custom-depth-out"></output>
@@ -561,8 +569,11 @@ if (typeof module !== 'undefined') module.exports = { LABELS, LIMITS, GREAT, MIS
 // Níveis do motor e a escolha do lance. UMA função (chooseEngineMove) serve o app e o adaptador UCI que mede o Elo
 // dos níveis (app/test/levels_uci.cjs): assim o que é medido é exatamente o que o app joga. Tudo aqui é testado no Node.
 //
-// Um nível é uma configuração: { nome, desc, depth, movetime?, multipv, margin?, estilo?, book?, elo? }.
-// `elo`: medido contra o Stockfish 19 limitado (tools/medicoes/niveis.md): { valor, margem } ou { abaixo }.
+// Um nível é uma configuração: { nome, desc, depth, movetime?, multipv, margin?, erro?, estilo?, book?, elo?, motor?, grupo? }.
+// `elo`: medido (tools/medicoes/niveis.md): { valor, margem } contra o Stockfish 19 limitado, { valor, margem, estimado: true }
+// quando veio de uma cadeia de partidas entre níveis (abaixo de 1320 o Stockfish não serve de régua), ou { abaixo }.
+// `erro`: chance de, em vez de buscar, jogar um lance legal ao acaso (é o que faz o nível errar como um iniciante).
+// `motor: 'stockfish'`: o lance vem do Stockfish do site (cfg.uciElo limita a força; sem uciElo, joga sem limite).
 //   estilo 'nivel' (padrão): busca na profundidade/tempo do nível e sorteia entre os lances até `margin` cp do melhor;
 //   estilo 'melhor': sempre o melhor lance da busca; 'pior': o lance de MENOR nota da busca; 'aleatorio': lance legal ao acaso.
 // `book` (padrão true): na abertura, joga um lance do livro, sorteado.
@@ -575,6 +586,15 @@ const LEVELS = {
   medio: { nome: 'Intermediário', desc: 'Joga com cuidado', depth: 5, multipv: 1, elo: { valor: 1700, margem: 110 } },
   forte: { nome: 'Forte', desc: 'Pensa cerca de 1 segundo por lance', depth: 14, movetime: 900, multipv: 1, elo: { valor: 1980, margem: 120 } },
   maximo: { nome: 'Máximo', desc: 'Pensa até 3 segundos por lance', depth: 20, movetime: 2800, multipv: 1, elo: { valor: 1970, margem: 120 } },
+  // Stockfish 19 lite do site (WebAssembly), limitado pelo UCI_Elo dele, 0,5 s por lance. Os nomes são só referência aos
+  // títulos do xadrez: o Elo é o da escala do Stockfish, que não é a da FIDE nem a do chess.com.
+  sf2000: { nome: 'Especialista', desc: 'Stockfish limitado a 2000', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2000, movetime: 500, elo: { nominal: 2000 } },
+  sf2200: { nome: 'Mestre Nacional', desc: 'Stockfish limitado a 2200', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2200, movetime: 500, elo: { nominal: 2200 } },
+  sf2400: { nome: 'Mestre Internacional', desc: 'Stockfish limitado a 2400', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2400, movetime: 500, elo: { nominal: 2400 } },
+  sf2600: { nome: 'Grande Mestre', desc: 'Stockfish limitado a 2600', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2600, movetime: 500, elo: { nominal: 2600 } },
+  sf2800: { nome: 'Super Grande Mestre', desc: 'Stockfish limitado a 2800', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2800, movetime: 500, elo: { nominal: 2800 } },
+  sf3190: { nome: 'Monstro', desc: 'O máximo que o Stockfish deixa limitar (3190)', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 3190, movetime: 500, elo: { nominal: 3190 } },
+  sflivre: { nome: 'Stockfish sem limite', desc: 'Sem limite de força; depende do aparelho', motor: 'stockfish', grupo: 'stockfish', book: false, movetime: 500 },
 };
 
 const CUSTOM_STYLES = { melhor: 'Só os melhores lances', pior: 'Só os piores lances', aleatorio: 'Lances ao acaso' };
@@ -593,7 +613,8 @@ function customConfig(estilo, depth) {
 // Stockfish consegue ter, 1320: sem âncora para medir). O personalizado não foi medido.
 function eloText(cfg) {
   if (cfg.elo && cfg.elo.abaixo) return `abaixo de ${cfg.elo.abaixo}`;
-  if (cfg.elo) return `Elo ≈ ${cfg.elo.valor} ±${cfg.elo.margem}`;
+  if (cfg.elo && cfg.elo.nominal) return `Elo ${cfg.elo.nominal} do Stockfish`;
+  if (cfg.elo) return `Elo ≈ ${cfg.elo.valor} ±${cfg.elo.margem}${cfg.elo.estimado ? ' (estimado)' : ''}`;
   return cfg.custom ? 'Elo não medido' : '';
 }
 
@@ -607,10 +628,13 @@ function pickMove(lines, cfg, rng = Math.random) {
 }
 
 // analyze(fen, depth, movetime, multipv) -> linhas; legal: lances legais em UCI; bookMoves: lances do livro nesta posição.
-async function chooseEngineMove({ fen, cfg, analyze, legal, bookMoves = [], rng = Math.random }) {
+// stockfishMove(fen, cfg) -> lance em UCI; só é chamado nos níveis com motor 'stockfish'.
+async function chooseEngineMove({ fen, cfg, analyze, legal, bookMoves = [], rng = Math.random, stockfishMove }) {
   if (!legal.length) return null;
   const pick = (list) => list[Math.floor(rng() * list.length)];
+  if (cfg.motor === 'stockfish') return stockfishMove ? stockfishMove(fen, cfg) : null;
   if (cfg.estilo === 'aleatorio') return pick(legal);
+  if (cfg.erro && rng() < cfg.erro) return pick(legal);
   if (cfg.book !== false && cfg.estilo !== 'pior' && bookMoves.length) return pick(bookMoves);
   const multipv = cfg.estilo === 'pior' ? Math.min(legal.length, 256) : (cfg.multipv || 1);
   const lines = await analyze(fen, cfg.depth, cfg.movetime || 0, multipv);
@@ -918,6 +942,113 @@ class EngineClient {
   }
 }
 
+// Stockfish 19 (versão lite, WebAssembly) em um Web Worker. Só existe no site: os arquivos ficam na pasta stockfish/ ao lado
+// de jogar.html (licença GPL-3.0, ver stockfish/LEIAME.md). O xadrez.html baixado não os tem; aí o `ready` vira false, em
+// silêncio, e o app simplesmente não oferece o Stockfish.
+//
+// Fala UCI por postMessage, uma busca por vez, em fila. Devolve as linhas no mesmo formato do EngineClient
+// ({ multipv, depth, score: { type, value }, pv }), com a nota do ponto de vista de quem joga, como no UCI.
+// Para jogar e analisar use DUAS instâncias: jogar liga UCI_LimitStrength, e isso não pode vazar para a análise.
+
+const STOCKFISH_URL = 'stockfish/stockfish-19-lite-single.js';
+
+// Uma linha "info ..." do UCI -> { multipv, depth, score, nodes, ms, pv }; null se não for uma linha de busca com lance.
+function parseInfo(line) {
+  const t = line.trim().split(/\s+/);
+  if (t[0] !== 'info') return null;
+  const r = { multipv: 1 };
+  for (let i = 1; i < t.length; i++) {
+    if (t[i] === 'depth') r.depth = +t[++i];
+    else if (t[i] === 'multipv') r.multipv = +t[++i];
+    else if (t[i] === 'score') { r.score = { type: t[++i], value: +t[++i] }; if (/^(lower|upper)bound$/.test(t[i + 1] || '')) i++; }
+    else if (t[i] === 'nodes') r.nodes = +t[++i];
+    else if (t[i] === 'time') r.ms = +t[++i];
+    else if (t[i] === 'pv') { r.pv = t.slice(i + 1); break; }
+  }
+  return r.depth !== undefined && r.score && r.pv && r.pv.length ? r : null;
+}
+
+class StockfishClient {
+  // handshakeMs: quanto esperar pelo "uciok" antes de desistir (arquivo ausente, file://, aparelho muito lento).
+  constructor(url = STOCKFISH_URL, handshakeMs = 8000) {
+    this.url = url; this.handshakeMs = handshakeMs; this.generation = 0;
+    this.start();
+  }
+
+  start() {
+    this.generation++;
+    this.onLine = null; this.cancel = null; this.queue = Promise.resolve();
+    this.ready = new Promise((resolve) => {
+      let w, ok = false;
+      const finish = (v) => {
+        if (ok) return;
+        clearTimeout(timer);
+        if (!v) { try { w && w.terminate(); } catch (e) { /* já morto */ } if (this.worker === w) this.worker = null; }
+        ok = v; resolve(v);
+      };
+      const timer = setTimeout(() => finish(false), this.handshakeMs);
+      try { w = new Worker(this.url); } catch (e) { return finish(false); }  // file:// ou sem Worker
+      this.worker = w;
+      w.onmessage = (e) => {
+        if (this.worker !== w) return;
+        const line = String(e.data);
+        if (!ok && /^uciok/.test(line)) finish(true);
+        else if (this.onLine) this.onLine(line);
+      };
+      w.onerror = () => { if (!ok) finish(false); };
+      w.postMessage('uci');
+    });
+  }
+
+  // Recomeça com um Stockfish novo (nova partida): o que estava na fila ou em andamento volta como null.
+  restart() {
+    if (this.cancel) this.cancel();
+    if (this.worker) { try { this.worker.terminate(); } catch (e) { /* já morto */ } this.worker = null; }
+    this.start();
+  }
+
+  // setup: comandos UCI antes do "go". Resolve { lines, best } ou null (cancelada, ou Stockfish ausente).
+  search(setup, go) {
+    const gen = this.generation;
+    const job = this.queue.then(async () => {
+      if (gen !== this.generation || !(await this.ready) || gen !== this.generation) return null;
+      return new Promise((resolve) => {
+        const byPv = new Map();
+        this.cancel = () => { this.onLine = null; this.cancel = null; resolve(null); };
+        this.onLine = (line) => {
+          const info = parseInfo(line);
+          if (info) byPv.set(info.multipv, info);
+          else if (/^bestmove/.test(line)) {
+            this.onLine = null; this.cancel = null;
+            resolve({ lines: [...byPv.values()].sort((a, b) => a.multipv - b.multipv), best: line.split(/\s+/)[1] });
+          }
+        };
+        for (const c of setup) this.worker.postMessage(c);
+        this.worker.postMessage(go);
+      });
+    });
+    this.queue = job.catch(() => null);
+    return job;
+  }
+
+  // Mesma assinatura do EngineClient.analyze (a prioridade não se aplica: a fila é só desta instância).
+  async analyze(fen, depth, movetime, multipv) {
+    const r = await this.search([`setoption name MultiPV value ${multipv || 1}`, `position fen ${fen}`],
+      movetime ? `go movetime ${movetime}` : `go depth ${depth}`);
+    return r && r.lines.length ? r.lines : null;
+  }
+
+  // Jogar: com uciElo, o Stockfish limita a própria força a esse Elo; sem ele, joga sem limite.
+  async play(fen, { uciElo, movetime }) {
+    const limit = uciElo ? ['setoption name UCI_LimitStrength value true', `setoption name UCI_Elo value ${uciElo}`]
+      : ['setoption name UCI_LimitStrength value false'];
+    const r = await this.search([...limit, 'setoption name MultiPV value 1', `position fen ${fen}`], `go movetime ${movetime}`);
+    return r && r.best && r.best !== '(none)' ? r.best : null;
+  }
+}
+
+if (typeof module !== 'undefined') module.exports = { parseInfo, StockfishClient, STOCKFISH_URL };
+
 // Interface do jogo. As regras vêm do motor (WebAssembly, em workers); aqui só há tela e fluxo.
 'use strict';
 
@@ -929,6 +1060,11 @@ const $ = (id) => document.getElementById(id);
 const b64 = $('wasm-b64').textContent.trim();
 const rules = new EngineClient(b64);
 const analysis = new EngineClient(b64);
+// Stockfish 19 lite (só no site; no xadrez.html baixado o `ready` dá false e nada aparece). Dois Workers separados:
+// um analisa (sem limite) e outro joga os níveis do Stockfish (com UCI_Elo), para a força limitada não vazar para os rótulos.
+const sfAnalysis = new StockfishClient();
+let sfPlay = null;
+const SF_LABEL_DEPTH = 12;  // fixo, como o LABEL_DEPTH: o mesmo lance tem o mesmo rótulo em qualquer máquina
 let BOOK = { next: {}, names: {}, errors: [] };
 rules.buildBook(BOOK_LINES, START_FEN).then((b) => { BOOK = b; render(); });
 
@@ -938,14 +1074,17 @@ const S = {
   selected: null, drag: null, thinking: false, over: null, animate: false,
   evalWhite: 0.5, evalText: '', opening: '', endAt: 0,
   mode: 'jogo', engines: {}, custom: null, paused: false, speed: 1000,  // modo 'jogo' (você contra o motor) ou 'motores'; engines[cor] = nível de cada lado
+  sf: false, analyzer: 'mapinguari',                                      // sf: o Stockfish do site está disponível; analyzer: quem avalia ('mapinguari', 'stockfish' ou 'ambos')
 };
-try { const saved = JSON.parse(localStorage.getItem('xadrez') || '{}'); if (LEVELS[saved.level]) S.level = saved.level; } catch (e) { /* abrindo por arquivo: sem localStorage */ }
+// Um nível do Stockfish salvo não vale ao abrir a página: o Stockfish ainda está carregando.
+try { const saved = JSON.parse(localStorage.getItem('xadrez') || '{}'); if (LEVELS[saved.level] && LEVELS[saved.level].motor !== 'stockfish') S.level = saved.level; } catch (e) { /* abrindo por arquivo: sem localStorage */ }
+sfAnalysis.ready.then((ok) => { S.sf = ok; $('analysis-row').hidden = !ok; });
 
 const turnOf = (fen) => fen.split(' ')[1];
 const curFen = () => S.fens[S.plies.length];
 const live = () => S.view === S.plies.length;
 const levelCfg = (id) => (id === 'custom' ? S.custom : LEVELS[id]);
-const engineName = (c) => `Mapinguari ${S.engines[c].nome.toLowerCase()}`;
+const engineName = (c) => `${S.engines[c].motor === 'stockfish' ? 'Stockfish' : 'Mapinguari'} ${S.engines[c].nome.toLowerCase()}`;
 const humansTurn = () => !S.over && !S.thinking && live() && turnOf(curFen()) === S.human;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -989,40 +1128,48 @@ function endOf(ply) {
 }
 
 // ---------- análise e rótulos (em segundo plano) ----------
-const cache = new Map();
-function analyzeCached(fen) {
-  if (!cache.has(fen)) cache.set(fen, analysis.analyze(fen, LABEL_DEPTH, 0, 2, 0));
-  return cache.get(fen);
+const cache = new Map();  // chave: "analisador|fen"; trocar o analisador nunca mistura as notas dos dois motores
+const primaryAnalyzer = () => (S.sf && S.analyzer !== 'mapinguari' ? 'stockfish' : 'mapinguari');
+function analyzeCached(fen, qual = primaryAnalyzer()) {
+  const key = `${qual}|${fen}`;
+  if (!cache.has(key)) cache.set(key, qual === 'stockfish' ? sfAnalysis.analyze(fen, SF_LABEL_DEPTH, 0, 2) : analysis.analyze(fen, LABEL_DEPTH, 0, 2, 0));
+  return cache.get(key);
 }
+const restartAnalysis = () => { cache.clear(); analysis.restart(); if (S.sf) sfAnalysis.restart(); };
 const adapter = { material: (f) => rules.material(f), step: (f, m) => rules.step(f, m) };
 
 async function labelLater(ply, gid) {
+  const qual = primaryAnalyzer();  // se a pessoa trocar o analisador no meio, este resultado fica velho e é descartado
   try {
     const i = S.plies.indexOf(ply);
     const r = await labelPly({
-      analyze: async (fen) => { const lines = await analyzeCached(fen); if (!lines) throw new Error('cancelado'); return lines; },
+      analyze: async (fen) => { const lines = await analyzeCached(fen, qual); if (!lines) throw new Error('cancelado'); return lines; },
       engine: adapter, fenBefore: ply.fenBefore, fenAfter: ply.fenAfter, uci: ply.uci, moverIsWhite: ply.white,
       legalCount: ply.legalCount, inBook: ply.inBook, afterStatus: ply.status,
       prev: i > 0 ? S.plies[i - 1] : null, opening: BOOK.names[keyOf(ply.fenAfter)] || '',
     });
-    if (gid !== S.gid) return;
+    if (gid !== S.gid || qual !== primaryAnalyzer()) return;
     ply.label = r.id || 'nenhum'; ply.loss = r.loss; ply.best = r.best; ply.reason = r.reason;
     render();
   } catch (e) { /* cancelado por nova partida ou desfazer: some da fila */ }
 }
 
 async function updateEval() {
-  const gid = S.gid, idx = S.view, fen = S.fens[idx];
+  const gid = S.gid, idx = S.view, fen = S.fens[idx], qual = primaryAnalyzer();
   const ply = idx > 0 ? S.plies[idx - 1] : null;
   if (ply && ply.status === 2) return setEval(ply.white ? 1 : 0, ply.white ? '1-0' : '0-1');
   if (ply && ply.status === 3) return setEval(0.5, '½');
-  const lines = await analyzeCached(fen);
-  if (!lines || !lines.length || gid !== S.gid || idx !== S.view) return;
+  const lines = await analyzeCached(fen, qual);
+  if (!lines || !lines.length || gid !== S.gid || idx !== S.view || qual !== primaryAnalyzer()) return;
   const sign = turnOf(fen) === 'w' ? 1 : -1;
+  const evalText = (sc) => (sc.type === 'mate' ? `M${Math.abs(sc.value)}` : ((sc.value * sign) / 100 >= 0 ? '+' : '') + ((sc.value * sign) / 100).toFixed(1));
   const sc = lines[0].score;
   const win = winChance({ type: sc.type, value: sc.value * sign });
-  const text = sc.type === 'mate' ? `M${Math.abs(sc.value)}` : ((sc.value * sign) / 100 >= 0 ? '+' : '') + ((sc.value * sign) / 100).toFixed(1);
-  setEval(win, text);
+  setEval(win, evalText(sc));
+  if (S.sf && S.analyzer === 'ambos') {  // a barra e os rótulos seguem o Stockfish; o número do Mapinguari vem ao lado
+    const other = await analyzeCached(fen, 'mapinguari');
+    if (other && other.length && gid === S.gid && idx === S.view && qual === primaryAnalyzer()) setEval(win, `Stockfish ${evalText(sc)} · Mapinguari ${evalText(other[0].score)}`);
+  }
 }
 function setEval(win, text) { S.evalWhite = win; S.evalText = text; renderEval(); }
 
@@ -1060,6 +1207,7 @@ async function engineTurn() {
   const uci = await chooseEngineMove({
     fen, cfg, legal: S.legalList, bookMoves: BOOK.next[keyOf(fen)] || [],
     analyze: (f, d, t, n) => analysis.analyze(f, d, t, n, 1),
+    stockfishMove: (f, c) => (sfPlay = sfPlay || new StockfishClient()).play(f, c),
   });
   if (gid !== S.gid || !uci) return;
   await wait(Math.max(0, (S.mode === 'motores' ? S.speed : 420) - (performance.now() - t0)));
@@ -1083,7 +1231,7 @@ async function newGame(color, level, opts = {}) {
   }
   S.fens = [START_FEN]; S.plies = []; S.view = 0; S.selected = null; S.drag = null;
   S.thinking = false; S.over = null; S.opening = ''; S.evalWhite = 0.5; S.evalText = '';
-  cache.clear(); analysis.restart();
+  restartAnalysis();
   $('promo').hidden = true;
   if (LEVELS[level]) try { localStorage.setItem('xadrez', JSON.stringify({ level })); } catch (e) { /* sem localStorage */ }
   const info = await rules.legal(START_FEN);
@@ -1098,7 +1246,7 @@ async function undo() {
   S.gid++; S.thinking = false; S.over = null; S.selected = null;
   do { S.plies.pop(); S.fens.pop(); } while (S.plies.length && turnOf(curFen()) !== S.human);
   S.view = S.plies.length;
-  cache.clear(); analysis.restart();
+  restartAnalysis();
   const info = await rules.legal(curFen());
   setLegal(info.moves);
   S.opening = ''; for (const f of S.fens) { const n = BOOK.names[keyOf(f)]; if (n) S.opening = n; }
@@ -1212,7 +1360,7 @@ function renderStatus() {
   const who = (c) => eve ? engineName(c) : (c === S.human ? 'Você' : 'Motor');
   const cls = (c) => (S.thinking && turnOf(curFen()) === c ? 'who thinking' : 'who');
   $('who-top').className = cls(top); $('who-bottom').className = cls(top === 'w' ? 'b' : 'w');
-  $('who-top').innerHTML = `<span class="dot"></span><b>${who(top)}</b> <span>${top === 'w' ? 'brancas' : 'pretas'}</span><span class="ev" title="Avaliação do motor, do ponto de vista das brancas">${S.evalText}</span>`;
+  $('who-top').innerHTML = `<span class="dot"></span><b>${who(top)}</b> <span>${top === 'w' ? 'brancas' : 'pretas'}</span><span class="ev" title="Avaliação (${primaryAnalyzer() === 'stockfish' ? 'Stockfish 19' : 'Mapinguari'}), do ponto de vista das brancas">${S.evalText}</span>`;
   const bottom = top === 'w' ? 'b' : 'w';
   $('who-bottom').innerHTML = `<span class="dot"></span><b>${who(bottom)}</b> <span>${bottom === 'w' ? 'brancas' : 'pretas'}</span>`;
 
@@ -1385,12 +1533,19 @@ function syncDialog() {
   if (+depth.value > +depth.max) depth.value = depth.max;
   $('custom-depth-out').textContent = depth.value;
 }
+// Os níveis aparecem em grupos. O do Stockfish só existe onde o Stockfish carregou (no site).
+const GROUPS = [['mapinguari', 'Mapinguari'], ['stockfish', 'Stockfish 19 (só no site)']];
+const levelsIn = (g) => Object.entries(LEVELS).filter(([, l]) => (l.grupo || 'mapinguari') === g);
 $('btn-new').onclick = () => {
-  $('levels').innerHTML = Object.entries(LEVELS).map(([id, l]) =>
-    `<label><input type="radio" name="level" value="${id}" ${id === S.level ? 'checked' : ''}><span class="opt">${l.nome}<small>${l.desc}${eloText(l) ? ' · ' + eloText(l) : ''}</small></span></label>`).join('')
-    + `<label><input type="radio" name="level" value="custom" ${S.level === 'custom' ? 'checked' : ''}><span class="opt">Personalizado<small>Só os melhores lances, só os piores ou lances ao acaso</small></span></label>`;
-  const opts = Object.entries(LEVELS).map(([id, l]) => `<option value="${id}">${l.nome}${eloText(l) ? ' (' + eloText(l) + ')' : ''}</option>`).join('')
-    + Object.entries(CUSTOM_STYLES).map(([k, v]) => `<option value="p:${k}">${v}</option>`).join('');
+  const radio = ([id, l]) => `<label><input type="radio" name="level" value="${id}" ${id === S.level ? 'checked' : ''}><span class="opt">${l.nome}<small>${l.desc}${eloText(l) ? ' · ' + eloText(l) : ''}</small></span></label>`;
+  $('levels').innerHTML = GROUPS.map(([g, titulo]) => `<p class="group">${titulo}</p>` + (g === 'stockfish' && !S.sf
+      ? '<p class="note">Para jogar contra o Stockfish, abra o site. O arquivo baixado funciona sem internet e não inclui o Stockfish.</p>'
+      : levelsIn(g).map(radio).join(''))).join('')
+    + `<p class="group">Livre</p><label><input type="radio" name="level" value="custom" ${S.level === 'custom' ? 'checked' : ''}><span class="opt">Personalizado<small>Só os melhores lances, só os piores ou lances ao acaso</small></span></label>`;
+  const optGroup = ([g, titulo]) => (g === 'stockfish' && !S.sf) || !levelsIn(g).length ? ''
+    : `<optgroup label="${titulo}">${levelsIn(g).map(([id, l]) => `<option value="${id}">${l.nome}${eloText(l) ? ' (' + eloText(l) + ')' : ''}</option>`).join('')}</optgroup>`;
+  const opts = GROUPS.map(optGroup).join('')
+    + `<optgroup label="Estilos">${Object.entries(CUSTOM_STYLES).map(([k, v]) => `<option value="p:${k}">${v}</option>`).join('')}</optgroup>`;
   $('eve-w').innerHTML = opts; $('eve-b').innerHTML = opts; $('eve-w').value = 'forte'; $('eve-b').value = 'medio';
   $('custom-style').innerHTML = Object.entries(CUSTOM_STYLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
   syncDialog();
@@ -1417,6 +1572,16 @@ $('btn-pause').onclick = () => {
   else { S.paused = true; render(); }
 };
 $('speed').onchange = () => { S.speed = +$('speed').value; };
+
+// Análise por: Mapinguari, Stockfish ou os dois (a barra e os rótulos seguem o Stockfish; o número do Mapinguari vem ao lado).
+// Se quem rotula mudou, os lances já jogados são rotulados de novo pelo novo analisador.
+$('analysis-by').onchange = () => {
+  const before = primaryAnalyzer(), gid = S.gid;
+  S.analyzer = $('analysis-by').value;
+  if (primaryAnalyzer() !== before) for (const ply of S.plies) ply.label = null;
+  render(); updateEval();
+  if (primaryAnalyzer() !== before) for (const ply of S.plies) labelLater(ply, gid);
+};
 
 newGame('w', S.level);
 </script>

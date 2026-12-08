@@ -1,0 +1,28 @@
+# 2026-12-08T21:38:32Z  commit ebb9791  4 núcleos
+# motor 1: Stockfish 19 lite (WebAssembly, Node v22.23.5); motor 2: Stockfish 19 by the Stockfish developers (see AUTHORS file) nativo
+# comando: tools/target/release/chess-tools play --engine1 tools/medicoes/sf_lite.sh --engine1-option Threads=1 --engine1-option Hash=16 --engine1-option Move Overhead=20 --engine1-option UCI_LimitStrength=true --engine1-option UCI_Elo=2200 --engine2 /opt/stockfish19/stockfish --engine2-option Threads=1 --engine2-option Hash=16 --engine2-option Move Overhead=20 --engine2-option UCI_LimitStrength=true --engine2-option UCI_Elo=2200 --games 4 --tc 10000+200 --seed 500 --concurrency 2
+
+4 partidas, relógio 10000+200 ms por lado, abertura aleatória de 6 meios-lances, semente 500
+motor 1: Stockfish 19 Lite WASM | /home/user/Chess-Engine2/tools/medicoes/sf_lite.sh | opções: Threads=1; Hash=16; Move Overhead=20; UCI_LimitStrength=true; UCI_Elo=2200
+motor 2: Stockfish 19 | /opt/stockfish19/stockfish | opções: Threads=1; Hash=16; Move Overhead=20; UCI_LimitStrength=true; UCI_Elo=2200
+
+Jogo   2 (motor 1 de pretas ): motor 2 vence por xeque-mate em 111 meios-lances
+Jogo   1 (motor 1 de brancas): motor 2 vence por xeque-mate em 118 meios-lances
+Jogo   3 (motor 1 de brancas): motor 2 vence por xeque-mate em 88 meios-lances
+Jogo   4 (motor 1 de pretas ): motor 1 vence por xeque-mate em 154 meios-lances
+
+=== Resumo (4 partidas, 4 distintas) ===
+Motor 1 (Stockfish 19 Lite WASM): +1 =0 -3
+Motor 2 (Stockfish 19)
+Placar do motor 1: 25.0%  |  diferença de Elo (motor 1 menos motor 2): -191 [<-1000 a +126] (95%, trinomial)  |  chance de o motor 1 ser melhor: 15.9%
+  Atenção: poucas partidas; a margem de erro é grande.
+  O Elo é a diferença entre estes dois motores neste controle de tempo, não um valor absoluto. Aberturas pareadas deixam a margem um pouco otimista.
+Como terminaram:
+  xeque-mate               4
+Meios-lances por partida: média 117, menor 88, maior 154
+Menor sobra de relógio depois de um lance: 70.1 ms
+Falhas do motor 1 (Stockfish 19 Lite WASM): lances ilegais 0 | estouros de tempo 0 | falhas/travadas 0
+Falhas do motor 2 (Stockfish 19): lances ilegais 0 | estouros de tempo 0 | falhas/travadas 0
+RESULTADO: OK
+
+# saída da ferramenta: 0 (0 = nenhuma falha de nenhum lado)
