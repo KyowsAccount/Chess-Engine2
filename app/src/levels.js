@@ -18,15 +18,17 @@ const LEVELS = {
   medio: { nome: 'Intermediário', desc: 'Joga com cuidado', depth: 5, multipv: 1, elo: { valor: 1700, margem: 110 } },
   forte: { nome: 'Forte', desc: 'Pensa cerca de 1 segundo por lance', depth: 14, movetime: 900, multipv: 1, elo: { valor: 1980, margem: 120 } },
   maximo: { nome: 'Máximo', desc: 'Pensa até 3 segundos por lance', depth: 20, movetime: 2800, multipv: 1, elo: { valor: 1970, margem: 120 } },
-  // Stockfish 19 lite do site (WebAssembly), limitado pelo UCI_Elo dele, 0,5 s por lance. Os nomes são só referência aos
-  // títulos do xadrez: o Elo é o da escala do Stockfish, que não é a da FIDE nem a do chess.com.
-  sf2000: { nome: 'Especialista', desc: 'Stockfish limitado a 2000', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2000, movetime: 500, elo: { nominal: 2000 } },
-  sf2200: { nome: 'Mestre Nacional', desc: 'Stockfish limitado a 2200', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2200, movetime: 500, elo: { nominal: 2200 } },
-  sf2400: { nome: 'Mestre Internacional', desc: 'Stockfish limitado a 2400', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2400, movetime: 500, elo: { nominal: 2400 } },
-  sf2600: { nome: 'Grande Mestre', desc: 'Stockfish limitado a 2600', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2600, movetime: 500, elo: { nominal: 2600 } },
-  sf2800: { nome: 'Super Grande Mestre', desc: 'Stockfish limitado a 2800', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2800, movetime: 500, elo: { nominal: 2800 } },
-  sf3190: { nome: 'Monstro', desc: 'O máximo que o Stockfish deixa limitar (3190)', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 3190, movetime: 500, elo: { nominal: 3190 } },
-  sflivre: { nome: 'Stockfish sem limite', desc: 'Sem limite de força; depende do aparelho', motor: 'stockfish', grupo: 'stockfish', book: false, movetime: 500 },
+  // Stockfish 19 lite do site (WebAssembly), limitado pelo UCI_Elo dele, 0,5 s por lance. O lite joga uns 95 Elo abaixo do número
+  // do UCI_Elo (medido em 2200, 2800 e 3190: tools/medicoes/niveis.md), então cada nível usa o UCI_Elo do alvo + 95. O teto do
+  // Stockfish é 3190, onde não dá para compensar: o Monstro vale o que o lite mede ali (≈3070). Os nomes são só referência aos
+  // títulos do xadrez; o Elo é o da escala do Stockfish, que não é a da FIDE nem a do chess.com.
+  sf2000: { nome: 'Especialista', desc: 'Stockfish lite, 0,5 s por lance', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2095, movetime: 500, elo: { valor: 2000, margem: 100, estimado: true } },
+  sf2200: { nome: 'Mestre Nacional', desc: 'Stockfish lite, 0,5 s por lance', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2295, movetime: 500, elo: { valor: 2200, margem: 100, estimado: true } },
+  sf2400: { nome: 'Mestre Internacional', desc: 'Stockfish lite, 0,5 s por lance', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2495, movetime: 500, elo: { valor: 2400, margem: 100, estimado: true } },
+  sf2600: { nome: 'Grande Mestre', desc: 'Stockfish lite, 0,5 s por lance', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2695, movetime: 500, elo: { valor: 2600, margem: 100, estimado: true } },
+  sf2800: { nome: 'Super Grande Mestre', desc: 'Stockfish lite, 0,5 s por lance', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 2895, movetime: 500, elo: { valor: 2800, margem: 100, estimado: true } },
+  sf3070: { nome: 'Monstro', desc: 'O máximo que o Stockfish deixa limitar (3190)', motor: 'stockfish', grupo: 'stockfish', book: false, uciElo: 3190, movetime: 500, elo: { valor: 3070, margem: 90 } },
+  sflivre: { nome: 'Stockfish sem limite', desc: 'Sem limite de força: acima de 3190. Depende do aparelho', motor: 'stockfish', grupo: 'stockfish', book: false, movetime: 500 },
 };
 
 const CUSTOM_STYLES = { melhor: 'Só os melhores lances', pior: 'Só os piores lances', aleatorio: 'Lances ao acaso' };
@@ -45,7 +47,6 @@ function customConfig(estilo, depth) {
 // Stockfish consegue ter, 1320: sem âncora para medir). O personalizado não foi medido.
 function eloText(cfg) {
   if (cfg.elo && cfg.elo.abaixo) return `abaixo de ${cfg.elo.abaixo}`;
-  if (cfg.elo && cfg.elo.nominal) return `Elo ${cfg.elo.nominal} do Stockfish`;
   if (cfg.elo) return `Elo ≈ ${cfg.elo.valor} ±${cfg.elo.margem}${cfg.elo.estimado ? ' (estimado)' : ''}`;
   return cfg.custom ? 'Elo não medido' : '';
 }

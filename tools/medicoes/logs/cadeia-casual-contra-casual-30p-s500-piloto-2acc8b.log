@@ -1,0 +1,55 @@
+# 2026-12-08T23:14:24Z  commit ea4a4f3  4 núcleos
+# comando: tools/target/release/chess-tools play --engine1 app/test/levels_uci.sh --engine1-option Level=casual --engine1-option Config={"erro":0.14} --engine2 app/test/levels_uci.sh --engine2-option Level=casual --engine2-option Config={"erro":0.10} --games 30 --tc 20000+200 --seed 500 --concurrency 3
+
+30 partidas, relógio 20000+200 ms por lado, abertura aleatória de 6 meios-lances, semente 500
+motor 1: Mapinguari-niveis | /home/user/Chess-Engine2/app/test/levels_uci.sh | opções: Level=casual; Config={"erro":0.14}
+motor 2: Mapinguari-niveis | /home/user/Chess-Engine2/app/test/levels_uci.sh | opções: Level=casual; Config={"erro":0.10}
+(mesmo programa nos dois lados: cada partida tem uma abertura diferente)
+
+Jogo   1 (motor 1 de brancas): motor 1 vence por xeque-mate em 75 meios-lances
+Jogo   3 (motor 1 de brancas): motor 1 vence por xeque-mate em 117 meios-lances
+Jogo   2 (motor 1 de pretas ): motor 2 vence por xeque-mate em 187 meios-lances
+Jogo   5 (motor 1 de brancas): motor 1 vence por xeque-mate em 123 meios-lances
+Jogo   6 (motor 1 de pretas ): motor 2 vence por xeque-mate em 145 meios-lances
+Jogo   4 (motor 1 de pretas ): empate por tripla repetição em 232 meios-lances
+Jogo   8 (motor 1 de pretas ): motor 2 vence por xeque-mate em 19 meios-lances
+Jogo   7 (motor 1 de brancas): motor 2 vence por xeque-mate em 80 meios-lances
+Jogo  10 (motor 1 de pretas ): motor 2 vence por xeque-mate em 29 meios-lances
+Jogo   9 (motor 1 de brancas): motor 2 vence por xeque-mate em 112 meios-lances
+Jogo  11 (motor 1 de brancas): motor 2 vence por xeque-mate em 78 meios-lances
+Jogo  12 (motor 1 de pretas ): motor 2 vence por xeque-mate em 83 meios-lances
+Jogo  13 (motor 1 de brancas): motor 1 vence por xeque-mate em 77 meios-lances
+Jogo  15 (motor 1 de brancas): motor 1 vence por xeque-mate em 73 meios-lances
+Jogo  14 (motor 1 de pretas ): motor 1 vence por xeque-mate em 90 meios-lances
+Jogo  17 (motor 1 de brancas): motor 2 vence por xeque-mate em 108 meios-lances
+Jogo  18 (motor 1 de pretas ): motor 1 vence por xeque-mate em 154 meios-lances
+Jogo  19 (motor 1 de brancas): motor 2 vence por xeque-mate em 112 meios-lances
+Jogo  16 (motor 1 de pretas ): empate por regra dos 50 lances em 321 meios-lances
+Jogo  22 (motor 1 de pretas ): motor 2 vence por xeque-mate em 73 meios-lances
+Jogo  20 (motor 1 de pretas ): motor 2 vence por xeque-mate em 159 meios-lances
+Jogo  24 (motor 1 de pretas ): motor 2 vence por xeque-mate em 53 meios-lances
+Jogo  23 (motor 1 de brancas): motor 2 vence por xeque-mate em 132 meios-lances
+Jogo  21 (motor 1 de brancas): motor 1 vence por xeque-mate em 281 meios-lances
+Jogo  25 (motor 1 de brancas): motor 2 vence por xeque-mate em 118 meios-lances
+Jogo  26 (motor 1 de pretas ): motor 2 vence por xeque-mate em 91 meios-lances
+Jogo  27 (motor 1 de brancas): motor 1 vence por xeque-mate em 95 meios-lances
+Jogo  28 (motor 1 de pretas ): motor 2 vence por xeque-mate em 105 meios-lances
+Jogo  29 (motor 1 de brancas): motor 2 vence por xeque-mate em 172 meios-lances
+Jogo  30 (motor 1 de pretas ): motor 2 vence por xeque-mate em 187 meios-lances
+
+=== Resumo (30 partidas, 30 distintas) ===
+Motor 1 (Mapinguari-niveis): +9 =2 -19
+Motor 2 (Mapinguari-niveis)
+Placar do motor 1: 33.3%  |  diferença de Elo (motor 1 menos motor 2): -120 [-274 a -3] (95%, trinomial)  |  chance de o motor 1 ser melhor: 2.9%
+  O Elo é a diferença entre estes dois motores neste controle de tempo, não um valor absoluto. Aberturas pareadas deixam a margem um pouco otimista.
+Como terminaram:
+  xeque-mate               28
+  regra dos 50 lances      1
+  tripla repetição         1
+Meios-lances por partida: média 122, menor 19, maior 321
+Menor sobra de relógio depois de um lance: 19985.4 ms
+Falhas do motor 1 (Mapinguari-niveis): lances ilegais 0 | estouros de tempo 0 | falhas/travadas 0
+Falhas do motor 2 (Mapinguari-niveis): lances ilegais 0 | estouros de tempo 0 | falhas/travadas 0
+RESULTADO: OK
+
+# saída da ferramenta: 0 (0 = nenhuma falha de nenhum lado)
