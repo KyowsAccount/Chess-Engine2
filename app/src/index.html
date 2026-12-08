@@ -49,11 +49,16 @@
           <option value="300">Rápida</option><option value="1000">Normal</option><option value="2200">Lenta</option>
         </select>
       </label>
+      <label class="speed" id="analysis-row" hidden>Análise por
+        <select id="analysis-by" aria-label="Quem avalia a posição e rotula os lances">
+          <option value="mapinguari">Mapinguari</option><option value="stockfish">Stockfish 19</option><option value="ambos">Os dois</option>
+        </select>
+      </label>
     </div>
     <details>
       <summary>Como os rótulos funcionam</summary>
       <ul id="legend"></ul>
-      <p>O motor avalia a posição antes e depois de cada lance (profundidade 6, duas linhas) e compara com o melhor lance dele. Por isso o rótulo é a opinião deste motor, que é bem mais fraco que um Stockfish, e não a de uma análise profunda. Brilhante é raro: exige um sacrifício que vale a pena sob a melhor defesa. Ótimo é o melhor lance quando todos os outros perdem bastante; retomar na casa do lance anterior ou dar mate nunca vale Ótimo. Chance perdida aparece quando o adversário errou, você tinha vantagem de verdade e seu lance devolve parte dela. Clique em qualquer lance para ver o motivo do rótulo.</p>
+      <p>O motor avalia a posição antes e depois de cada lance (profundidade 6, duas linhas) e compara com o melhor lance dele. Por isso o rótulo é a opinião deste motor, que é bem mais fraco que um Stockfish, e não a de uma análise profunda. No site, em “Análise por”, dá para trocar para o Stockfish 19 (profundidade 12, duas linhas); aí o rótulo e a barra são a opinião dele, e “Os dois” mostra o número de cada motor. Brilhante é raro: exige um sacrifício que vale a pena sob a melhor defesa. Ótimo é o melhor lance quando todos os outros perdem bastante; retomar na casa do lance anterior ou dar mate nunca vale Ótimo. Chance perdida aparece quando o adversário errou, você tinha vantagem de verdade e seu lance devolve parte dela. Clique em qualquer lance para ver o motivo do rótulo.</p>
     </details>
   </aside>
 </main>
@@ -80,7 +85,7 @@
       <fieldset>
         <legend>Nível do motor</legend>
         <div class="choices" id="levels"></div>
-        <p class="note" id="elo-note">O Elo é aproximado e na escala do Stockfish (CCRL Blitz), medido em partidas contra o Stockfish 19 com a força limitada, num computador de 4 núcleos. Forte e Máximo pensam por tempo fixo: em aparelhos lentos jogam mais fraco.</p>
+        <p class="note" id="elo-note">O Elo é aproximado e está na escala do Stockfish (parecida com a do CCRL, de motores), que não é a da FIDE nem a do chess.com. Do Casual para cima foi medido em partidas contra o Stockfish 19 limitado, num computador de 4 núcleos; abaixo disso é estimado em cadeia, com margem grande. Forte e Máximo pensam por tempo fixo: em aparelhos lentos jogam mais fraco. Os nomes de títulos nos níveis do Stockfish são só referência.</p>
         <div id="custom-box" hidden>
           <label>Estilo de jogo <select id="custom-style" name="custom-style"></select></label>
           <label id="custom-depth-row">Profundidade da busca: <output id="custom-depth-out"></output>

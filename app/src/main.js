@@ -9,6 +9,11 @@ const $ = (id) => document.getElementById(id);
 const b64 = $('wasm-b64').textContent.trim();
 const rules = new EngineClient(b64);
 const analysis = new EngineClient(b64);
+// Stockfish 19 lite (só no site; no xadrez.html baixado o `ready` dá false e nada aparece). Dois Workers separados:
+// um analisa (sem limite) e outro joga os níveis do Stockfish (com UCI_Elo), para a força limitada não vazar para os rótulos.
+const sfAnalysis = new StockfishClient();
+let sfPlay = null;
+const SF_LABEL_DEPTH = 12;  // fixo, como o LABEL_DEPTH: o mesmo lance tem o mesmo rótulo em qualquer máquina
 let BOOK = { next: {}, names: {}, errors: [] };
 rules.buildBook(BOOK_LINES, START_FEN).then((b) => { BOOK = b; render(); });
 
@@ -18,14 +23,17 @@ const S = {
   selected: null, drag: null, thinking: false, over: null, animate: false,
   evalWhite: 0.5, evalText: '', opening: '', endAt: 0,
   mode: 'jogo', engines: {}, custom: null, paused: false, speed: 1000,  // modo 'jogo' (você contra o motor) ou 'motores'; engines[cor] = nível de cada lado
+  sf: false, analyzer: 'mapinguari',                                      // sf: o Stockfish do site está disponível; analyzer: quem avalia ('mapinguari', 'stockfish' ou 'ambos')
 };
-try { const saved = JSON.parse(localStorage.getItem('xadrez') || '{}'); if (LEVELS[saved.level]) S.level = saved.level; } catch (e) { /* abrindo por arquivo: sem localStorage */ }
+// Um nível do Stockfish salvo não vale ao abrir a página: o Stockfish ainda está carregando.
+try { const saved = JSON.parse(localStorage.getItem('xadrez') || '{}'); if (LEVELS[saved.level] && LEVELS[saved.level].motor !== 'stockfish') S.level = saved.level; } catch (e) { /* abrindo por arquivo: sem localStorage */ }
+sfAnalysis.ready.then((ok) => { S.sf = ok; $('analysis-row').hidden = !ok; });
 
 const turnOf = (fen) => fen.split(' ')[1];
 const curFen = () => S.fens[S.plies.length];
 const live = () => S.view === S.plies.length;
 const levelCfg = (id) => (id === 'custom' ? S.custom : LEVELS[id]);
-const engineName = (c) => `Mapinguari ${S.engines[c].nome.toLowerCase()}`;
+const engineName = (c) => `${S.engines[c].motor === 'stockfish' ? 'Stockfish' : 'Mapinguari'} ${S.engines[c].nome.toLowerCase()}`;
 const humansTurn = () => !S.over && !S.thinking && live() && turnOf(curFen()) === S.human;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -69,40 +77,48 @@ function endOf(ply) {
 }
 
 // ---------- análise e rótulos (em segundo plano) ----------
-const cache = new Map();
-function analyzeCached(fen) {
-  if (!cache.has(fen)) cache.set(fen, analysis.analyze(fen, LABEL_DEPTH, 0, 2, 0));
-  return cache.get(fen);
+const cache = new Map();  // chave: "analisador|fen"; trocar o analisador nunca mistura as notas dos dois motores
+const primaryAnalyzer = () => (S.sf && S.analyzer !== 'mapinguari' ? 'stockfish' : 'mapinguari');
+function analyzeCached(fen, qual = primaryAnalyzer()) {
+  const key = `${qual}|${fen}`;
+  if (!cache.has(key)) cache.set(key, qual === 'stockfish' ? sfAnalysis.analyze(fen, SF_LABEL_DEPTH, 0, 2) : analysis.analyze(fen, LABEL_DEPTH, 0, 2, 0));
+  return cache.get(key);
 }
+const restartAnalysis = () => { cache.clear(); analysis.restart(); if (S.sf) sfAnalysis.restart(); };
 const adapter = { material: (f) => rules.material(f), step: (f, m) => rules.step(f, m) };
 
 async function labelLater(ply, gid) {
+  const qual = primaryAnalyzer();  // se a pessoa trocar o analisador no meio, este resultado fica velho e é descartado
   try {
     const i = S.plies.indexOf(ply);
     const r = await labelPly({
-      analyze: async (fen) => { const lines = await analyzeCached(fen); if (!lines) throw new Error('cancelado'); return lines; },
+      analyze: async (fen) => { const lines = await analyzeCached(fen, qual); if (!lines) throw new Error('cancelado'); return lines; },
       engine: adapter, fenBefore: ply.fenBefore, fenAfter: ply.fenAfter, uci: ply.uci, moverIsWhite: ply.white,
       legalCount: ply.legalCount, inBook: ply.inBook, afterStatus: ply.status,
       prev: i > 0 ? S.plies[i - 1] : null, opening: BOOK.names[keyOf(ply.fenAfter)] || '',
     });
-    if (gid !== S.gid) return;
+    if (gid !== S.gid || qual !== primaryAnalyzer()) return;
     ply.label = r.id || 'nenhum'; ply.loss = r.loss; ply.best = r.best; ply.reason = r.reason;
     render();
   } catch (e) { /* cancelado por nova partida ou desfazer: some da fila */ }
 }
 
 async function updateEval() {
-  const gid = S.gid, idx = S.view, fen = S.fens[idx];
+  const gid = S.gid, idx = S.view, fen = S.fens[idx], qual = primaryAnalyzer();
   const ply = idx > 0 ? S.plies[idx - 1] : null;
   if (ply && ply.status === 2) return setEval(ply.white ? 1 : 0, ply.white ? '1-0' : '0-1');
   if (ply && ply.status === 3) return setEval(0.5, '½');
-  const lines = await analyzeCached(fen);
-  if (!lines || !lines.length || gid !== S.gid || idx !== S.view) return;
+  const lines = await analyzeCached(fen, qual);
+  if (!lines || !lines.length || gid !== S.gid || idx !== S.view || qual !== primaryAnalyzer()) return;
   const sign = turnOf(fen) === 'w' ? 1 : -1;
+  const evalText = (sc) => (sc.type === 'mate' ? `M${Math.abs(sc.value)}` : ((sc.value * sign) / 100 >= 0 ? '+' : '') + ((sc.value * sign) / 100).toFixed(1));
   const sc = lines[0].score;
   const win = winChance({ type: sc.type, value: sc.value * sign });
-  const text = sc.type === 'mate' ? `M${Math.abs(sc.value)}` : ((sc.value * sign) / 100 >= 0 ? '+' : '') + ((sc.value * sign) / 100).toFixed(1);
-  setEval(win, text);
+  setEval(win, evalText(sc));
+  if (S.sf && S.analyzer === 'ambos') {  // a barra e os rótulos seguem o Stockfish; o número do Mapinguari vem ao lado
+    const other = await analyzeCached(fen, 'mapinguari');
+    if (other && other.length && gid === S.gid && idx === S.view && qual === primaryAnalyzer()) setEval(win, `Stockfish ${evalText(sc)} · Mapinguari ${evalText(other[0].score)}`);
+  }
 }
 function setEval(win, text) { S.evalWhite = win; S.evalText = text; renderEval(); }
 
@@ -140,6 +156,7 @@ async function engineTurn() {
   const uci = await chooseEngineMove({
     fen, cfg, legal: S.legalList, bookMoves: BOOK.next[keyOf(fen)] || [],
     analyze: (f, d, t, n) => analysis.analyze(f, d, t, n, 1),
+    stockfishMove: (f, c) => (sfPlay = sfPlay || new StockfishClient()).play(f, c),
   });
   if (gid !== S.gid || !uci) return;
   await wait(Math.max(0, (S.mode === 'motores' ? S.speed : 420) - (performance.now() - t0)));
@@ -163,7 +180,7 @@ async function newGame(color, level, opts = {}) {
   }
   S.fens = [START_FEN]; S.plies = []; S.view = 0; S.selected = null; S.drag = null;
   S.thinking = false; S.over = null; S.opening = ''; S.evalWhite = 0.5; S.evalText = '';
-  cache.clear(); analysis.restart();
+  restartAnalysis();
   $('promo').hidden = true;
   if (LEVELS[level]) try { localStorage.setItem('xadrez', JSON.stringify({ level })); } catch (e) { /* sem localStorage */ }
   const info = await rules.legal(START_FEN);
@@ -178,7 +195,7 @@ async function undo() {
   S.gid++; S.thinking = false; S.over = null; S.selected = null;
   do { S.plies.pop(); S.fens.pop(); } while (S.plies.length && turnOf(curFen()) !== S.human);
   S.view = S.plies.length;
-  cache.clear(); analysis.restart();
+  restartAnalysis();
   const info = await rules.legal(curFen());
   setLegal(info.moves);
   S.opening = ''; for (const f of S.fens) { const n = BOOK.names[keyOf(f)]; if (n) S.opening = n; }
@@ -292,7 +309,7 @@ function renderStatus() {
   const who = (c) => eve ? engineName(c) : (c === S.human ? 'Você' : 'Motor');
   const cls = (c) => (S.thinking && turnOf(curFen()) === c ? 'who thinking' : 'who');
   $('who-top').className = cls(top); $('who-bottom').className = cls(top === 'w' ? 'b' : 'w');
-  $('who-top').innerHTML = `<span class="dot"></span><b>${who(top)}</b> <span>${top === 'w' ? 'brancas' : 'pretas'}</span><span class="ev" title="Avaliação do motor, do ponto de vista das brancas">${S.evalText}</span>`;
+  $('who-top').innerHTML = `<span class="dot"></span><b>${who(top)}</b> <span>${top === 'w' ? 'brancas' : 'pretas'}</span><span class="ev" title="Avaliação (${primaryAnalyzer() === 'stockfish' ? 'Stockfish 19' : 'Mapinguari'}), do ponto de vista das brancas">${S.evalText}</span>`;
   const bottom = top === 'w' ? 'b' : 'w';
   $('who-bottom').innerHTML = `<span class="dot"></span><b>${who(bottom)}</b> <span>${bottom === 'w' ? 'brancas' : 'pretas'}</span>`;
 
@@ -465,12 +482,19 @@ function syncDialog() {
   if (+depth.value > +depth.max) depth.value = depth.max;
   $('custom-depth-out').textContent = depth.value;
 }
+// Os níveis aparecem em grupos. O do Stockfish só existe onde o Stockfish carregou (no site).
+const GROUPS = [['mapinguari', 'Mapinguari'], ['stockfish', 'Stockfish 19 (só no site)']];
+const levelsIn = (g) => Object.entries(LEVELS).filter(([, l]) => (l.grupo || 'mapinguari') === g);
 $('btn-new').onclick = () => {
-  $('levels').innerHTML = Object.entries(LEVELS).map(([id, l]) =>
-    `<label><input type="radio" name="level" value="${id}" ${id === S.level ? 'checked' : ''}><span class="opt">${l.nome}<small>${l.desc}${eloText(l) ? ' · ' + eloText(l) : ''}</small></span></label>`).join('')
-    + `<label><input type="radio" name="level" value="custom" ${S.level === 'custom' ? 'checked' : ''}><span class="opt">Personalizado<small>Só os melhores lances, só os piores ou lances ao acaso</small></span></label>`;
-  const opts = Object.entries(LEVELS).map(([id, l]) => `<option value="${id}">${l.nome}${eloText(l) ? ' (' + eloText(l) + ')' : ''}</option>`).join('')
-    + Object.entries(CUSTOM_STYLES).map(([k, v]) => `<option value="p:${k}">${v}</option>`).join('');
+  const radio = ([id, l]) => `<label><input type="radio" name="level" value="${id}" ${id === S.level ? 'checked' : ''}><span class="opt">${l.nome}<small>${l.desc}${eloText(l) ? ' · ' + eloText(l) : ''}</small></span></label>`;
+  $('levels').innerHTML = GROUPS.map(([g, titulo]) => `<p class="group">${titulo}</p>` + (g === 'stockfish' && !S.sf
+      ? '<p class="note">Para jogar contra o Stockfish, abra o site. O arquivo baixado funciona sem internet e não inclui o Stockfish.</p>'
+      : levelsIn(g).map(radio).join(''))).join('')
+    + `<p class="group">Livre</p><label><input type="radio" name="level" value="custom" ${S.level === 'custom' ? 'checked' : ''}><span class="opt">Personalizado<small>Só os melhores lances, só os piores ou lances ao acaso</small></span></label>`;
+  const optGroup = ([g, titulo]) => (g === 'stockfish' && !S.sf) || !levelsIn(g).length ? ''
+    : `<optgroup label="${titulo}">${levelsIn(g).map(([id, l]) => `<option value="${id}">${l.nome}${eloText(l) ? ' (' + eloText(l) + ')' : ''}</option>`).join('')}</optgroup>`;
+  const opts = GROUPS.map(optGroup).join('')
+    + `<optgroup label="Estilos">${Object.entries(CUSTOM_STYLES).map(([k, v]) => `<option value="p:${k}">${v}</option>`).join('')}</optgroup>`;
   $('eve-w').innerHTML = opts; $('eve-b').innerHTML = opts; $('eve-w').value = 'forte'; $('eve-b').value = 'medio';
   $('custom-style').innerHTML = Object.entries(CUSTOM_STYLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
   syncDialog();
@@ -497,5 +521,15 @@ $('btn-pause').onclick = () => {
   else { S.paused = true; render(); }
 };
 $('speed').onchange = () => { S.speed = +$('speed').value; };
+
+// Análise por: Mapinguari, Stockfish ou os dois (a barra e os rótulos seguem o Stockfish; o número do Mapinguari vem ao lado).
+// Se quem rotula mudou, os lances já jogados são rotulados de novo pelo novo analisador.
+$('analysis-by').onchange = () => {
+  const before = primaryAnalyzer(), gid = S.gid;
+  S.analyzer = $('analysis-by').value;
+  if (primaryAnalyzer() !== before) for (const ply of S.plies) ply.label = null;
+  render(); updateEval();
+  if (primaryAnalyzer() !== before) for (const ply of S.plies) labelLater(ply, gid);
+};
 
 newGame('w', S.level);
