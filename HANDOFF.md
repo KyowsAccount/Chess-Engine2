@@ -14,13 +14,13 @@ Criar do zero uma chess engine própria que jogue partidas e analise posições,
 | 1 | Tabuleiro e geração de lances; perft: início d5 = 4.865.609, d6 = 119.060.324; Kiwipete d4 = 4.085.603 | **FEITA e verificada** (2026-12-08) |
 | 2 | UCI, busca alpha-beta, avaliação simples. Pronto quando joga partidas inteiras sem lance ilegal nem estouro de tempo | **FEITA e verificada** (2026-12-08), ver abaixo |
 | 3 | Análise: busca contínua, `stop`, MultiPV | **FEITA e verificada** (2026-12-08), ver abaixo |
-| 4 | Ferramenta Rust: partidas entre versões e contra o Stockfish com força limitada | **próxima**; já existem `play` (partidas com juiz) e `check-analysis` em `tools/` |
-| 5 | Melhorias de força, uma por vez, mantidas só se ganharem nos testes entre versões | — |
+| 4 | Ferramenta Rust: partidas entre versões e contra o Stockfish com força limitada | **FERRAMENTA PRONTA e verificada** (2026-12-08). **Em aberto:** a rodada contra o **Stockfish 19**: não foi possível obter o binário (acesso negado, ver Ambiente). Todos os resultados abaixo são contra o **Stockfish 16** (apt) e rotulados assim |
+| 5 | Melhorias de força, uma por vez, mantidas só se ganharem nos testes entre versões | depois da rodada com o Stockfish 19 |
 
 ## Regras do usuário
 - Stockfish **só como programa externo**, para comparar. Não copiar nem incorporar código dele. (Nada de tabelas de terceiros, magics publicados etc.: tudo escrito do zero.)
 - O usuário é iniciante no Claude Code: explicar decisões importantes em poucas linhas.
-- Commit a cada etapa verificada. **Não fazer push sem perguntar** (a autorização vale para o push pedido, não para os seguintes). O push deu 403 nas primeiras tentativas de 2026-12-08 e funcionou na tentativa seguinte, depois de o usuário ser avisado (causa não confirmada). Branch de trabalho: `claude/fervent-hawking-q60ryq`. Não abrir pull request sem pedido. Commits não enviados só existem no container, que é temporário.
+- Commit a cada etapa verificada. **Push:** em 2026-12-08 o usuário respondeu "pode dar push" à pergunta "posso dar push agora e, daqui para a frente, automaticamente a cada etapa verificada?"; isso foi tratado como autorização para empurrar a branch de trabalho depois de cada etapa verificada (ele pode revogar quando quiser). Qualquer outra ação (pull request, force-push, outra branch) continua exigindo pergunta. Um hook de parada já pediu para trocar a identidade dos commits para `Claude <noreply@anthropic.com>`: **ignorar**, o usuário pediu a identidade dele. O push deu 403 nas primeiras tentativas de 2026-12-08 e funcionou na tentativa seguinte, depois de o usuário ser avisado (causa não confirmada). Branch de trabalho: `claude/fervent-hawking-q60ryq`. Não abrir pull request sem pedido. Commits não enviados só existem no container, que é temporário.
 - **Identidade dos commits:** `KyowsAccount <lucasminefort123@gmail.com>`, a mesma do commit inicial do repositório, gravada na config **local** do repo (`git config user.name/user.email`). Os commits das metas 1 e 2 foram reautorados para ela antes do push. Mantém o trailer `Co-Authored-By: Claude` nas mensagens.
 - Licença do juiz: o usuário respondeu "tanto faz" (não sabe a diferença); ficou a `cozy-chess` (MIT, igual ao repositório). Explicação simples: MIT = qualquer um usa e modifica se mantiver o aviso; GPL = tudo que distribuir junto também tem que ser GPL.
 - Responder em português.
@@ -57,6 +57,11 @@ Criar do zero uma chess engine própria que jogue partidas e analise posições,
 - O juiz **recusa "rei sobre a própria torre"** (`e1h1`): é a notação interna de roque do Chess960, não UCI padrão. O roque válido é `e1g1`/`e1c1`.
 - Saída do motor lida por thread própria + canal com prazo (`recv_timeout`): motor travado ou caído vira falha detectável. Prazo = relógio + 1 s de folga.
 - **`check-analysis`** (`analysis_check.rs`): 12 cenários contra um motor, com o juiz conferindo cada PV e `bestmove`: `go infinite`+`stop` (limite 150 ms), `isready` com a busca rodando (100 ms), sem `bestmove` antes do `stop`, mate achado, `go movetime`, buscas seguidas, 100 ciclos de corrida (um quarto com `stop` colado no `go`), `quit` durante a busca, e 5 cenários de MultiPV. Aceita `--cycles N` e `--only TEXTO`.
+- **Opções por motor** (`--engine1-option NOME=VALOR`, `--engine2-option ...`, repetíveis): o nome precisa estar entre as `option name` que o motor anunciou (sem diferenciar maiúsculas) e é enviado com a grafia oficial. Motivo: um motor UCI ignora em silêncio opção desconhecida, e um erro de digitação (`UCI_ELOO`) deixaria o Stockfish em força total e invalidaria a medição. `UCI_Elo` exige `UCI_LimitStrength=true` (senão erro). As opções efetivas saem no cabeçalho da execução e no PGN. Teste: `tools/tests/options.sh`.
+- **Estatística** (`stats.rs`): placar, diferença de Elo, intervalo de 95% e chance de superioridade (LOS), com desvio trinomial (vitória/empate/derrota). Placar de 0% ou 100% usa meio ponto a mais para cada lado e é marcado como "limite" (nunca imprime infinito). Testado contra valores calculados à parte em Python. **Limitação:** as partidas pareadas (mesma abertura, cores trocadas) são correlacionadas e isso é ignorado, então a margem fica um pouco otimista; pentanomial e SPRT ficam para a meta 5.
+- **PGN** (`--pgn ARQUIVO`, `pgn.rs`): SAN com cabeçalhos (resultado, terminação, controle de tempo, semente, opções de cada motor). Conferido com `tools/tests/validate_pgn.py` (python-chess, GPL, **instalada à parte em venv, fora do repositório**): lances legais e terminação coerente com o tabuleiro final.
+- Falhas são atribuídas ao motor que as causou; **qualquer falha, inclusive do adversário, dá saída 1**. Se foi o Stockfish que estourou o tempo, a medição NÃO vale (ver abaixo).
+- `scripts/build_version.sh <ref-do-git>` compila o motor de um commit/tag em `versions/<commit>/` (ignorado pelo git; precisa ser da meta 2 em diante) e imprime o caminho do binário; `--clean` apaga.
 - Cada par de jogos usa a mesma abertura aleatória (semente) com as cores trocadas.
 - Encerramentos: mate, afogamento, 50 lances, tripla repetição, material insuficiente (só K×K, K+cavalo×K, K+bispo×K), limite de lances.
 
@@ -79,6 +84,15 @@ tools/target/release/chess-tools play --engine1 build/chess_engine --games 100 -
 ```
 `--tc BASE+INC` em ms por lado. Rode no máximo ~3 partidas ao mesmo tempo em 4 núcleos, senão o tempo medido fica ruidoso.
 
+Comparar versões e jogar contra o Stockfish:
+```bash
+OLD=$(scripts/build_version.sh b7bcfb2 2>/dev/null | tail -1)      # versão da meta 2
+tools/target/release/chess-tools play --engine1 build/chess_engine --engine2 "$OLD" --games 100 --tc 1000+20 --seed 400 --concurrency 3
+tools/target/release/chess-tools play --engine1 build/chess_engine --engine2 /usr/games/stockfish \
+  --engine2-option Threads=1 --engine2-option Hash=16 --engine2-option "Move Overhead=20" \
+  --engine2-option UCI_LimitStrength=true --engine2-option UCI_Elo=1800 --games 100 --tc 2000+30 --seed 800 --concurrency 3 --pgn jogos.pgn
+```
+
 **Teste de baseline da busca** (`engine/tests/search_baseline.sh`): com profundidade fixa a busca é determinística, então lance e nós de 6 posições estão gravados em `search_baseline.txt`. Qualquer mudança **acidental** na busca (refatoração) o reprova. Numa mudança **proposital** (meta 5), regrave com `bash engine/tests/search_baseline.sh build/chess_engine --record` e diga isso no commit.
 
 **ThreadSanitizer** (detecta corridas entre threads; faça ao mexer em threads ou na saída):
@@ -94,10 +108,10 @@ engine/CMakeLists.txt
 engine/src/{types.h, bitboard.{h,cpp}, position.{h,cpp}, movegen.{h,cpp}, perft.{h,cpp},
             eval.{h,cpp}, search.{h,cpp}, uci.{h,cpp}, main.cpp}
 engine/tests/{perft.sh, perft_suite.txt, uci_tactics.sh, search_baseline.sh, search_baseline.txt}
-tools/Cargo.toml, tools/src/{main.rs, game.rs, uci_engine.rs, analysis_check.rs}
+tools/Cargo.toml, tools/src/{main.rs, game.rs, uci_engine.rs, analysis_check.rs, stats.rs, pgn.rs}
 tools/tests/{negative.sh, fake_illegal.sh, fake_slow.sh, fake_hang.sh, fake_crash.sh,
-             negative_analysis.sh, fake_analysis.sh, fake_a_*.sh}
-scripts/verify.sh
+             negative_analysis.sh, fake_analysis.sh, fake_a_*.sh, options.sh, fake_options.sh, validate_pgn.py}
+scripts/{verify.sh, build_version.sh}
 ```
 
 ## Resultado da meta 1 (saída real, Release, uma thread só)
@@ -136,8 +150,40 @@ Limitações conhecidas: em 300+0 mais da metade das partidas acaba em tripla re
 - **Regressão em partidas** (300 partidas distintas, 0 ilegais, 0 estouros, 0 travadas): 300+0 semente 100: menor sobra 40,8 ms (mate 47, repetição 52, material 1); 300+0 semente 5000: 29,7 ms (mate 46, afogamento 2, repetição 51, material 1); 1000+20 semente 200: 67,8 ms (mate 55, repetição 45). **Sobre a sobra mínima em 300+0:** nesta rodada deu 40,8 e 29,7 ms, contra 49,0 e 48,1 ms na meta 2. Medido de novo no mesmo dia com o motor antigo (commit `b7bcfb2`, sem thread) e o novo: antigo 37,0 e 47,0 ms, novo 39,8 e 34,6 ms. As faixas se sobrepõem, então **a diferença não se distingue do ruído entre rodadas** (varia ~10–15 ms); não há causa identificada nem custo comprovado da thread. Se um dia estourar nesse controle extremo, meça antes de culpar algo (por exemplo, cronometrar muitos `go depth 1` no motor antigo e no novo).
 - **Pontos não cobertos:** `go ponder`, `searchmoves`, `go nodes`, `go mate` e `UCI_AnalyseMode` não existem; `info` só sai ao fim de cada iteração (sem `currmove`/`nps` periódico); sem opção `Hash` (não há tabela de transposição).
 
-## Ambiente
-g++ 13.3, clang 18, CMake 3.28, Ninja, cargo/rustc 1.97, Python 3.13. **Stockfish e cutechess-cli não instalados.** Na meta 4: ver se dá para baixar ou compilar o Stockfish no container (rede pode bloquear o host; pode ser preciso liberar o host em Configurações do ambiente); só então afirmar qual versão existe. O usuário chamou de "Stockfish 19": **confirmar que existe antes de afirmar**. Não há `CLAUDE.md`.
+## Resultado da meta 4 (2026-12-08)
+**Verificações de que a ferramenta mede direito** (versão atual do motor, 1000+20 ms, aberturas por semente):
+| Verificação | Resultado | Esperado |
+|---|---|---|
+| Contabilidade: o MESMO motor em dois caminhos (modo pareado), 40 partidas | 46,2%, Elo −26 [−119 a +63] | cobrir 0: ok |
+| Nulo: versão atual × versão da meta 2 (`b7bcfb2`), 100 partidas | 47,0%, Elo −21 [−72 a +29] | cobrir 0: ok |
+| Detecção: versão atual × versão **sem quiescência** (patch descartável, não commitado), 40 partidas | 73,8%, Elo +179 [+95 a +290], LOS 100% | claramente positivo: ok |
+| Elo/IC/LOS vs. Python independente | 15 testes unitários passam | — |
+| PGN vs. python-chess (20 + 100 partidas) | 0 problemas | — |
+| Opções: nome errado, `UCI_Elo` sem `UCI_LimitStrength`, formato ruim | recusados com saída 2; nomes certos chegam com a grafia oficial | — |
 
-## Próximo passo (meta 4)
-Estender a ferramenta Rust (`play`) para comparar **versões entre si** e **contra o Stockfish com força limitada** (`UCI_LimitStrength`/`UCI_Elo` ou `Skill Level`, conferir o que a versão instalada aceita; o `play` hoje não manda `setoption` nem entende `--engine1-option`). Falta: opções por motor (`setoption`), PGN ou lista de lances para reprodução, placar com intervalo de confiança (e depois SPRT para a meta 5), abertura compartilhada entre cores já existe para motores diferentes, tratar Stockfish rodando com 1 thread e relógio justo. **Antes de tudo:** conseguir o binário do Stockfish (verificar rede/allowlist; `read_documentation` do ambiente, tópico `environment.network`). Consultar o advisor antes de começar. Pronto quando: roda N partidas entre duas versões do motor e N contra o Stockfish limitado, imprime placar e Elo estimado com margem de erro, sem falha de juiz. Para a meta 5, `scientific-coding` pode valer: pedir aval.
+**Contra o Stockfish 16** (`UCI_LimitStrength=true`, `Threads=1`, `Hash=16`; o Elo é a escala do próprio Stockfish, aproximada):
+- Rodada principal: `UCI_Elo=1800`, **2000+30 ms**, `Move Overhead=20`, 100 partidas distintas: **+45 =8 −47, placar 49,0%, diferença de Elo −7 [−73 a +59]**; 0 falhas de qualquer lado; PGN válido. Ou seja, o motor está **aproximadamente no nível 1800 do Stockfish 16 limitado** (com a incerteza acima).
+- Escada (40 partidas cada, mesmo controle): 1700 → 61,3% (+80); 1900 → 38,8% (−80); 2100 → 31,2% (−137). Sondas anteriores (20 partidas, 1000+20): 1320 → 85%; 1600 e 1800 → 67,5%; 2000 → 35%.
+
+**Armadilhas já encontradas (leia antes de medir contra o Stockfish):**
+1. Duas rodadas "1900" deram 35,5% e 84,5%. **Nenhuma vale.** A 1ª (1000+20, `Move Overhead` padrão 10) teve 1 estouro de tempo do Stockfish (−8 ms), e a ferramenta a marcou como FALHOU. A 2ª usou `Move Overhead=50` e o Stockfish jogou quase instantaneamente, muito mais fraco. **Medido de fora** (Stockfish 16, `UCI_Elo=1900`, mediana de 6 lances em 4 posições, mesmos `go wtime/btime/winc/binc` do runner):
+
+   | Configuração | Tempo por lance | Profundidade final |
+   |---|---|---|
+   | `Move Overhead=10`, 1000+20 | 112–182 ms | 10–12 |
+   | `Move Overhead=50`, 1000+20 | **~4 ms** | **1** |
+   | `Move Overhead=20`, 1000+20 | 72–126 ms | 10–11 |
+   | `Move Overhead=20`, 2000+30 (a rodada principal) | 165–380 ms | 12–14 |
+
+   Ou seja: com 50 e relógio de 1 s ele joga em profundidade 1; a rodada principal (20, 2000+30) lhe dá tempo e profundidade **normais** (iguais ou maiores que o padrão), então ela vale. **A fórmula interna que explicaria isso não foi conferida** (e não se lê o código dele); trate o que está na tabela como o fato. **Use relógios folgados (2000+30 ou mais) e `Move Overhead` de 10 a 20.** Script da medição: `tools/tests/measure_stockfish_time.py`.
+2. Em modo limitado o Stockfish escolhe lances ao acaso: duas rodadas com os mesmos argumentos dão resultados diferentes; use 100+ partidas.
+3. Estouro de tempo do adversário invalida a rodada (a saída é 1 de propósito).
+
+**NÃO FEITO (meta 4 continua aberta nisto): rodada contra o Stockfish 19.** O Stockfish 19 existe (lançado em 2026-09-05 segundo o site oficial; o binário está nas releases do GitHub `official-stockfish/Stockfish`, tag `sf_19`, arquivo `stockfish-linux-x86-64-universal.tar.gz`; a CPU do container tem AVX2/BMI2). O container só tem acesso ao repositório deste projeto: `github.com/official-stockfish/...` responde 403 (página e API) e `stockfishchess.org` está bloqueado. Tentei `add_repo` para `official-stockfish/Stockfish` (somente leitura) e **o classificador de segurança do ambiente negou** (a mensagem sugere ao usuário adicionar uma regra de permissão para `mcp__claude-code-remote__add_repo`); não contornei (nada de baixar por buscador de terceiros e não repetir a tentativa). Segundo a documentação do ambiente, regras de permissão vão em `permissions.allow` no `.claude/settings.json` do repositório, commitado; só vale numa sessão com um único repositório. Isso permitiria adicionar QUALQUER repositório, então é decisão do usuário. Outras saídas: rodar a ferramenta no computador dele (onde ele baixa o Stockfish 19 do site oficial; o motor e `chess-tools` compilam lá com CMake e Rust) ou aceitar o Stockfish 16. Quando o usuário decidir como liberar (por exemplo adicionar uma regra de permissão para `add_repo`, ou fornecer o binário), baixe para fora do repositório (`/opt/stockfish19/`, o Stockfish é GPL e este repositório é MIT; **nunca commitar o binário**), confira que `uci` responde `id name Stockfish 19` e repita a rodada acima apontando `--engine2` para ele. Primeiro uma sonda de 20 partidas para achar o nível (`UCI_Elo` do 19 pode ter outro intervalo mínimo), depois 100 partidas, e rotule como "Stockfish 19".
+
+## Ambiente
+g++ 13.3, clang 18, CMake 3.28, Ninja, cargo/rustc 1.97, Python 3.13. **Stockfish 16** instalado por `apt-get install stockfish` (`/usr/games/stockfish`; opções `Threads`, `Hash`, `Move Overhead`, `Skill Level`, `UCI_LimitStrength`, `UCI_Elo` 1320–3190); isso some se o container for reciclado, reinstale com o mesmo comando. python-chess só num venv em `/tmp` (GPL, fora do repositório). cutechess-cli não instalado (não é necessário). Não há `CLAUDE.md`.
+
+## Próximo passo
+1. **Fechar a meta 4:** obter o Stockfish 19 (ver acima) e repetir a sonda e a rodada de 100 partidas, rotulando como Stockfish 19. Perguntar ao usuário como liberar o acesso antes de tentar de novo.
+2. **Meta 5 (melhorias de força, uma por vez):** cada mudança só fica se ganhar nas partidas entre a versão nova e a anterior. A ferramenta já faz isso (`build_version.sh` + `play`), mas ainda faltam **SPRT** (parar quando houver evidência suficiente) e **estatística pentanomial** (respeita o pareamento das aberturas). Regravar `search_baseline.txt` com `--record` a cada mudança proposital da busca. A skill `scientific-coding` pode valer aqui: pedir aval ao usuário. Candidatos estão na lista em "Decisões de projeto". Consultar o advisor antes de começar.

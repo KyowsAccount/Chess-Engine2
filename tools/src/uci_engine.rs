@@ -39,6 +39,8 @@ impl From<io::Error> for EngineError {
 
 pub struct UciEngine {
     pub name: String,
+    /// Nomes das opções que o motor anunciou depois de `uci`.
+    pub options: Vec<String>,
     child: Child,
     stdin: ChildStdin,
     lines: Receiver<String>,
@@ -65,11 +67,16 @@ impl UciEngine {
             }
         });
 
-        let mut engine = UciEngine { name: path.display().to_string(), child, stdin, lines };
+        let mut engine =
+            UciEngine { name: path.display().to_string(), options: Vec::new(), child, stdin, lines };
         engine.send("uci")?;
         for line in engine.read_until("uciok", Duration::from_secs(5))? {
             if let Some(name) = line.strip_prefix("id name ") {
                 engine.name = name.trim().to_string();
+            } else if let Some(rest) = line.strip_prefix("option name ") {
+                if let Some((name, _)) = rest.split_once(" type ") {
+                    engine.options.push(name.trim().to_string());
+                }
             }
         }
         engine.sync()?;
@@ -80,6 +87,25 @@ impl UciEngine {
         writeln!(self.stdin, "{cmd}")?;
         self.stdin.flush()?;
         Ok(())
+    }
+
+    /// Nome oficial da opção (como o motor a anunciou), ignorando maiúsculas.
+    pub fn canonical_option(&self, name: &str) -> Option<&str> {
+        self.options.iter().map(String::as_str).find(|o| o.eq_ignore_ascii_case(name.trim()))
+    }
+
+    /// Manda `setoption`. Um motor UCI ignora em silêncio opções que não conhece, e
+    /// um erro de digitação passaria despercebido e invalidaria a medição; por isso
+    /// o nome precisa estar entre os anunciados.
+    pub fn set_option(&mut self, name: &str, value: &str) -> Result<(), String> {
+        let canonical = self
+            .canonical_option(name)
+            .ok_or_else(|| {
+                format!("{}: a opção {name:?} não existe (opções: {})", self.name, self.options.join(", "))
+            })?
+            .to_string();
+        self.send(&format!("setoption name {canonical} value {value}")).map_err(|e| e.to_string())?;
+        self.sync().map_err(|e| e.to_string())
     }
 
     /// `isready` e espera `readyok`.

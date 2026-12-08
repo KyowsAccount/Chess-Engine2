@@ -19,6 +19,9 @@ echo "== ferramenta Rust: compilar e testar =="
 echo "== juiz: reprova motores falsos e aprova o real =="
 bash tools/tests/negative.sh tools/target/release/chess-tools build/chess_engine
 
+echo "== opções por motor (nomes validados, UCI_Elo exige UCI_LimitStrength) =="
+bash tools/tests/options.sh tools/target/release/chess-tools
+
 echo "== análise: go infinite, stop, MultiPV (motor real, juiz independente) =="
 tools/target/release/chess-tools check-analysis --engine build/chess_engine
 
