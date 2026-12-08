@@ -18,7 +18,7 @@ Testado no Chromium; Firefox e Safari ainda não foram testados.
 
 ## 2. Usar o motor (compilar e conectar a uma interface)
 
-Precisa de `git`, CMake 3.16 ou mais novo e um compilador C++17 que seja GCC ou Clang. Testado no Linux. **Windows e macOS não foram testados**; no Windows use o WSL. O Visual Studio (MSVC) não serve: o motor usa recursos do GCC/Clang.
+Precisa de `git`, CMake 3.16 ou mais novo e um compilador C++17 que seja GCC ou Clang. Testado no Linux. **Windows e macOS não foram testados**; no Windows, o caminho mais provável é o WSL (também não testado). O Visual Studio (MSVC) não serve: o motor usa recursos do GCC/Clang.
 
 ```bash
 git clone https://github.com/KyowsAccount/Chess-Engine2.git
@@ -32,13 +32,13 @@ Em alguns segundos sai o motor, em `build/chess_engine`. Para conferir que funci
 printf 'uci\nisready\nposition startpos moves e2e4\ngo movetime 1000\n' | ./build/chess_engine
 ```
 
-A resposta termina em `bestmove ...`. Em uma interface gráfica que aceite motores UCI (Cute Chess, Arena etc.), cadastre o arquivo `build/chess_engine` como motor novo. Não testei com essas interfaces; testei com a ferramenta do item 3, que confere cada lance e cada relógio.
+A resposta termina em `bestmove ...`. Em uma interface gráfica que aceite motores UCI (por exemplo o Cute Chess), cadastre o arquivo `build/chess_engine` como motor novo. **Isso ainda não foi testado**: o motor foi testado com a ferramenta do item 3, que confere cada lance e cada relógio.
 
 Comandos aceitos: `uci`, `isready`, `ucinewgame`, `position`, `go` (`depth`, `movetime`, `wtime`/`btime`/`winc`/`binc`, `infinite`), `stop`, `setoption`, `quit` e `d` (mostra o tabuleiro). A única opção é `MultiPV` (1 a 256), para analisar várias linhas. Ainda não existem `go ponder`, `go nodes`, `go mate` nem `searchmoves`.
 
 ## 3. Ferramentas em Rust (partidas entre motores)
 
-Precisa do Rust (`cargo`) além do motor do item 2. A ferramenta joga partidas, com um juiz independente que confere lances ilegais e estouro de tempo, e mostra o placar com a diferença de Elo e a margem de erro.
+Precisa do motor do item 2 e do Rust **1.88 ou mais novo** (instale pelo [rustup](https://rustup.rs); o `cargo` do `apt` costuma ser velho demais; testado com 1.97). A ferramenta joga partidas, com um juiz independente que confere lances ilegais e estouro de tempo, e mostra o placar com a diferença de Elo e a margem de erro.
 
 ```bash
 cd tools && cargo build --release && cd ..
@@ -49,10 +49,10 @@ Sem `--engine2`, o motor joga contra si mesmo. Com dois motores diferentes, comp
 
 ## Para desenvolver
 
-`scripts/verify.sh` compila tudo e roda todos os testes (~1 min). Ele exige mais do que os itens acima: Ninja, Node 22, Python 3, Rust e o compilador de WebAssembly. No Ubuntu 24.04:
+`scripts/verify.sh` compila tudo e roda todos os testes (~1 min). Ele exige mais do que os itens acima: Ninja, Node, Python 3, Rust 1.88+ e o compilador de WebAssembly (testado com Node 22; o Node do `apt` do Ubuntu 24.04 é mais antigo). No Ubuntu 24.04:
 
 ```bash
-sudo apt-get install -y ninja-build lld-18 libc++-18-dev-wasm32 libclang-rt-18-dev-wasm32 wasi-libc
+sudo apt-get install -y ninja-build clang-18 lld-18 libc++-18-dev-wasm32 libclang-rt-18-dev-wasm32 wasi-libc
 ```
 
 O teste do app no navegador usa o Playwright; sem ele, esse passo é **pulado em silêncio** (confira que a saída mostra a linha de verificações do navegador).
