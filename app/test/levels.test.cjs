@@ -19,6 +19,10 @@ check('estilo pior: o lance de menor nota', pickMove(lines, { estilo: 'pior' }) 
 check('Elo medido aparece com a margem', eloText({ elo: { valor: 1450, margem: 90 } }) === 'Elo ≈ 1450 ±90');
 check('abaixo do menor Elo do Stockfish: sem número', eloText({ elo: { abaixo: 1320 } }) === 'abaixo de 1320');
 check('personalizado: Elo não medido; nível sem medida: nada', eloText(customConfig('melhor')) === 'Elo não medido' && eloText({}) === '');
+check('os cinco níveis têm Elo registrado (medido ou "abaixo de")', Object.values(LEVELS).every((l) => l.elo && (l.elo.abaixo || (l.elo.valor && l.elo.margem))));
+check('Elo dos níveis, como em tools/medicoes/niveis.md',
+  Object.entries(LEVELS).map(([k, l]) => `${k}: ${eloText(l)}`).join(' | ') ===
+  'iniciante: abaixo de 1320 | casual: Elo ≈ 1370 ±120 | medio: Elo ≈ 1700 ±110 | forte: Elo ≈ 1980 ±120 | maximo: Elo ≈ 1970 ±120');
 const legal = ['e2e4', 'd2d4', 'a2a3', 'h2h3'];
 const spy = () => { const calls = []; return { calls, analyze: async (...a) => { calls.push(a); return lines; } }; };
 (async () => {

@@ -150,9 +150,12 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
   await page.click('#btn-new');
   await page.locator('input[name=color][value=b]').check({ force: true });
   await page.locator('input[name=level][value=casual]').check({ force: true });
+  const niveisTxt = await text('#levels');
+  check('o diálogo mostra o Elo medido de cada nível', ['abaixo de 1320', 'Elo ≈ 1370 ±120', 'Elo ≈ 1700 ±110', 'Elo ≈ 1980 ±120', 'Elo ≈ 1970 ±120'].every((t) => niveisTxt.includes(t)), niveisTxt);
   await shot('05-dialogo');
   await page.click('#newform button[type=submit]');
   await waitFor(() => S.human === 'b' && S.plies.length >= 1 && !S.thinking, null, 20000);
+  check('a linha de nível mostra o Elo do nível jogado', /nível casual \(Elo ≈ 1370 ±120\)/.test(await text('#levelline')), await text('#levelline'));
   check('nova partida como pretas: o motor abre e o tabuleiro vira', await page.evaluate(() => S.orientation === 'b' && turnOf(curFen()) === 'b'));
   await shot('06-pretas');
 

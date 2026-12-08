@@ -364,14 +364,21 @@ footer p { max-width: 44rem; margin: 0 0 0.5rem; }
     <p>Os limites são nossos, não copiados de nenhum site. Brilhante, Ótimo e Melhor só valem para lances que a própria análise do motor considerou, e retomar na casa do lance anterior nunca vale Ótimo. O rótulo é a opinião deste motor, que é bem mais fraco que o Stockfish. Por isso 1.f3 sai Excelente, e ainda não existe um exemplo real de Brilhante: o ramo foi testado só com posições montadas.</p>
 
     <h3>Os cinco níveis do motor</h3>
-    <ul>
-      <li><strong>Iniciante:</strong> busca com profundidade 2 e escolhe ao acaso entre até 5 lances perto do melhor.</li>
-      <li><strong>Casual:</strong> profundidade 3, escolhendo entre até 3 lances perto do melhor.</li>
-      <li><strong>Intermediário:</strong> profundidade 5.</li>
-      <li><strong>Forte:</strong> pensa cerca de 0,9 s por lance.</li>
-      <li><strong>Máximo:</strong> pensa cerca de 2,8 s por lance.</li>
-    </ul>
-    <p>A força de cada nível ainda não foi medida contra o Stockfish, e o app não promete Elo. Em qualquer nível, a abertura sai de um livro de 63 linhas escritas à mão.</p>
+    <div class="tabela">
+      <table>
+        <caption class="vh">Níveis do app e o Elo medido de cada um</caption>
+        <thead><tr><th scope="col">Nível</th><th scope="col">Como joga</th><th scope="col" class="num">Elo medido</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Iniciante</th><td>profundidade 2, escolhendo ao acaso entre até 5 lances perto do melhor</td><td class="num">abaixo de 1320</td></tr>
+          <tr><th scope="row">Casual</th><td>profundidade 3, escolhendo entre até 3 lances perto do melhor</td><td class="num">1370 ±120</td></tr>
+          <tr><th scope="row">Intermediário</th><td>profundidade 5</td><td class="num">1700 ±110</td></tr>
+          <tr><th scope="row">Forte</th><td>pensa cerca de 0,9 s por lance</td><td class="num">1980 ±120</td></tr>
+          <tr><th scope="row">Máximo</th><td>pensa cerca de 2,8 s por lance</td><td class="num">1970 ±120</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>O Elo vem de 40 partidas por nível contra o Stockfish 19 com a força limitada, jogadas pelo mesmo código e pelo mesmo motor WebAssembly do app. É a escala do Stockfish, que ele diz ser parecida com a do CCRL Blitz, e não uma nota oficial. Com tão poucas partidas a margem é de uns ±110 Elo, então Forte e Máximo não se distinguem: pensar 2,8 s em vez de 0,9 s não apareceu como ganho nesta medida. O Iniciante fez só 11% contra o Stockfish mais fraco que existe (1320), e por isso fica sem número. Forte e Máximo jogam por tempo e foram medidos em 4 núcleos de um servidor: num aparelho mais lento, jogam menos. Comandos, semente e logs completos estão em <a href="https://github.com/KyowsAccount/Chess-Engine2/blob/main/tools/medicoes/niveis.md">tools/medicoes/niveis.md</a>.</p>
+    <p>Fora os cinco, há o nível <strong>Personalizado</strong> (só os melhores lances, só os piores ou lances ao acaso), que não tem Elo porque não foi medido, e o modo <strong>Motor contra motor</strong>, em que você escolhe um nível ou estilo para cada lado e assiste, com pausa e velocidade. Os cinco níveis abrem com um livro de 63 linhas escritas à mão; o Personalizado não usa o livro.</p>
   </section>
 
   <section id="motor">
@@ -437,7 +444,8 @@ tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --
     <ul>
       <li>40 verificações do motor em WebAssembly, que precisa dar o mesmo lance e os mesmos nós que o nativo.</li>
       <li>11 do livro de aberturas e 51 dos rótulos.</li>
-      <li>43 no navegador, abrindo o app de verdade, jogando, desfazendo, virando o tabuleiro, promovendo, revendo a partida pelos botões e vendo o fim de partida (xeque-mate e empate).</li>
+      <li>26 dos níveis: a escolha do lance, o nível personalizado, o Elo de cada nível e o adaptador que serve para medi-los.</li>
+      <li>58 no navegador, abrindo o app de verdade, jogando, desfazendo, virando o tabuleiro, promovendo, revendo a partida pelos botões, vendo o fim de partida (xeque-mate e empate), jogando no nível personalizado e pondo dois motores para jogar um contra o outro.</li>
       <li>15 testes unitários do juiz e da estatística, em Rust.</li>
       <li>Provas de que o juiz e o verificador de análise <em>reprovam</em> motores defeituosos de propósito.</li>
     </ul>
