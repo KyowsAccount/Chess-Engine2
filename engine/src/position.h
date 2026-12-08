@@ -1,0 +1,61 @@
+// Posição do tabuleiro: peças, vez, roque, en passant, FEN e fazer/desfazer lance.
+#pragma once
+
+#include <string>
+
+#include "bitboard.h"
+#include "types.h"
+
+namespace chess {
+
+constexpr const char* START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+
+// O que do_move precisa guardar para undo_move conseguir desfazer.
+struct StateInfo {
+  Piece captured = NO_PIECE;
+  int castling = 0;
+  Square ep = NO_SQUARE;
+  int halfmove = 0;
+};
+
+class Position {
+ public:
+  // Devolve false (e deixa a posição como estava) se o FEN for inválido.
+  bool set_fen(const std::string& fen);
+  std::string fen() const;
+  std::string to_string() const;  // tabuleiro em texto + FEN, para depuração
+
+  Color side_to_move() const { return side_; }
+  Piece piece_on(Square s) const { return board_[s]; }
+  int castling_rights() const { return castling_; }
+  Square ep_square() const { return ep_; }
+
+  Bitboard occupied() const { return by_color_[WHITE] | by_color_[BLACK]; }
+  Bitboard pieces(Color c) const { return by_color_[c]; }
+  Bitboard pieces(PieceType t) const { return by_type_[t]; }
+  Bitboard pieces(Color c, PieceType t) const { return by_type_[t] & by_color_[c]; }
+  Square king_square(Color c) const { return lsb(pieces(c, KING)); }
+
+  // Todas as peças (das duas cores) que atacam a casa s, dado o conjunto de casas ocupadas.
+  Bitboard attackers_to(Square s, Bitboard occ) const;
+
+  // O lance precisa ser legal na posição atual.
+  void do_move(Move m, StateInfo& st);
+  void undo_move(Move m, const StateInfo& st);
+
+ private:
+  void put_piece(Piece pc, Square s);
+  void remove_piece(Square s);
+  void move_piece(Square from, Square to);
+
+  Piece board_[64] = {};
+  Bitboard by_type_[8] = {};
+  Bitboard by_color_[2] = {};
+  Color side_ = WHITE;
+  int castling_ = 0;
+  Square ep_ = NO_SQUARE;
+  int halfmove_ = 0;
+  int fullmove_ = 1;
+};
+
+}  // namespace chess

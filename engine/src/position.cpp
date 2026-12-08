@@ -1,0 +1,252 @@
+#include "position.h"
+
+#include <cstring>
+#include <sstream>
+
+namespace chess {
+
+namespace {
+
+// Direitos de roque que sobrevivem quando uma peça sai de uma casa ou chega nela.
+// Isso cobre rei movendo, torre movendo e torre capturada na casa de origem.
+struct CastleMasks {
+  int v[64];
+  constexpr CastleMasks() : v() {
+    for (int i = 0; i < 64; ++i) v[i] = 15;
+    v[0] = 15 & ~WHITE_OOO;                  // a1
+    v[7] = 15 & ~WHITE_OO;                   // h1
+    v[4] = 15 & ~(WHITE_OO | WHITE_OOO);     // e1
+    v[56] = 15 & ~BLACK_OOO;                 // a8
+    v[63] = 15 & ~BLACK_OO;                  // h8
+    v[60] = 15 & ~(BLACK_OO | BLACK_OOO);    // e8
+  }
+};
+constexpr CastleMasks kCastleMask;
+
+constexpr const char* PIECE_CHARS = " PNBRQK  pnbrqk";
+
+}  // namespace
+
+void Position::put_piece(Piece pc, Square s) {
+  board_[s] = pc;
+  by_type_[type_of(pc)] |= bit(s);
+  by_color_[color_of(pc)] |= bit(s);
+}
+
+void Position::remove_piece(Square s) {
+  const Piece pc = board_[s];
+  by_type_[type_of(pc)] ^= bit(s);
+  by_color_[color_of(pc)] ^= bit(s);
+  board_[s] = NO_PIECE;
+}
+
+void Position::move_piece(Square from, Square to) {
+  const Piece pc = board_[from];
+  const Bitboard both = bit(from) | bit(to);
+  by_type_[type_of(pc)] ^= both;
+  by_color_[color_of(pc)] ^= both;
+  board_[to] = pc;
+  board_[from] = NO_PIECE;
+}
+
+Bitboard Position::attackers_to(Square s, Bitboard occ) const {
+  return (PawnAttacks[BLACK][s] & pieces(WHITE, PAWN)) |
+         (PawnAttacks[WHITE][s] & pieces(BLACK, PAWN)) |
+         (KnightAttacks[s] & pieces(KNIGHT)) |
+         (KingAttacks[s] & pieces(KING)) |
+         (rook_attacks(s, occ) & (pieces(ROOK) | pieces(QUEEN))) |
+         (bishop_attacks(s, occ) & (pieces(BISHOP) | pieces(QUEEN)));
+}
+
+bool Position::set_fen(const std::string& fen) {
+  std::istringstream ss(fen);
+  std::string placement, side, castling, ep;
+  if (!(ss >> placement >> side >> castling >> ep)) return false;
+  int halfmove = 0, fullmove = 1;
+  if (ss >> halfmove) {
+    if (!(ss >> fullmove)) return false;
+  }
+  if (halfmove < 0 || fullmove < 1) return false;
+
+  Position p;
+
+  // Peças, da fileira 8 para a 1.
+  int f = 0, r = 7;
+  for (char c : placement) {
+    if (c == '/') {
+      if (f != 8 || r == 0) return false;
+      --r;
+      f = 0;
+    } else if (c >= '1' && c <= '8') {
+      f += c - '0';
+      if (f > 8) return false;
+    } else {
+      const char* found = (c == ' ') ? nullptr : std::strchr(PIECE_CHARS, c);
+      if (!found || f >= 8) return false;
+      const Piece pc = Piece(found - PIECE_CHARS);
+      if (type_of(pc) == PAWN && (r == 0 || r == 7)) return false;
+      p.put_piece(pc, make_square(f, r));
+      ++f;
+    }
+  }
+  if (r != 0 || f != 8) return false;
+  if (popcount(p.pieces(WHITE, KING)) != 1 || popcount(p.pieces(BLACK, KING)) != 1) return false;
+
+  if (side == "w") p.side_ = WHITE;
+  else if (side == "b") p.side_ = BLACK;
+  else return false;
+
+  // O lado que acabou de jogar não pode ter deixado o próprio rei em xeque
+  // (senão o lado a jogar poderia capturar o rei).
+  const Color them = ~p.side_;
+  if (p.attackers_to(p.king_square(them), p.occupied()) & p.pieces(p.side_)) return false;
+
+  // Direitos de roque. Direito sem rei e torre nas casas certas é descartado.
+  if (castling != "-") {
+    for (char c : castling) {
+      switch (c) {
+        case 'K': p.castling_ |= WHITE_OO; break;
+        case 'Q': p.castling_ |= WHITE_OOO; break;
+        case 'k': p.castling_ |= BLACK_OO; break;
+        case 'q': p.castling_ |= BLACK_OOO; break;
+        default: return false;
+      }
+    }
+  }
+  auto has = [&](Piece pc, Square s) { return p.board_[s] == pc; };
+  const Piece wk = make_piece(WHITE, KING), wr = make_piece(WHITE, ROOK);
+  const Piece bk = make_piece(BLACK, KING), br = make_piece(BLACK, ROOK);
+  if (!has(wk, 4) || !has(wr, 7)) p.castling_ &= ~WHITE_OO;
+  if (!has(wk, 4) || !has(wr, 0)) p.castling_ &= ~WHITE_OOO;
+  if (!has(bk, 60) || !has(br, 63)) p.castling_ &= ~BLACK_OO;
+  if (!has(bk, 60) || !has(br, 56)) p.castling_ &= ~BLACK_OOO;
+
+  // En passant: a casa tem que estar na fileira certa. Se não houver peão
+  // adversário para capturar, o campo é simplesmente ignorado.
+  if (ep != "-") {
+    if (ep.size() != 2 || ep[0] < 'a' || ep[0] > 'h') return false;
+    const int epf = ep[0] - 'a', epr = ep[1] - '1';
+    if (epr != (p.side_ == WHITE ? 5 : 2)) return false;
+    const Square eps = make_square(epf, epr);
+    const Square pawn_sq = eps + (p.side_ == WHITE ? -8 : 8);
+    if (p.board_[eps] == NO_PIECE && p.board_[pawn_sq] == make_piece(them, PAWN)) p.ep_ = eps;
+  }
+
+  p.halfmove_ = halfmove;
+  p.fullmove_ = fullmove;
+  *this = p;
+  return true;
+}
+
+std::string Position::fen() const {
+  std::string s;
+  for (int r = 7; r >= 0; --r) {
+    int empty = 0;
+    for (int f = 0; f < 8; ++f) {
+      const Piece pc = board_[make_square(f, r)];
+      if (pc == NO_PIECE) {
+        ++empty;
+        continue;
+      }
+      if (empty) s += char('0' + empty);
+      empty = 0;
+      s += PIECE_CHARS[pc];
+    }
+    if (empty) s += char('0' + empty);
+    if (r) s += '/';
+  }
+  s += side_ == WHITE ? " w " : " b ";
+  if (castling_ & WHITE_OO) s += 'K';
+  if (castling_ & WHITE_OOO) s += 'Q';
+  if (castling_ & BLACK_OO) s += 'k';
+  if (castling_ & BLACK_OOO) s += 'q';
+  if (!castling_) s += '-';
+  s += ' ';
+  s += ep_ == NO_SQUARE ? "-" : square_name(ep_);
+  s += ' ' + std::to_string(halfmove_) + ' ' + std::to_string(fullmove_);
+  return s;
+}
+
+std::string Position::to_string() const {
+  std::string s;
+  for (int r = 7; r >= 0; --r) {
+    s += char('1' + r);
+    s += " ";
+    for (int f = 0; f < 8; ++f) {
+      const Piece pc = board_[make_square(f, r)];
+      s += pc == NO_PIECE ? '.' : PIECE_CHARS[pc];
+      s += ' ';
+    }
+    s += '\n';
+  }
+  s += "  a b c d e f g h\nFEN: " + fen() + '\n';
+  return s;
+}
+
+void Position::do_move(Move m, StateInfo& st) {
+  const Color us = side_;
+  const Square from = m.from(), to = m.to();
+  const int flags = m.flags();
+  const Piece moving = board_[from];
+
+  st.castling = castling_;
+  st.ep = ep_;
+  st.halfmove = halfmove_;
+  st.captured = NO_PIECE;
+
+  ++halfmove_;
+  ep_ = NO_SQUARE;
+
+  if (flags == EP_CAPTURE) {
+    const Square capsq = to + (us == WHITE ? -8 : 8);
+    st.captured = board_[capsq];
+    remove_piece(capsq);
+  } else if (flags & CAPTURE) {  // inclui captura com promoção
+    st.captured = board_[to];
+    remove_piece(to);
+  }
+  if (st.captured != NO_PIECE || type_of(moving) == PAWN) halfmove_ = 0;
+
+  if (m.is_promotion()) {
+    remove_piece(from);
+    put_piece(make_piece(us, m.promotion_type()), to);
+  } else {
+    move_piece(from, to);
+  }
+
+  if (flags == KING_CASTLE) move_piece(to + 1, to - 1);        // torre h -> f
+  else if (flags == QUEEN_CASTLE) move_piece(to - 2, to + 1);  // torre a -> d
+  else if (flags == DOUBLE_PUSH) ep_ = (from + to) / 2;
+
+  castling_ &= kCastleMask.v[from] & kCastleMask.v[to];
+  if (us == BLACK) ++fullmove_;
+  side_ = ~us;
+}
+
+void Position::undo_move(Move m, const StateInfo& st) {
+  side_ = ~side_;
+  const Color us = side_;
+  const Square from = m.from(), to = m.to();
+  const int flags = m.flags();
+
+  if (us == BLACK) --fullmove_;
+
+  if (m.is_promotion()) {
+    remove_piece(to);
+    put_piece(make_piece(us, PAWN), from);
+  } else {
+    move_piece(to, from);
+  }
+
+  if (flags == KING_CASTLE) move_piece(to - 1, to + 1);
+  else if (flags == QUEEN_CASTLE) move_piece(to + 1, to - 2);
+
+  if (flags == EP_CAPTURE) put_piece(st.captured, to + (us == WHITE ? -8 : 8));
+  else if (st.captured != NO_PIECE) put_piece(st.captured, to);
+
+  castling_ = st.castling;
+  ep_ = st.ep;
+  halfmove_ = st.halfmove;
+}
+
+}  // namespace chess

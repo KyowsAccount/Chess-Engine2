@@ -1,0 +1,29 @@
+cmake_minimum_required(VERSION 3.16)
+project(chess_engine CXX)
+
+# Sem tipo de build escolhido, usa Release: perft com 119 milhões de nós
+# fica lento demais em Debug.
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "Tipo de build" FORCE)
+endif()
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+add_compile_options(-Wall -Wextra)
+set(CMAKE_CXX_FLAGS_RELEASE "-O3 -DNDEBUG")
+
+add_executable(chess_engine
+  src/main.cpp
+  src/bitboard.cpp
+  src/position.cpp
+  src/movegen.cpp
+  src/perft.cpp
+)
+
+enable_testing()
+add_test(NAME perft_quick
+         COMMAND bash ${CMAKE_SOURCE_DIR}/tests/perft.sh $<TARGET_FILE:chess_engine> quick)
+add_test(NAME perft_full
+         COMMAND bash ${CMAKE_SOURCE_DIR}/tests/perft.sh $<TARGET_FILE:chess_engine> full)
