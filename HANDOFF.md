@@ -91,13 +91,19 @@ Além disso passam 36 casos de referência (Kiwipete d5, posições 3–6, posi�
 ## Resultado da meta 2 (2026-12-08)
 Testes do motor: 3/3 no `ctest` (perft sem regressão), 11 verificações táticas/UCI (mate em 1, mate do pastor, dama pendurada, `bestmove 0000` em mate e afogamento, recusa de lance ilegal, `go wtime` rápido). Juiz Rust: 7 testes unitários e prova de que reprova 4 tipos de motor defeituoso.
 
-Partidas reais de motor contra si mesmo, abertura aleatória de 6 meios-lances, **300 partidas, 0 lances ilegais, 0 estouros de tempo, 0 travadas/quedas**:
+Partidas reais do motor contra si mesmo (aberturas aleatórias de 6 meios-lances, **uma abertura diferente por partida**), **300 partidas, todas distintas, 0 lances ilegais, 0 estouros de tempo, 0 travadas/quedas**, com o juiz cobrando o relógio em microssegundos:
 | Controle | Partidas | Terminaram em | Menor sobra de relógio |
 |---|---|---|---|
-| 300+0 ms (sem incremento, relógio quase zero), sementes 100 e 5000 | 2×100 | mate 43+46, tripla repetição 56+54, material insuficiente 1 | 58 ms e 59 ms |
-| 1000+20 ms (com incremento), semente 200 | 100 | mate 65, tripla repetição 35 | 65 ms |
+| 300+0 ms (sem incremento, relógio quase zero), semente 100 | 100 | mate 49, tripla repetição 51 | 49,0 ms |
+| 300+0 ms, semente 5000 | 100 | mate 50, tripla repetição 50 | 48,1 ms |
+| 1000+20 ms (com incremento), semente 200 | 100 | mate 65, tripla repetição 35 | 65,6 ms |
 
-Nenhuma partida chegou ao limite de 500 meios-lances. **Falha achada e corrigida durante a verificação:** a primeira versão do controle de tempo (milissegundos inteiros, piso de 1 ms por lance) deu 1 estouro em 100 partidas a 300+0 (relógio chegou a 0 ms em partida de 164 meios-lances). Correção: limites em microssegundos + modo de emergência. Mesma semente repetida e uma semente nova: 0 estouros.
+Nenhuma partida chegou ao limite de 500 meios-lances. As menores partidas (9 a 25 meios-lances) são mates logo depois da abertura aleatória.
+
+**Duas falhas achadas e corrigidas durante a verificação (leia antes de mexer em tempo ou no juiz):**
+1. O controle de tempo do motor (milissegundos inteiros, piso de 1 ms por lance) deu 1 estouro em 100 partidas a 300+0: o relógio chegou a 0 ms numa partida de 164 meios-lances. Correção: limites em microssegundos + modo de emergência.
+2. Ao revisar, o juiz Rust truncava o tempo de cada lance para milissegundos inteiros, cobrando do motor menos do que ele levou (dezenas de ms em partida longa; a "sobra" parecia 58 ms e a real é ~49 ms). Correção: relógio em microssegundos; o motor só recebe `wtime`/`btime` arredondados para baixo.
+3. No auto-jogo, o par "mesma abertura, cores trocadas" repetia a mesma partida espelhada (o motor é determinístico), então 300 partidas eram ~150 distintas. Correção: se `--engine1` e `--engine2` são o mesmo programa, cada partida usa abertura própria; o pareamento continua para motores diferentes (necessário na meta 4). O resumo agora imprime quantas partidas são distintas.
 
 Limitações conhecidas: em 300+0 mais da metade das partidas acaba em tripla repetição (o motor joga raso quando o relógio quase acaba e ainda **não vê repetições na busca**); a força é baixa por projeto (base simples); "partidas contra si" não medem força.
 
@@ -106,3 +112,5 @@ g++ 13.3, clang 18, CMake 3.28, Ninja, cargo/rustc 1.97, Python 3.13. **Stockfis
 
 ## Próximo passo (meta 3)
 Busca contínua: mover a busca para uma thread; `go infinite` roda até `stop`; `stop` interrompe e devolve `bestmove` da última iteração completa; `info` periódico; `setoption name MultiPV value N` com várias linhas ordenadas (`info multipv k ...`). Pronto quando: `go infinite` + `stop` responde em tempo curto sem lance ilegal, e MultiPV devolve N linhas distintas e legais. Verificar com testes automáticos em `engine/tests` e, se possível, pelo runner Rust (que já fala UCI). Consultar o advisor antes de começar.
+
+**Atenção na meta 3:** hoje as linhas `info` só saem de fato no fim do `go` (há `flush` por comando, não por linha). Com a busca em outra thread, cada `info` e o `bestmove` precisam de `flush` na própria linha, senão os testes de `stop`/MultiPV vão parecer travados. Garantir também que só uma thread escreve em `stdout` de cada vez.

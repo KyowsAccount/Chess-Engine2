@@ -102,15 +102,19 @@ struct Played {
     report: GameReport,
 }
 
-/// Jogo `index`: o motor 1 joga de brancas nos jogos pares. Jogos 2k e 2k+1
-/// usam a mesma abertura (mesma semente) com as cores trocadas.
+/// Jogo `index`: o motor 1 joga de brancas nos jogos pares. Entre motores
+/// diferentes, os jogos 2k e 2k+1 usam a mesma abertura com as cores trocadas
+/// (comparação justa). Se os dois lados são o mesmo programa, trocar as cores
+/// só repetiria a mesma partida espelhada, então cada jogo tem abertura própria.
 fn run_one(args: &Args, index: usize) -> Played {
     let engine1_white = index % 2 == 0;
+    let same_engine = args.engine1 == args.engine2;
+    let opening = if same_engine { index } else { index / 2 };
     let cfg = GameConfig {
         tc: args.tc,
         max_plies: args.max_plies,
         random_plies: args.random_plies,
-        seed: args.seed.wrapping_add((index / 2) as u64),
+        seed: args.seed.wrapping_add(opening as u64),
     };
 
     let failed = |who: &str, err: &dyn std::fmt::Display| Played {
@@ -121,7 +125,7 @@ fn run_one(args: &Args, index: usize) -> Played {
             reason: Reason::EngineFailure,
             moves: Vec::new(),
             detail: format!("{who} não iniciou: {err}"),
-            min_clock_ms: i64::MAX,
+            min_clock_us: i64::MAX,
         },
     };
 
@@ -158,7 +162,11 @@ fn main() -> ExitCode {
         "{} partidas, relógio {}+{} ms por lado, abertura aleatória de {} meios-lances, semente {}",
         args.games, args.tc.base_ms, args.tc.inc_ms, args.random_plies, args.seed
     );
-    println!("motor 1: {}\nmotor 2: {}\n", args.engine1.display(), args.engine2.display());
+    println!("motor 1: {}\nmotor 2: {}", args.engine1.display(), args.engine2.display());
+    if args.engine1 == args.engine2 {
+        println!("(mesmo programa nos dois lados: cada partida tem uma abertura diferente)");
+    }
+    println!();
 
     let next = AtomicUsize::new(0);
     let results: Mutex<Vec<Played>> = Mutex::new(Vec::new());
@@ -207,7 +215,7 @@ fn print_game(args: &Args, p: &Played) {
     if r.reason.is_fault() {
         println!("      !!! {}", r.detail);
         println!("      lances: {}", r.moves.join(" "));
-        println!("      (reproduzir: --seed {} e o jogo de número {})", args.seed, p.index + 1);
+        println!("      (reproduzir: mesmos argumentos, --seed {}, jogo de número {})", args.seed, p.index + 1);
     } else if args.verbose {
         println!("      lances: {}", r.moves.join(" "));
     }
@@ -219,6 +227,7 @@ fn summarize(results: &[Played]) -> ExitCode {
     let mut faults: BTreeMap<Reason, usize> = BTreeMap::new();
     let (mut shortest, mut longest, mut total_plies) = (usize::MAX, 0, 0);
     let mut min_clock = i64::MAX;
+    let mut distinct = std::collections::HashSet::new();
 
     for p in results {
         match result_text(p) {
@@ -234,10 +243,11 @@ fn summarize(results: &[Played]) -> ExitCode {
         shortest = shortest.min(plies);
         longest = longest.max(plies);
         total_plies += plies;
-        min_clock = min_clock.min(p.report.min_clock_ms);
+        min_clock = min_clock.min(p.report.min_clock_us);
+        distinct.insert(p.report.moves.join(" "));
     }
 
-    println!("\n=== Resumo ({} partidas) ===", results.len());
+    println!("\n=== Resumo ({} partidas, {} distintas) ===", results.len(), distinct.len());
     println!("Motor 1: +{wins} ={draws} -{losses}");
     println!("Como terminaram:");
     for (reason, n) in &reasons {
@@ -250,7 +260,7 @@ fn summarize(results: &[Played]) -> ExitCode {
         );
     }
     if min_clock != i64::MAX {
-        println!("Menor sobra de relógio depois de um lance: {min_clock} ms");
+        println!("Menor sobra de relógio depois de um lance: {:.1} ms", min_clock as f64 / 1000.0);
     }
 
     let ill = faults.get(&Reason::IllegalMove).copied().unwrap_or(0);

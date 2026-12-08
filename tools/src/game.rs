@@ -83,8 +83,9 @@ pub struct GameReport {
     /// Lances em notação UCI, desde a posição inicial (inclui os da abertura aleatória).
     pub moves: Vec<String>,
     pub detail: String,
-    /// Menor tempo que sobrou no relógio de qualquer lado, logo depois de um lance.
-    pub min_clock_ms: i64,
+    /// Menor tempo (em microssegundos) que sobrou no relógio de qualquer lado,
+    /// logo depois de um lance e antes de somar o incremento.
+    pub min_clock_us: i64,
 }
 
 /// Gerador pseudoaleatório SplitMix64 (algoritmo de domínio público). Basta
@@ -161,9 +162,9 @@ fn judge_move(board: &Board, text: &str) -> Result<Move, String> {
     Ok(mv)
 }
 
-fn fault(loser: Color, reason: Reason, moves: Vec<String>, detail: String, min_clock_ms: i64) -> GameReport {
+fn fault(loser: Color, reason: Reason, moves: Vec<String>, detail: String, min_clock_us: i64) -> GameReport {
     let winner = if loser == Color::White { Winner::Black } else { Winner::White };
-    GameReport { winner, reason, moves, detail, min_clock_ms }
+    GameReport { winner, reason, moves, detail, min_clock_us }
 }
 
 fn position_command(moves: &[String]) -> String {
@@ -178,8 +179,12 @@ pub fn play_game(white: &mut UciEngine, black: &mut UciEngine, cfg: &GameConfig)
     let mut board = Board::default();
     let mut history = vec![board.clone()];
     let mut moves: Vec<String> = Vec::new();
-    let mut clocks = [cfg.tc.base_ms, cfg.tc.base_ms];
-    let mut min_clock_ms = i64::MAX;
+    // Relógios em microssegundos. Em milissegundos inteiros, cada lance seria
+    // cobrado até 1 ms a menos do que levou, e em partidas longas isso soma
+    // dezenas de milissegundos que o motor não tinha.
+    let mut clocks = [cfg.tc.base_ms * 1000, cfg.tc.base_ms * 1000];
+    let inc_us = cfg.tc.inc_ms * 1000;
+    let mut min_clock_us = i64::MAX;
     let mut rng = Rng(cfg.seed);
 
     // Abertura aleatória (e reproduzível) para as partidas não saírem todas iguais.
@@ -202,14 +207,14 @@ pub fn play_game(white: &mut UciEngine, black: &mut UciEngine, cfg: &GameConfig)
         let ready = e.send("ucinewgame").and_then(|_| e.sync());
         if let Err(err) = ready {
             let color = if i == 0 { Color::White } else { Color::Black };
-            return fault(color, Reason::EngineFailure, moves, format!("{}: {err}", e.name), min_clock_ms);
+            return fault(color, Reason::EngineFailure, moves, format!("{}: {err}", e.name), min_clock_us);
         }
     }
 
     loop {
         if let Some((winner, reason)) = game_over(&board, &history, moves.len(), cfg.max_plies) {
             let detail = String::new();
-            return GameReport { winner, reason, moves, detail, min_clock_ms };
+            return GameReport { winner, reason, moves, detail, min_clock_us };
         }
 
         let side = board.side_to_move();
@@ -217,38 +222,46 @@ pub fn play_game(white: &mut UciEngine, black: &mut UciEngine, cfg: &GameConfig)
         let engine = &mut engines[idx];
         let name = engine.name.clone();
 
+        // O motor nunca recebe mais tempo do que tem: milissegundos arredondados para baixo.
         let go = format!(
             "go wtime {} btime {} winc {} binc {}",
-            clocks[0].max(0), clocks[1].max(0), cfg.tc.inc_ms, cfg.tc.inc_ms
+            clocks[0].max(0) / 1000, clocks[1].max(0) / 1000, cfg.tc.inc_ms, cfg.tc.inc_ms
         );
+        // O cronômetro começa antes de mandar a posição: tudo que o motor leva conta.
+        let started = Instant::now();
         let sent = engine.send(&position_command(&moves)).and_then(|_| engine.send(&go));
         if let Err(err) = sent {
-            return fault(side, Reason::EngineFailure, moves, format!("{name}: {err}"), min_clock_ms);
+            return fault(side, Reason::EngineFailure, moves, format!("{name}: {err}"), min_clock_us);
         }
 
         // Prazo de espera = relógio + 1 s de folga. Estourar o relógio sem passar
         // da folga é "estouro de tempo"; passar da folga é motor travado.
-        let wait = Duration::from_millis((clocks[idx].max(0) + 1000) as u64);
-        let started = Instant::now();
+        let wait = Duration::from_micros(clocks[idx].max(0) as u64 + 1_000_000);
         let reply = engine.read_until("bestmove", wait);
-        let elapsed = started.elapsed().as_millis() as i64;
+        let elapsed_us = started.elapsed().as_micros() as i64;
 
         let line = match reply {
             Ok(lines) => lines.last().cloned().unwrap_or_default(),
             Err(EngineError::Timeout) => {
-                let detail = format!("{name}: sem bestmove depois de {elapsed} ms (relógio {} ms)", clocks[idx]);
-                return fault(side, Reason::TimeLoss, moves, detail, min_clock_ms);
+                let detail = format!(
+                    "{name}: sem bestmove depois de {} ms (relógio {} ms)",
+                    elapsed_us / 1000, clocks[idx] / 1000
+                );
+                return fault(side, Reason::TimeLoss, moves, detail, min_clock_us);
             }
-            Err(err) => return fault(side, Reason::EngineFailure, moves, format!("{name}: {err}"), min_clock_ms),
+            Err(err) => return fault(side, Reason::EngineFailure, moves, format!("{name}: {err}"), min_clock_us),
         };
 
-        clocks[idx] -= elapsed;
-        min_clock_ms = min_clock_ms.min(clocks[idx]);
+        clocks[idx] -= elapsed_us;
+        min_clock_us = min_clock_us.min(clocks[idx]);
         if clocks[idx] < 0 {
-            let detail = format!("{name}: levou {elapsed} ms e o relógio estourou em {} ms", -clocks[idx]);
-            return fault(side, Reason::TimeLoss, moves, detail, min_clock_ms);
+            let detail = format!(
+                "{name}: levou {:.1} ms e o relógio estourou em {:.1} ms",
+                elapsed_us as f64 / 1000.0, -clocks[idx] as f64 / 1000.0
+            );
+            return fault(side, Reason::TimeLoss, moves, detail, min_clock_us);
         }
-        clocks[idx] += cfg.tc.inc_ms;
+        clocks[idx] += inc_us;
 
         let text = line.split_whitespace().nth(1).unwrap_or("").to_string();
         match judge_move(&board, &text) {
@@ -259,7 +272,7 @@ pub fn play_game(white: &mut UciEngine, black: &mut UciEngine, cfg: &GameConfig)
             }
             Err(why) => {
                 let detail = format!("{name} jogou {text:?} ({why}) na posição {board}");
-                return fault(side, Reason::IllegalMove, moves, detail, min_clock_ms);
+                return fault(side, Reason::IllegalMove, moves, detail, min_clock_us);
             }
         }
     }
