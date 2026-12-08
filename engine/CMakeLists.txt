@@ -20,10 +20,15 @@ add_executable(chess_engine
   src/position.cpp
   src/movegen.cpp
   src/perft.cpp
+  src/eval.cpp
+  src/search.cpp
+  src/uci.cpp
 )
 
 enable_testing()
 add_test(NAME perft_quick
          COMMAND bash ${CMAKE_SOURCE_DIR}/tests/perft.sh $<TARGET_FILE:chess_engine> quick)
+add_test(NAME uci_tactics
+         COMMAND bash ${CMAKE_SOURCE_DIR}/tests/uci_tactics.sh $<TARGET_FILE:chess_engine>)
 add_test(NAME perft_full
          COMMAND bash ${CMAKE_SOURCE_DIR}/tests/perft.sh $<TARGET_FILE:chess_engine> full)
