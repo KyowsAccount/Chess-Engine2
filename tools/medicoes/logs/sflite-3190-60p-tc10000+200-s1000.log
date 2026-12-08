@@ -6,3 +6,30 @@
 motor 1: Stockfish 19 Lite WASM | /home/user/Chess-Engine2/tools/medicoes/sf_lite.sh | opções: Threads=1; Hash=16; Move Overhead=20; UCI_LimitStrength=true; UCI_Elo=3190
 motor 2: Stockfish 19 | /opt/stockfish19/stockfish | opções: Threads=1; Hash=16; Move Overhead=20; UCI_LimitStrength=true; UCI_Elo=3190
 
+Jogo   1 (motor 1 de brancas): motor 2 vence por xeque-mate em 190 meios-lances
+Jogo   3 (motor 1 de brancas): motor 2 vence por xeque-mate em 192 meios-lances
+Jogo   2 (motor 1 de pretas ): empate por material insuficiente em 312 meios-lances
+Jogo   4 (motor 1 de pretas ): motor 2 vence por xeque-mate em 101 meios-lances
+Jogo   5 (motor 1 de brancas): motor 2 vence por xeque-mate em 118 meios-lances
+Jogo   8 (motor 1 de pretas ): motor 2 vence por xeque-mate em 137 meios-lances
+Jogo   7 (motor 1 de brancas): motor 1 vence por xeque-mate em 223 meios-lances
+Jogo   6 (motor 1 de pretas ): empate por regra dos 50 lances em 337 meios-lances
+Jogo  10 (motor 1 de pretas ): motor 2 vence por xeque-mate em 83 meios-lances
+Jogo   9 (motor 1 de brancas): motor 2 vence por xeque-mate em 214 meios-lances
+Jogo  11 (motor 1 de brancas): motor 2 vence por xeque-mate em 116 meios-lances
+Jogo  14 (motor 1 de pretas ): motor 2 vence por xeque-mate em 83 meios-lances
+Jogo  15 (motor 1 de brancas): empate por tripla repetição em 24 meios-lances
+Jogo  12 (motor 1 de pretas ): empate por regra dos 50 lances em 280 meios-lances
+Jogo  13 (motor 1 de brancas): empate por material insuficiente em 202 meios-lances
+Jogo  16 (motor 1 de pretas ): empate por tripla repetição em 67 meios-lances
+Jogo  17 (motor 1 de brancas): motor 2 vence por xeque-mate em 106 meios-lances
+Jogo  18 (motor 1 de pretas ): motor 2 vence por xeque-mate em 99 meios-lances
+Jogo  19 (motor 1 de brancas): empate por tripla repetição em 91 meios-lances
+Jogo  20 (motor 1 de pretas ): motor 2 vence por xeque-mate em 141 meios-lances
+Jogo  21 (motor 1 de brancas): motor 1 vence por xeque-mate em 185 meios-lances
+Jogo  22 (motor 1 de pretas ): motor 2 vence por xeque-mate em 109 meios-lances
+Jogo  23 (motor 1 de brancas): motor 2 vence por xeque-mate em 186 meios-lances
+Jogo  25 (motor 1 de brancas): motor 1 vence por xeque-mate em 165 meios-lances
+Jogo  24 (motor 1 de pretas ): motor 1 vence por xeque-mate em 224 meios-lances
+Jogo  26 (motor 1 de pretas ): empate por material insuficiente em 168 meios-lances
+Jogo  28 (motor 1 de pretas ): motor 2 vence por xeque-mate em 111 meios-lances
