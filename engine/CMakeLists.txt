@@ -12,6 +12,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_compile_options(-Wall -Wextra)
+find_package(Threads REQUIRED)
 set(CMAKE_CXX_FLAGS_RELEASE "-O3 -DNDEBUG")
 
 add_executable(chess_engine
@@ -25,10 +26,14 @@ add_executable(chess_engine
   src/uci.cpp
 )
 
+target_link_libraries(chess_engine PRIVATE Threads::Threads)
+
 enable_testing()
 add_test(NAME perft_quick
          COMMAND bash ${CMAKE_SOURCE_DIR}/tests/perft.sh $<TARGET_FILE:chess_engine> quick)
 add_test(NAME uci_tactics
          COMMAND bash ${CMAKE_SOURCE_DIR}/tests/uci_tactics.sh $<TARGET_FILE:chess_engine>)
+add_test(NAME search_baseline
+         COMMAND bash ${CMAKE_SOURCE_DIR}/tests/search_baseline.sh $<TARGET_FILE:chess_engine>)
 add_test(NAME perft_full
          COMMAND bash ${CMAKE_SOURCE_DIR}/tests/perft.sh $<TARGET_FILE:chess_engine> full)

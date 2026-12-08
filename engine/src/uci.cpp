@@ -2,11 +2,15 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cctype>
+#include <chrono>
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
+#include <mutex>
 #include <sstream>
 #include <string>
+#include <thread>
 
 #include "movegen.h"
 #include "perft.h"
@@ -17,7 +21,7 @@ namespace chess {
 
 namespace {
 
-constexpr const char* ENGINE_NAME = "Chess-Engine2 0.2";
+constexpr const char* ENGINE_NAME = "Chess-Engine2 0.3";
 
 // Folga para o atraso de pipe e de processo entre o motor e quem o chama.
 constexpr int64_t MOVE_OVERHEAD_MS = 30;
@@ -26,16 +30,31 @@ constexpr int64_t MOVE_OVERHEAD_MS = 30;
 constexpr int64_t EMERGENCY_DEPTH1_MS = 30;
 constexpr int64_t EMERGENCY_DEPTH3_MS = 100;
 
-// Como a busca é feita na mesma thread que lê os comandos, "stop" ainda não
-// é lido durante uma busca: a meta 3 move a busca para outra thread.
-// A flag já existe para a busca consultar.
-std::atomic<bool> g_stop{false};
+constexpr int MAX_MULTIPV = 256;
+int g_multipv = 1;  // opção MultiPV; só a thread principal lê e escreve
+
+// ---------------------------------------------------------------------------
+// Saída. A busca roda em outra thread e escreve "info" enquanto a thread
+// principal pode responder "readyok". Todo texto sai por aqui: um mutex evita
+// linhas misturadas e o flush a cada escrita garante que quem lê o pipe nunca
+// fique esperando um "bestmove" preso no buffer.
+// ---------------------------------------------------------------------------
+std::mutex g_out_mutex;
+
+void out_raw(const std::string& text) {
+  std::lock_guard<std::mutex> lock(g_out_mutex);
+  std::cout << text;
+  std::cout.flush();
+}
+
+void out(const std::string& line) { out_raw(line + '\n'); }
 
 struct GoParams {
   int64_t wtime = -1, btime = -1, winc = 0, binc = 0, movetime = -1;
   int movestogo = 0;
   int depth = -1;
   int perft = -1;
+  bool infinite = false;
 };
 
 GoParams parse_go(std::istringstream& is) {
@@ -50,9 +69,17 @@ GoParams parse_go(std::istringstream& is) {
     else if (token == "movestogo") is >> g.movestogo;
     else if (token == "depth") is >> g.depth;
     else if (token == "perft") is >> g.perft;
-    // "infinite", "ponder", "nodes", "mate" etc.: sem tratamento por enquanto.
+    else if (token == "infinite") g.infinite = true;
+    // "ponder", "nodes", "mate", "searchmoves": sem tratamento por enquanto.
   }
   return g;
+}
+
+// Sem profundidade, tempo de lance nem relógio para quem joga, a busca não tem
+// limite: roda até receber "stop" (é o que "go infinite" e um "go" puro pedem).
+bool is_unbounded(const GoParams& g, Color us) {
+  const int64_t my_time = us == WHITE ? g.wtime : g.btime;
+  return g.infinite || (g.depth <= 0 && g.movetime <= 0 && my_time < 0);
 }
 
 // Decide quanto tempo gastar. Duas fronteiras (em microssegundos):
@@ -61,9 +88,13 @@ GoParams parse_go(std::istringstream& is) {
 // Com o relógio quase no fim entra o "modo de emergência": busca rasa, só para
 // garantir um lance legal sem estourar. Sem isso, o custo fixo de cada lance
 // (leitura e escrita nos pipes) engole os últimos milissegundos em partidas longas.
+// O relógio da busca (Limits::start) começa aqui, quando o "go" chega, então o
+// tempo de criar a thread também conta.
 Limits make_limits(const GoParams& g, Color us) {
   Limits lim;
+  lim.multipv = g_multipv;
   if (g.depth > 0) lim.max_depth = std::min(g.depth, 64);
+  if (is_unbounded(g, us)) return lim;
 
   const int64_t my_time = us == WHITE ? g.wtime : g.btime;  // relógio de quem joga, em ms
   const int64_t inc = us == WHITE ? g.winc : g.binc;
@@ -80,13 +111,82 @@ Limits make_limits(const GoParams& g, Color us) {
 
     if (my_time <= EMERGENCY_DEPTH1_MS) lim.max_depth = std::min(lim.max_depth, 1);
     else if (my_time <= EMERGENCY_DEPTH3_MS) lim.max_depth = std::min(lim.max_depth, 3);
-  } else if (g.depth <= 0) {
-    // "go infinite" ou "go" sem nada: a meta 3 vai rodar até receber "stop".
-    // Até lá fica limitado a 2 s para o motor nunca travar quem o chama.
-    lim.soft_us = lim.hard_us = 2'000'000;
   }
   return lim;
 }
+
+std::string format_info(const SearchInfo& info) {
+  std::ostringstream os;
+  os << "info depth " << info.depth << " multipv " << info.multipv << " score ";
+  if (std::abs(info.score) >= VALUE_MATE - MAX_PLY) {
+    const int plies = VALUE_MATE - std::abs(info.score);
+    const int moves = (plies + 1) / 2;
+    os << "mate " << (info.score > 0 ? moves : -moves);
+  } else {
+    os << "cp " << info.score;
+  }
+  os << " nodes " << info.nodes;
+  if (info.time_ms > 0) os << " nps " << info.nodes * 1000 / uint64_t(info.time_ms);
+  os << " time " << info.time_ms << " pv";
+  for (const Move m : info.pv) os << ' ' << move_to_uci(m);
+  return os.str();
+}
+
+// ---------------------------------------------------------------------------
+// Uma busca por vez, em thread própria, para o "stop" poder ser lido enquanto
+// ela roda. Regras que mantêm isto correto:
+//  - a flag `stop_` é zerada pela thread principal ANTES de criar a thread da
+//    busca, nunca dentro dela: assim um "stop" que chega logo depois do "go"
+//    não se perde;
+//  - antes de uma nova busca, e antes de qualquer comando que mude o estado,
+//    a busca anterior é parada e esperada (join);
+//  - a busca trabalha numa CÓPIA da posição.
+// ---------------------------------------------------------------------------
+class SearchSession {
+ public:
+  ~SearchSession() { stop_and_join(); }
+
+  void start(Position pos, const Limits& limits, bool wait_for_stop) {
+    stop_and_join();
+    stop_ = false;
+    infinite_ = wait_for_stop;
+    thread_ = std::thread([this, pos, limits, wait_for_stop]() mutable {
+      run(pos, limits, wait_for_stop);
+    });
+  }
+
+  // Sem busca em andamento não faz nada (e não imprime nada).
+  void stop_and_join() {
+    stop_ = true;
+    if (thread_.joinable()) thread_.join();
+  }
+
+  // Fim da entrada (sem "quit"): uma busca com limite termina sozinha e imprime o
+  // "bestmove", o que permite `printf '...go depth 6\n' | motor` em scripts. Uma
+  // busca infinita nunca terminaria, então essa é parada.
+  void finish() {
+    if (infinite_) stop_ = true;
+    if (thread_.joinable()) thread_.join();
+  }
+
+ private:
+  void run(Position& pos, const Limits& limits, bool wait_for_stop) {
+    const SearchResult result =
+        search(pos, limits, stop_, [](const SearchInfo& info) { out(format_info(info)); });
+
+    // Em "go infinite" o UCI proíbe responder antes do "stop", mesmo que a busca
+    // tenha acabado sozinha (mate provado, profundidade máxima).
+    while (wait_for_stop && !stop_.load()) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+
+    // Sem lance legal (mate ou afogamento) o UCI manda responder 0000.
+    const bool has_move = result.best.data != 0;
+    out(std::string("bestmove ") + (has_move ? move_to_uci(result.best) : "0000"));
+  }
+
+  std::thread thread_;
+  std::atomic<bool> stop_{false};
+  bool infinite_ = false;  // só a thread principal lê e escreve
+};
 
 void cmd_position(Position& pos, std::istringstream& is) {
   std::string token, fen;
@@ -102,7 +202,7 @@ void cmd_position(Position& pos, std::istringstream& is) {
 
   Position next;
   if (!next.set_fen(fen)) {
-    std::cout << "info string erro: FEN invalido\n";
+    out("info string erro: FEN invalido");
     return;
   }
 
@@ -121,7 +221,7 @@ void cmd_position(Position& pos, std::istringstream& is) {
         }
       }
       if (!found) {
-        std::cout << "info string erro: lance ilegal " << text << '\n';
+        out("info string erro: lance ilegal " + text);
         return;  // a posição anterior fica intacta
       }
     }
@@ -129,36 +229,40 @@ void cmd_position(Position& pos, std::istringstream& is) {
   pos = next;
 }
 
-void print_info(const SearchInfo& info) {
-  std::cout << "info depth " << info.depth << " score ";
-  if (std::abs(info.score) >= VALUE_MATE - MAX_PLY) {
-    const int plies = VALUE_MATE - std::abs(info.score);
-    const int moves = (plies + 1) / 2;
-    std::cout << "mate " << (info.score > 0 ? moves : -moves);
-  } else {
-    std::cout << "cp " << info.score;
+// "setoption name <nome> [value <valor>]". O nome não diferencia maiúsculas.
+void cmd_setoption(std::istringstream& is) {
+  std::string token, name, value;
+  bool in_value = false;
+  is >> token;  // "name"
+  while (is >> token) {
+    if (!in_value && token == "value") {
+      in_value = true;
+    } else {
+      std::string& target = in_value ? value : name;
+      target += (target.empty() ? "" : " ") + token;
+    }
   }
-  std::cout << " nodes " << info.nodes;
-  if (info.time_ms > 0) std::cout << " nps " << info.nodes * 1000 / uint64_t(info.time_ms);
-  std::cout << " time " << info.time_ms << " pv";
-  for (const Move m : info.pv) std::cout << ' ' << move_to_uci(m);
-  std::cout << '\n';
+  std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return std::tolower(c); });
+  if (name == "multipv") {
+    const int n = std::atoi(value.c_str());
+    g_multipv = std::clamp(n, 1, MAX_MULTIPV);
+  }
 }
 
-void cmd_go(Position& pos, std::istringstream& is) {
+void cmd_go(const Position& pos, SearchSession& session, std::istringstream& is) {
   const GoParams g = parse_go(is);
 
   if (g.perft >= 0) {
-    perft_divide(pos, g.perft, std::cout);
+    session.stop_and_join();
+    Position copy = pos;
+    std::ostringstream os;
+    perft_divide(copy, g.perft, os);
+    out_raw(os.str());
     return;
   }
 
-  g_stop = false;
-  const SearchResult result = search(pos, make_limits(g, pos.side_to_move()), g_stop, print_info);
-
-  // Sem lance legal (mate ou afogamento) o UCI manda responder 0000.
-  const bool has_move = result.best.data != 0;
-  std::cout << "bestmove " << (has_move ? move_to_uci(result.best) : "0000") << '\n';
+  const Color us = pos.side_to_move();
+  session.start(pos, make_limits(g, us), is_unbounded(g, us));
 }
 
 }  // namespace
@@ -166,24 +270,44 @@ void cmd_go(Position& pos, std::istringstream& is) {
 void uci_loop() {
   Position pos;
   pos.set_fen(START_FEN);
+  SearchSession session;
 
   std::string line;
-  while (std::getline(std::cin, line)) {
+  bool quit = false;
+  while (!quit && std::getline(std::cin, line)) {
     std::istringstream is(line);
     std::string cmd;
     is >> cmd;
 
-    if (cmd == "quit") break;
-    else if (cmd == "uci")
-      std::cout << "id name " << ENGINE_NAME << "\nid author Chess-Engine2 project\nuciok\n";
-    else if (cmd == "isready") std::cout << "readyok\n";
-    else if (cmd == "ucinewgame") pos.set_fen(START_FEN);
-    else if (cmd == "position") cmd_position(pos, is);
-    else if (cmd == "go") cmd_go(pos, is);
-    else if (cmd == "d") std::cout << pos.to_string();
-    // "setoption", "stop" e comandos desconhecidos: ignorados, como manda o UCI.
-    std::cout.flush();
+    if (cmd == "quit") quit = true;
+    else if (cmd == "isready") out("readyok");  // responde na hora, mesmo durante a busca
+    else if (cmd == "stop") session.stop_and_join();
+    else if (cmd == "go") cmd_go(pos, session, is);
+    else if (cmd == "uci") {
+      out(std::string("id name ") + ENGINE_NAME);
+      out("id author Chess-Engine2 project");
+      out("option name MultiPV type spin default 1 min 1 max " + std::to_string(MAX_MULTIPV));
+      out("uciok");
+    } else if (cmd == "setoption") {
+      cmd_setoption(is);
+    } else if (cmd == "ucinewgame") {
+      session.stop_and_join();
+      pos.set_fen(START_FEN);
+    } else if (cmd == "position") {
+      session.stop_and_join();
+      cmd_position(pos, is);
+    } else if (cmd == "d") {
+      session.stop_and_join();
+      out_raw(pos.to_string());
+    }
+    // Comandos desconhecidos: ignorados, como manda o UCI.
   }
+
+  // Sempre espera a thread antes de sair (destruir uma std::thread ainda ativa
+  // derruba o programa). "quit" interrompe a busca; o fim da entrada deixa uma
+  // busca com limite terminar.
+  if (quit) session.stop_and_join();
+  else session.finish();
 }
 
 }  // namespace chess

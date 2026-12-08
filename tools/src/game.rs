@@ -90,10 +90,10 @@ pub struct GameReport {
 
 /// Gerador pseudoaleatório SplitMix64 (algoritmo de domínio público). Basta
 /// para sortear lances de abertura de forma reproduzível a partir da semente.
-struct Rng(u64);
+pub struct Rng(pub u64);
 
 impl Rng {
-    fn next(&mut self) -> u64 {
+    pub fn next(&mut self) -> u64 {
         self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
         let mut z = self.0;
         z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
@@ -102,7 +102,7 @@ impl Rng {
     }
 }
 
-fn legal_moves(board: &Board) -> Vec<Move> {
+pub fn legal_moves(board: &Board) -> Vec<Move> {
     let mut moves = Vec::new();
     board.generate_moves(|piece_moves| {
         moves.extend(piece_moves);
@@ -148,7 +148,7 @@ pub fn game_over(board: &Board, history: &[Board], plies: usize, max_plies: usiz
 }
 
 /// Converte o lance do motor em um lance legal do juiz, ou diz por que não é.
-fn judge_move(board: &Board, text: &str) -> Result<Move, String> {
+pub fn judge_move(board: &Board, text: &str) -> Result<Move, String> {
     let mv = parse_uci_move(board, text).map_err(|e| format!("não é um lance UCI ({e})"))?;
     // Internamente o roque é "rei captura a própria torre" (notação do Chess960).
     // `parse_uci_move` converte o roque UCI padrão (e1g1) para essa forma. Se o

@@ -110,6 +110,38 @@ impl UciEngine {
     }
 }
 
+impl UciEngine {
+    /// Junta tudo que o motor imprimir durante `dur`, sem esperar nada em especial.
+    pub fn collect_for(&self, dur: Duration) -> Vec<String> {
+        let deadline = Instant::now() + dur;
+        let mut lines = Vec::new();
+        loop {
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return lines;
+            }
+            match self.lines.recv_timeout(left) {
+                Ok(line) => lines.push(line),
+                Err(_) => return lines,
+            }
+        }
+    }
+
+    /// O processo terminou sozinho dentro do prazo?
+    pub fn wait_exit(&mut self, timeout: Duration) -> bool {
+        let end = Instant::now() + timeout;
+        loop {
+            if matches!(self.child.try_wait(), Ok(Some(_))) {
+                return true;
+            }
+            if Instant::now() >= end {
+                return false;
+            }
+            thread::sleep(Duration::from_millis(5));
+        }
+    }
+}
+
 impl Drop for UciEngine {
     fn drop(&mut self) {
         let _ = self.send("quit");

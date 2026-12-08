@@ -7,7 +7,8 @@ set -u
 engine="$1"
 fail=0
 
-run() { printf '%s\nquit\n' "$1" | "${engine}"; }
+# Sem "quit": o motor termina a busca com limite sozinho ao fim da entrada.
+run() { printf '%s\n' "$1" | "${engine}"; }
 
 check() {  # nome, saída, padrão esperado (grep -E)
   if printf '%s\n' "$2" | grep -Eq "$3"; then
@@ -21,6 +22,7 @@ check() {  # nome, saída, padrão esperado (grep -E)
 
 check "uci responde uciok" "$(run 'uci')" '^uciok$'
 check "isready responde readyok" "$(run 'isready')" '^readyok$'
+check "uci anuncia a opção MultiPV" "$(run 'uci')" '^option name MultiPV type spin default 1 min 1 max 256$'
 
 # Mate em 1: Ta8#.
 out="$(run $'position fen 6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1\ngo depth 3')"
@@ -44,6 +46,12 @@ check "posição afogada: bestmove 0000" \
 # Lance ilegal em "position ... moves" é recusado e a posição anterior fica.
 check "recusa lance ilegal" \
   "$(run $'position startpos moves e2e5\nd')" 'info string erro: lance ilegal e2e5'
+
+# Fim da entrada com "go infinite" rodando: o motor precisa parar a busca e sair
+# (senão ficaria pendurado para sempre) e ainda responder com um lance.
+out="$(printf 'position startpos\ngo infinite\n' | timeout 3 "${engine}"; echo "saida=$?")"
+check "EOF com go infinite: imprime bestmove" "${out}" '^bestmove [a-h][1-8][a-h][1-8]'
+check "EOF com go infinite: encerra sem travar" "${out}" '^saida=0$'
 
 # Controle de tempo: com 300 ms no relógio responde rápido (bem antes de 300 ms).
 start=$(date +%s%N)

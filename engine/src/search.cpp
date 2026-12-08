@@ -20,7 +20,7 @@ struct Searcher {
   Position& pos;
   const Limits& limits;
   std::atomic<bool>& stop;
-  const Clock::time_point start = Clock::now();
+  const Clock::time_point start = limits.start;
 
   uint64_t nodes = 0;
   bool aborted = false;
@@ -31,10 +31,21 @@ struct Searcher {
   Move prev_pv[MAX_PLY];  // melhor linha da iteração anterior, tentada primeiro
   int prev_pv_len = 0;
 
+  // MultiPV: lances da raiz já escolhidos como linhas 1..k-1 nesta iteração.
+  // A linha k é a melhor entre os lances que sobram.
+  Move excluded[256];
+  int excluded_count = 0;
+
   Searcher(Position& p, const Limits& l, std::atomic<bool>& s) : pos(p), limits(l), stop(s) {}
 
   int64_t elapsed_us() const {
     return std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - start).count();
+  }
+
+  bool is_excluded(Move m) const {
+    for (int i = 0; i < excluded_count; ++i)
+      if (excluded[i] == m) return true;
+    return false;
   }
 
   // Chamada a cada ~1000 nós: ler o relógio toda hora custaria caro.
@@ -129,6 +140,7 @@ struct Searcher {
     for (int i = 0; i < list.count; ++i) {
       pick_best(list, scores, i);
       const Move m = list.moves[i];
+      if (ply == 0 && is_excluded(m)) continue;
       pos.do_move(m, st);
       const int score = -negamax(depth - 1, -beta, -alpha, ply + 1, on_pv && m == pv_move);
       pos.undo_move(m, st);
@@ -162,31 +174,63 @@ SearchResult search(Position& pos, const Limits& limits, std::atomic<bool>& stop
 
   Searcher s(pos, limits, stop);
   const int max_depth = std::min(limits.max_depth, MAX_PLY - 1);
+  const int lines = std::max(1, std::min(limits.multipv, root.count));  // nunca mais linhas que lances
+
+  struct Line {
+    Move move;
+    int score;
+    std::vector<Move> pv;
+  };
+  std::vector<Line> previous;  // linhas da iteração anterior
 
   for (int depth = 1; depth <= max_depth; ++depth) {
+    if (depth > 1 && stop.load(std::memory_order_relaxed)) break;  // "stop" já chegou
     s.can_abort = depth > 1;
-    const int score = s.negamax(depth, -VALUE_INF, VALUE_INF, 0, depth > 1);
-    if (s.aborted) break;  // iteração incompleta: fica com a anterior
 
-    result.best = s.pv[0][0];
-    result.score = score;
+    // Linha k = melhor lance da raiz entre os que não foram escolhidos nas linhas 1..k-1.
+    std::vector<Line> current;
+    s.excluded_count = 0;
+    for (int k = 0; k < lines; ++k) {
+      s.prev_pv_len = 0;
+      if (k < int(previous.size())) {
+        s.prev_pv_len = int(previous[k].pv.size());
+        for (int i = 0; i < s.prev_pv_len; ++i) s.prev_pv[i] = previous[k].pv[i];
+      }
+      const int score = s.negamax(depth, -VALUE_INF, VALUE_INF, 0, depth > 1);
+      if (s.aborted) break;
+      current.push_back({s.pv[0][0], score, std::vector<Move>(s.pv[0], s.pv[0] + s.pv_len[0])});
+      s.excluded[s.excluded_count++] = s.pv[0][0];
+    }
+    if (s.aborted) break;  // iteração incompleta: fica com a anterior inteira
+
+    std::stable_sort(current.begin(), current.end(),
+                     [](const Line& a, const Line& b) { return a.score > b.score; });
+
+    result.best = current[0].move;
+    result.score = current[0].score;
     result.depth = depth;
     result.nodes = s.nodes;
-
-    s.prev_pv_len = s.pv_len[0];
-    for (int i = 0; i < s.prev_pv_len; ++i) s.prev_pv[i] = s.pv[0][i];
+    previous = current;
 
     if (on_info) {
-      SearchInfo info{depth, score, s.nodes, s.elapsed_us() / 1000, {}};
-      info.pv.assign(s.pv[0], s.pv[0] + s.pv_len[0]);
-      on_info(info);
+      for (int k = 0; k < lines; ++k) {
+        SearchInfo info;
+        info.depth = depth;
+        info.multipv = k + 1;
+        info.score = current[k].score;
+        info.nodes = s.nodes;
+        info.time_ms = s.elapsed_us() / 1000;
+        info.pv = current[k].pv;
+        on_info(info);
+      }
     }
 
     if (limits.soft_us > 0) {
       if (root.count == 1) break;                                  // lance único: não gasta tempo
       if (s.elapsed_us() * 5 >= limits.soft_us * 2) break;         // a próxima iteração custa ~4x
     }
-    if (std::abs(score) >= VALUE_MATE - depth) break;              // mate já provado
+    // Mate provado encerra a busca, mas só com uma linha: com MultiPV as outras linhas ainda interessam.
+    if (lines == 1 && std::abs(result.score) >= VALUE_MATE - depth) break;
   }
 
   result.nodes = s.nodes;

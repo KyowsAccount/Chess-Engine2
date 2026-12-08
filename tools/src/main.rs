@@ -1,10 +1,13 @@
 //! chess-tools: ferramentas em Rust para o motor de xadrez.
 //!
-//! Por enquanto só existe `play`: roda partidas entre dois motores UCI (podem
-//! ser o mesmo programa) com um juiz independente, e confere se alguma
-//! partida teve lance ilegal, estouro de tempo ou motor travado/caído.
-//! É a semente da ferramenta da meta 4 (versões entre si e contra o Stockfish).
+//! Subcomandos:
+//!  - `play`: roda partidas entre dois motores UCI (podem ser o mesmo programa)
+//!    com um juiz independente, e confere se alguma partida teve lance ilegal,
+//!    estouro de tempo ou motor travado/caído. É a semente da ferramenta da
+//!    meta 4 (versões entre si e contra o Stockfish).
+//!  - `check-analysis`: confere a análise do motor (go infinite, stop, MultiPV).
 
+mod analysis_check;
 mod game;
 mod uci_engine;
 
@@ -147,6 +150,11 @@ fn run_one(args: &Args, index: usize) -> Played {
 }
 
 fn main() -> ExitCode {
+    let argv: Vec<String> = std::env::args().collect();
+    if argv.get(1).map(String::as_str) == Some("check-analysis") {
+        return analysis_check::run(&argv[2..]);
+    }
+
     let args = match parse_args() {
         Ok(a) => a,
         Err(msg) => {
