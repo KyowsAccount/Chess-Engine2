@@ -17,6 +17,10 @@ echo "== motor em WebAssembly: compilar e conferir com os números do nativo =="
 engine/wasm/build.sh
 node --no-warnings engine/wasm/test_wasm.mjs | tail -3
 
+echo "== app: livro de aberturas e rótulos dos lances (motor em WebAssembly) =="
+node --no-warnings app/test/book.test.cjs | tail -2
+node --no-warnings app/test/labels.test.cjs | tail -2
+
 echo "== ferramenta Rust: compilar e testar =="
 (cd tools && cargo build --release -q && cargo test --release -q)
 
