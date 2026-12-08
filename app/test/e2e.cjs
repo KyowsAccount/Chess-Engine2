@@ -40,7 +40,10 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
 
   // 2) desfazer volta ao começo
   await page.click('#btn-undo');
-  await waitFor(() => S.plies.length === 0);
+  // S.plies esvazia na hora, mas o tabuleiro só é redesenhado depois da resposta do worker; o botão Desfazer
+  // é desabilitado em renderStatus, que roda depois de renderBoard. Esperar só por S.plies deixava a medição
+  // das casas correr contra o redesenho (boundingBox null, intermitente).
+  await waitFor(() => S.plies.length === 0 && document.getElementById('btn-undo').disabled);
   check('desfazer volta à posição inicial com a vez do jogador', await page.evaluate(() => S.view === 0 && turnOf(curFen()) === 'w'));
 
   // 3) arrastar d2-d4 com o mouse
