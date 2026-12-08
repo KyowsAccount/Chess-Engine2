@@ -2,6 +2,7 @@
 name = "chess-tools"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.88" # let chains (uci_engine.rs); is_multiple_of é desta versão ou anterior
 
 [dependencies]
 cozy-chess = "0.3.4"

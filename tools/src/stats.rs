@@ -101,6 +101,7 @@ mod tests {
     use super::*;
 
     // Valores de referência calculados à parte, em Python (math.erf, math.log10).
+    #[allow(clippy::too_many_arguments)] // cada argumento é um valor de referência da tabela de testes
     fn check(w: u32, d: u32, l: u32, score: f64, elo: f64, lo: f64, hi: f64, los: f64, bounded: bool) {
         let e = estimate(&Tally { wins: w, draws: d, losses: l }).unwrap();
         let near = |a: f64, b: f64, tol: f64, what: &str| {

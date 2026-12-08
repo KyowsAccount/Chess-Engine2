@@ -1,22 +1,64 @@
 # Chess-Engine2
 
-Um motor de xadrez escrito do zero (C++), com ferramentas de teste em Rust e um app para jogar contra ele.
+Um motor de xadrez escrito do zero em C++17. O repositório traz também ferramentas de teste em Rust e um app para jogar contra o motor. Ele fala UCI, o protocolo que os motores de xadrez usam para conversar com as interfaces.
 
-## Jogar
+Você pode usar o projeto de três jeitos. Escolha o que combina com você.
 
-1. Baixe o arquivo **`app/xadrez.html`**: abra-o no GitHub e clique em *Download raw file*. (Enquanto não houver um pull request para `main`, ele está na branch `claude/fervent-hawking-q60ryq`.)
-2. Dê dois cliques nele. Abre no navegador, sem instalar nada e sem internet.
+## 1. Só jogar
 
-Você joga contra o motor (cinco níveis) e ele rotula cada lance, o seu e o dele:
-**Livro, Brilhante, Excelente, Bom, Imprecisão, Erro e Capivarada.**
-Clique nos lances da lista (ou use as setas do teclado) para rever a partida.
+Não precisa instalar nada.
 
-Os rótulos são a opinião deste motor, que é bem mais fraco que um Stockfish. Detalhes em "Como os rótulos funcionam", dentro do próprio app.
-Testado no Chromium; Firefox e Safari ainda não foram testados.
+1. Baixe `app/xadrez.html`: abra o arquivo no GitHub e clique em *Download raw file*.
+2. Dê dois cliques nele. Ele abre no navegador e funciona sem internet.
+
+Você joga contra o motor, em cinco níveis, e cada lance recebe um rótulo, o seu e o dele: Livro, Brilhante, Excelente, Bom, Imprecisão, Erro e Capivarada. Clique nos lances da lista, ou use as setas do teclado, para rever a partida.
+
+Os rótulos são a opinião deste motor, que é bem mais fraco que o Stockfish. O critério está explicado no próprio app, em "Como os rótulos funcionam". O app foi testado no Chromium; Firefox e Safari ainda não.
+
+## 2. Usar o motor
+
+Para compilar você precisa de `git`, CMake 3.16 ou mais novo e um compilador C++17, GCC ou Clang. Só o Linux foi testado. Windows e macOS ficaram de fora; no Windows, o caminho mais provável é o WSL. O Visual Studio (MSVC) não serve, porque o motor usa recursos do GCC e do Clang.
+
+```bash
+git clone https://github.com/KyowsAccount/Chess-Engine2.git
+cd Chess-Engine2
+cmake -S engine -B build && cmake --build build
+```
+
+A compilação leva poucos segundos e gera `build/chess_engine`. Para ver se funciona, mande lances por UCI:
+
+```bash
+printf 'uci\nisready\nposition startpos moves e2e4\ngo movetime 1000\n' | ./build/chess_engine
+```
+
+A resposta termina em `bestmove ...`, com o lance escolhido.
+
+Para usar o motor numa interface gráfica que aceite UCI, como o Cute Chess, cadastre `build/chess_engine` como motor novo. Esse passo ainda não foi testado. O que foi testado é o motor com a ferramenta do item 3, que confere cada lance e cada relógio.
+
+O motor entende `uci`, `isready`, `ucinewgame`, `position`, `go` (com `depth`, `movetime`, `wtime`, `btime`, `winc`, `binc` e `infinite`), `stop`, `setoption`, `quit` e `d`, que mostra o tabuleiro. A única opção é `MultiPV`, de 1 a 256, para analisar várias linhas ao mesmo tempo. Ainda não existem `go ponder`, `go nodes`, `go mate` nem `searchmoves`.
+
+## 3. Ferramentas em Rust
+
+Estas ferramentas jogam partidas entre motores. Um juiz independente confere lances ilegais e estouro de tempo, e o resultado vem com placar, diferença de Elo e margem de erro.
+
+Você precisa do motor do item 2 e do Rust 1.88 ou mais novo (testado com 1.97). Instale pelo [rustup](https://rustup.rs), porque o `cargo` do `apt` costuma ser velho demais.
+
+```bash
+cd tools && cargo build --release && cd ..
+tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --tc 1000+20
+```
+
+Sem `--engine2`, o motor joga contra si mesmo. Com dois motores diferentes, a ferramenta compara versões ou mede o motor contra o Stockfish com força limitada; o Stockfish entra só como programa externo, para comparar. `chess-tools --help` lista as opções, e o comando `check-analysis` confere `go infinite`, `stop` e MultiPV.
 
 ## Para desenvolver
 
-`scripts/verify.sh` compila tudo e roda todos os testes (~1 min). O que cada pasta faz:
+O `scripts/verify.sh` compila tudo e roda todos os testes em cerca de um minuto. Ele pede mais do que os itens acima: Ninja, Node, Python 3, Rust 1.88 ou mais novo e o compilador de WebAssembly. Foi testado com Node 22; o Node do `apt` no Ubuntu 24.04 é mais antigo. No Ubuntu 24.04, instale o que falta com:
+
+```bash
+sudo apt-get install -y ninja-build clang-18 lld-18 libc++-18-dev-wasm32 libclang-rt-18-dev-wasm32 wasi-libc
+```
+
+O teste do app no navegador usa o Playwright. Sem ele, esse passo é pulado sem aviso, então confira se a saída mostra a linha de verificações do navegador.
 
 | Pasta | O quê |
 |---|---|
@@ -25,4 +67,8 @@ Testado no Chromium; Firefox e Safari ainda não foram testados.
 | `tools/` | ferramentas em Rust: partidas entre motores com juiz independente, comparação de versões e contra o Stockfish |
 | `app/` | o app de jogo (fontes em `app/src`; `python3 app/build.py` monta o `xadrez.html`) |
 
-Para quem continua o trabalho: leia o `HANDOFF.md`.
+Quem for continuar o trabalho deve começar pelo `HANDOFF.md`, que registra o contexto, as decisões e o que falta fazer.
+
+## Licença
+
+MIT, em `LICENSE`.

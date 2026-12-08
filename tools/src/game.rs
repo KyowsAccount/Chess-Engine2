@@ -288,7 +288,7 @@ mod tests {
 
     fn over(fen: &str) -> Option<(Winner, Reason)> {
         let b = board(fen);
-        game_over(&b, &[b.clone()], 0, 1000)
+        game_over(&b, std::slice::from_ref(&b), 0, 1000)
     }
 
     #[test]
