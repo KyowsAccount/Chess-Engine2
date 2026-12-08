@@ -1,6 +1,6 @@
 // Testes dos rótulos: parte pura (limites) e integração com o motor de verdade.
 const { loadCore, check, finish } = require('./helpers.cjs');
-const { winChance, classify, labelPly, accuracy } = require('../src/labels.js');
+const { winChance, classify, explain, labelPly, accuracy } = require('../src/labels.js');
 const { keyOf } = require('../src/util.js');
 const { BOOK_LINES } = require('../src/book-lines.js');
 
@@ -17,7 +17,7 @@ check('chance de vitória: +100 cp ~ 64%', Math.abs(winChance(cp(100)) - 0.640) 
 check('mate vale quase 100%', winChance({ type: 'mate', value: 3 }) > 0.999);
 const base = { legalCount: 30, inBook: false, afterStatus: 0, materialBefore: 0, materialAfterLine: 0 };
 const L = (bestScore, playedAfter) => classify([line(bestScore, 'e2e4'), line(bestScore - 30, 'd2d4')], [line(-playedAfter, 'e7e5')], { ...base, uci: 'a2a3' }).id;
-check('perda ~0 = excelente', L(20, 20) === 'excelente');
+check('perda ~0, lance fora das linhas = excelente (nunca melhor)', L(20, 20) === 'excelente');
 check('perda pequena = bom', L(20, -10) === 'bom');
 check('perda média = imprecisão', L(30, -20) === 'imprecisao');
 check('perda grande = erro', L(80, -40) === 'erro');
@@ -25,6 +25,36 @@ check('perda enorme = capivarada', L(300, -400) === 'capivarada');
 check('lance forçado não recebe selo', classify([line(0, 'a1a2')], [line(0, 'b1b2')], { ...base, uci: 'a1a2', legalCount: 1 }).id === null);
 check('livro tem prioridade', classify([line(0, 'e2e4')], [line(0, 'e7e5')], { ...base, uci: 'e2e4', inBook: true }).id === 'livro');
 check('precisão', accuracy([0, 0.1]) === 95 && accuracy([]) === null);
+
+// Melhor, Ótimo e Chance perdida com números sintéticos. Duas linhas: e2e4 (a melhor) e d2d4.
+const two = (a, b) => [line(a, 'e2e4'), line(b, 'd2d4')];
+const R = (lines, uci, extra = {}) => classify(lines, [line(-50, 'e7e5')], { ...base, uci, ...extra }).id;
+check('melhor: o 1º lance da análise, sem ser o único bom', R(two(20, 15), 'e2e4') === 'melhor');
+check('melhor: lance equivalente na 2ª linha (perde 0,14%)', R(two(20, 19), 'd2d4') === 'melhor');
+check('limite: perde 0,44% = melhor', R(two(20, 17), 'd2d4') === 'melhor');
+check('limite: perde 0,72% = excelente', R(two(20, 15), 'd2d4') === 'excelente');
+check('excelente: perde ~1,2%', R(two(20, 12), 'd2d4') === 'excelente');
+check('ótimo: melhor lance e o 2º perde mais de 15 pontos', R(two(150, 0), 'e2e4') === 'otimo');
+check('sem lance único (diferença de 6 pontos) = melhor, não ótimo', R(two(150, 100), 'e2e4') === 'melhor');
+check('recaptura na casa do lance anterior nunca é ótimo', R(two(150, 0), 'e2e4', { prevUci: 'f6e4' }) === 'melhor');
+check('dar xeque-mate nunca é ótimo: é melhor', R(two(150, 0), 'e2e4', { afterStatus: 2 }) === 'melhor');
+check('lance fora das linhas nunca é melhor nem ótimo, mesmo sem perder nada',
+  classify(two(150, 0), [line(-150, 'e7e5')], { ...base, uci: 'a2a3' }).id === 'excelente');
+check('chance perdida: o adversário errou e você devolve parte da vantagem', R(two(300, 130), 'd2d4', { prevLoss: 0.15 }) === 'chanceperdida');
+check('sem chance perdida se o lance anterior foi só "bom"', R(two(300, 130), 'd2d4', { prevLoss: 0.04 }) === 'erro');
+check('sem chance perdida sem lance anterior contado (primeiro, forçado ou de livro)', R(two(300, 130), 'd2d4', { prevLoss: null }) === 'erro');
+check('sem chance perdida se não havia vantagem de verdade (57%)', R(two(50, 0), 'd2d4', { prevLoss: 0.3 }) === 'imprecisao');
+check('capivarada tem prioridade sobre chance perdida', R(two(300, -100), 'd2d4', { prevLoss: 0.3 }) === 'capivarada');
+
+// O motivo (texto) de cada rótulo.
+const why = (id, r = {}, info = {}) => explain({ id, loss: 0.12, gap: 0.2, sacrifice: 3, bestScore: { type: 'cp', value: 123 }, playedScore: { type: 'cp', value: -40 }, ...r }, { bestSan: 'Nf3', ...info });
+check('motivo do livro cita a abertura', why('livro', {}, { opening: 'Abertura Espanhola' }).includes('Abertura Espanhola'));
+check('motivo do erro cita o melhor lance, a perda e a avaliação', /Nf3 \(\+1,2\)/.test(why('erro')) && why('erro').includes('12%') && why('erro').includes('-0,4'));
+check('motivo do ótimo cita a diferença para o 2º melhor lance', why('otimo').includes('20%'));
+check('motivo do mate: "Dá xeque-mate"', why('melhor', {}, { afterStatus: 2 }) === 'Dá xeque-mate.');
+check('motivo da capivarada avisa do mate do adversário', why('capivarada', { playedScore: { type: 'mate', value: -1 } }).includes('mate em 1'));
+check('motivo da chance perdida cita o erro do adversário', why('chanceperdida').includes('adversário errou'));
+check('lance forçado explica por que não tem selo', explain({ id: null }, {}).includes('um lance legal'));
 
 // Ramo "Brilhante" com números sintéticos (não há exemplo real verificado; ver HANDOFF).
 const sac = { ...base, uci: 'f3e5', materialBefore: 0, materialAfterLine: -7 };
@@ -41,19 +71,30 @@ const analyze = async (fen) => { if (!cache.has(fen)) cache.set(fen, core.analyz
 const engine = { material: async (f) => core.material(f), step: async (f, m) => core.step(f, m) };
 
 async function labelAfter(movesBefore, uci, fen0 = START) {
-  let fen = fen0;
-  for (const m of movesBefore) fen = core.step(fen, m).fen;
+  let fen = fen0, prev = null;
+  for (const m of movesBefore) {
+    const s0 = core.step(fen, m);
+    prev = { fenBefore: fen, uci: m, status: s0.status, legalCount: core.legal(fen).moves.length, inBook: keyOf(s0.fen) in book.names };
+    fen = s0.fen;
+  }
   const info = core.legal(fen);
   const s = core.step(fen, uci);
   const mover = fen.split(' ')[1] === 'w';
   const inBook = keyOf(s.fen) in book.names;
-  return labelPly({ analyze, engine, fenBefore: fen, fenAfter: s.fen, uci, moverIsWhite: mover, legalCount: info.moves.length, inBook, afterStatus: s.status });
+  return labelPly({ analyze, engine, fenBefore: fen, fenAfter: s.fen, uci, moverIsWhite: mover, legalCount: info.moves.length, inBook, afterStatus: s.status, prev, opening: book.names[keyOf(s.fen)] || '' });
 }
 
 (async () => {
   let r;
   r = await labelAfter(['f2f3', 'e7e5'], 'g2g4');
   check('mate do tolo (g4??) = capivarada', r.id === 'capivarada', r);
+  check('capivarada: o motivo cita o melhor lance e o mate', /preferia Q?h?[A-Za-z0-9+#]+ /.test(r.reason) && r.reason.includes('mate em 1'), r.reason);
+  const g4 = r;
+  r = await labelAfter(['f2f3', 'e7e5', 'g2g4'], 'd8h4');
+  check('a perda do lance anterior é a MESMA que o rótulo dele mostra', Math.abs(r.prevLoss - g4.loss) < 1e-12, [r.prevLoss, g4.loss]);
+  check('Dh4# dá xeque-mate = melhor, com o motivo certo', r.id === 'melhor' && r.reason === 'Dá xeque-mate.', r);
+  r = await labelAfter(['e2e4', 'e7e5', 'g1f3', 'b8c6'], 'f1b5');
+  check('motivo do livro cita o nome da abertura do livro', r.reason.startsWith('Lance de abertura conhecido: '), r.reason);
 
   r = await labelAfter(['e2e4', 'e7e5', 'g1f3', 'b8c6'], 'f1b5');
   check('Ruy Lopez 3.Bb5 = livro', r.id === 'livro', r);
@@ -66,8 +107,8 @@ async function labelAfter(movesBefore, uci, fen0 = START) {
 
   r = await labelAfter(['e2e4', 'e7e5', 'g1f3', 'd7d6', 'f1c4', 'c8g4', 'b1c3', 'g7g6'], 'f3e5');
   // A melhor defesa (dxe5) RECUSA a dama (aceitar leva a mate), então o sacrifício não é forçado:
-  // o motor acha Cxe5 o melhor lance, mas sem sacrifício sob jogo perfeito. Excelente é o certo.
-  check('Légal (Cxe5!): melhor lance, sacrifício recusado = excelente', r.id === 'excelente', r);
+  // o motor acha Cxe5 o melhor lance, mas sem sacrifício sob jogo perfeito. Então: Melhor (ou Ótimo), nunca Brilhante.
+  check('Légal (Cxe5!): melhor lance, sacrifício recusado = melhor ou ótimo', r.id === 'melhor' || r.id === 'otimo', r);
 
   r = await labelAfter([], 'e2e4');
   check('1.e4 = livro', r.id === 'livro', r);
@@ -76,7 +117,7 @@ async function labelAfter(movesBefore, uci, fen0 = START) {
   check('1.a3 não é capivarada nem erro', ['excelente', 'bom', 'imprecisao', 'livro'].includes(r.id), r);
 
   r = await labelAfter([], 'a1a8', '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1');
-  check('mate em 1 (Ta8#) = excelente', r.id === 'excelente', r);
+  check('mate em 1 (Ta8#) = melhor (dar mate nunca é ótimo)', r.id === 'melhor', r);
 
   r = await labelAfter([], 'a8a7', 'k7/2K5/8/8/8/8/8/1R6 b - - 0 1');
   check('lance forçado (única jogada) = sem selo', r.id === null, r);

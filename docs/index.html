@@ -148,6 +148,7 @@ footer p { max-width: 44rem; margin: 0 0 0.5rem; }
   <symbol id="capy" viewBox="0 0 24 24"><path fill="currentColor" d="M2.8 12.3c0-3.4 2.9-5.2 6.6-5.2h6.2c3.4 0 5.6 1.9 5.6 4.9v2.9c0 1.9-1.1 3-3 3H6.5c-2.2 0-3.7-1.4-3.7-3.4Z"/><path fill="currentColor" d="M6.6 7.6c-.1-1.9.9-3.1 2.2-3.1s2.2 1.1 2.1 3.1Z"/><circle cx="14.6" cy="10.8" r="1.15" fill="var(--bg)"/><circle cx="19.4" cy="11.9" r=".85" fill="var(--bg)"/><path d="M15.8 15.6h4.2" stroke="var(--bg)" stroke-width="1.1" stroke-linecap="round" fill="none"/></symbol>
   <symbol id="book" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M3.5 6.2c3-1.2 5.6-.9 8.5 1 2.9-1.9 5.5-2.2 8.5-1v11.6c-3-1.2-5.6-.9-8.5 1-2.9-1.9-5.5-2.2-8.5-1ZM12 7.2v11.6"/></symbol>
   <symbol id="check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" d="M5 12.8l4.6 4.6L19.2 7.6"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.8l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.7 6.2 20.1l1.5-6.4L2.8 9.4l6.5-.6Z"/></symbol>
 </defs>
 </svg>
 
@@ -297,10 +298,10 @@ footer p { max-width: 44rem; margin: 0 0 0.5rem; }
       </svg>
       <figcaption>
         <ol class="lances" aria-label="Lances da partida e rótulos que o app deu">
-          <li><span class="n">1.f3</span><span class="selo excelente" style="--c:#3da35d">!</span><span class="r">Excelente</span></li>
-          <li><span class="n">1…e5</span><span class="selo excelente" style="--c:#3da35d">!</span><span class="r">Excelente</span></li>
+          <li><span class="n">1.f3</span><span class="selo excelente" style="--c:#3da35d"><svg aria-hidden="true"><use href="#check"/></svg></span><span class="r">Excelente</span></li>
+          <li><span class="n">1…e5</span><span class="selo excelente" style="--c:#3da35d"><svg aria-hidden="true"><use href="#check"/></svg></span><span class="r">Excelente</span></li>
           <li><span class="n">2.g4</span><span class="selo capivarada" style="--c:#d6453d"><svg aria-hidden="true"><use href="#capy"/></svg></span><span class="r">Capivarada</span></li>
-          <li><span class="n">2…Qh4#</span><span class="selo excelente" style="--c:#3da35d">!</span><span class="r">Excelente</span></li>
+          <li><span class="n">2…Qh4#</span><span class="selo melhor" style="--c:#2a9d8f"><svg aria-hidden="true"><use href="#star"/></svg></span><span class="r">Melhor</span></li>
         </ol>
         <p class="legenda">O mate do tolo, jogado no próprio app. O 2.g4 abre a diagonal da dama preta, e os rótulos são os que o motor deu.</p>
         <button class="rever" id="rever" type="button" hidden>Rever a partida</button>
@@ -310,23 +311,26 @@ footer p { max-width: 44rem; margin: 0 0 0.5rem; }
 
   <section id="rotulos">
     <h2>Como o app rotula os lances</h2>
-    <p>O motor calcula a chance de vitória depois do melhor lance e depois do lance que você jogou. O rótulo vem da diferença entre as duas. O cálculo usa profundidade 6 com duas linhas, então o mesmo lance recebe o mesmo rótulo em qualquer computador.</p>
+    <p>O motor calcula a chance de vitória depois do melhor lance e depois do lance que você jogou. O rótulo vem da diferença entre as duas. O cálculo usa profundidade 6 com duas linhas, então o mesmo lance recebe o mesmo rótulo em qualquer computador. Ao clicar num lance, o app mostra o motivo do rótulo.</p>
     <div class="tabela">
       <table>
-        <caption class="vh">Os sete rótulos, o que cada um quer dizer e quanto de chance de vitória o lance perde</caption>
+        <caption class="vh">Os dez rótulos, o que cada um quer dizer e quanto de chance de vitória o lance perde</caption>
         <thead><tr><th scope="col"><span class="vh">Selo</span></th><th scope="col">Rótulo</th><th scope="col">Quando aparece</th><th scope="col" class="num">Perda de chance</th></tr></thead>
         <tbody>
           <tr><td class="sel"><span class="selo livro" style="--c:#a67c52"><svg aria-hidden="true"><use href="#book"/></svg></span></td><th scope="row">Livro</th><td>lance de abertura conhecido</td><td class="num">não se aplica</td></tr>
           <tr><td class="sel"><span class="selo brilhante" style="--c:#1fb7c9">!!</span></td><th scope="row">Brilhante</th><td>quase o melhor lance, com um sacrifício que compensa</td><td class="num">até 2%</td></tr>
-          <tr><td class="sel"><span class="selo excelente" style="--c:#3da35d">!</span></td><th scope="row">Excelente</th><td>o melhor lance ou quase</td><td class="num">até 2%</td></tr>
-          <tr><td class="sel"><span class="selo bom" style="--c:#86b855"><svg aria-hidden="true"><use href="#check"/></svg></span></td><th scope="row">Bom</th><td>perde pouco</td><td class="num">até 5%</td></tr>
+          <tr><td class="sel"><span class="selo otimo" style="--c:#4a7bd0">!</span></td><th scope="row">Ótimo</th><td>o melhor lance, quando todos os outros perdem bastante</td><td class="num">até 0,5%, e o 2º melhor lance perde 15% ou mais</td></tr>
+          <tr><td class="sel"><span class="selo melhor" style="--c:#2a9d8f"><svg aria-hidden="true"><use href="#star"/></svg></span></td><th scope="row">Melhor</th><td>o melhor lance do motor, ou um equivalente; dar xeque-mate também é Melhor</td><td class="num">até 0,5%</td></tr>
+          <tr><td class="sel"><span class="selo excelente" style="--c:#3da35d"><svg aria-hidden="true"><use href="#check"/></svg></span></td><th scope="row">Excelente</th><td>quase o melhor lance</td><td class="num">de 0,5% a 2%</td></tr>
+          <tr><td class="sel"><span class="selo bom" style="--c:#86b855">+</span></td><th scope="row">Bom</th><td>perde pouco</td><td class="num">até 5%</td></tr>
           <tr><td class="sel"><span class="selo imprecisao" style="--c:#e0b12e">?!</span></td><th scope="row">Imprecisão</th><td>perde um pouco de vantagem</td><td class="num">até 10%</td></tr>
+          <tr><td class="sel"><span class="selo chanceperdida" style="--c:#e0709a">×</span></td><th scope="row">Chance perdida</th><td>o adversário errou no lance anterior, você tinha vantagem de verdade (60% ou mais) e devolveu parte dela</td><td class="num">de 5% a 20%</td></tr>
           <tr><td class="sel"><span class="selo erro" style="--c:#e6862b">?</span></td><th scope="row">Erro</th><td>perde bastante</td><td class="num">até 20%</td></tr>
           <tr><td class="sel"><span class="selo capivarada" style="--c:#d6453d"><svg aria-hidden="true"><use href="#capy"/></svg></span></td><th scope="row">Capivarada</th><td>joga fora a partida</td><td class="num">acima de 20%</td></tr>
         </tbody>
       </table>
     </div>
-    <p>Os limites são nossos, não copiados de nenhum site. O rótulo é a opinião deste motor, que é bem mais fraco que o Stockfish. Por isso 1.f3 sai Excelente, e ainda não existe um exemplo real de Brilhante: o ramo foi testado só com posições montadas.</p>
+    <p>Os limites são nossos, não copiados de nenhum site. Brilhante, Ótimo e Melhor só valem para lances que a própria análise do motor considerou, e retomar na casa do lance anterior nunca vale Ótimo. O rótulo é a opinião deste motor, que é bem mais fraco que o Stockfish. Por isso 1.f3 sai Excelente, e ainda não existe um exemplo real de Brilhante: o ramo foi testado só com posições montadas.</p>
 
     <h3>Os cinco níveis do motor</h3>
     <ul>
@@ -401,8 +405,8 @@ tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --
     <p>Mais 36 casos de referência cobrem en passant, roque e promoções. O comando <code>scripts/verify.sh</code> roda tudo em cerca de um minuto:</p>
     <ul>
       <li>40 verificações do motor em WebAssembly, que precisa dar o mesmo lance e os mesmos nós que o nativo.</li>
-      <li>11 do livro de aberturas e 25 dos rótulos.</li>
-      <li>23 no navegador, abrindo o app de verdade, jogando, desfazendo, virando o tabuleiro e promovendo.</li>
+      <li>11 do livro de aberturas e 51 dos rótulos.</li>
+      <li>35 no navegador, abrindo o app de verdade, jogando, desfazendo, virando o tabuleiro, promovendo e revendo a partida pelos botões.</li>
       <li>15 testes unitários do juiz e da estatística, em Rust.</li>
       <li>Provas de que o juiz e o verificador de análise <em>reprovam</em> motores defeituosos de propósito.</li>
     </ul>
