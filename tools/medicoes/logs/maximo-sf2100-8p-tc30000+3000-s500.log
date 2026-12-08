@@ -1,0 +1,33 @@
+# 2026-12-08T19:01:14Z  commit b6e7088  4 núcleos
+# Stockfish 19 by the Stockfish developers (see AUTHORS file)
+# comando: tools/target/release/chess-tools play --engine1 app/test/levels_uci.sh --engine1-option Level=maximo --engine2 /opt/stockfish19/stockfish --engine2-option Threads=1 --engine2-option Hash=16 --engine2-option Move Overhead=20 --engine2-option UCI_LimitStrength=true --engine2-option UCI_Elo=2100 --games 8 --tc 30000+3000 --seed 500 --concurrency 3
+
+8 partidas, relógio 30000+3000 ms por lado, abertura aleatória de 6 meios-lances, semente 500
+motor 1: Mapinguari-niveis | /home/user/Chess-Engine2/app/test/levels_uci.sh | opções: Level=maximo
+motor 2: Stockfish 19 | /opt/stockfish19/stockfish | opções: Threads=1; Hash=16; Move Overhead=20; UCI_LimitStrength=true; UCI_Elo=2100
+
+Jogo   3 (motor 1 de brancas): empate por tripla repetição em 64 meios-lances
+Jogo   1 (motor 1 de brancas): motor 2 vence por xeque-mate em 100 meios-lances
+Jogo   2 (motor 1 de pretas ): motor 2 vence por xeque-mate em 125 meios-lances
+Jogo   4 (motor 1 de pretas ): motor 2 vence por xeque-mate em 53 meios-lances
+Jogo   5 (motor 1 de brancas): motor 2 vence por xeque-mate em 94 meios-lances
+Jogo   6 (motor 1 de pretas ): motor 1 vence por xeque-mate em 98 meios-lances
+Jogo   7 (motor 1 de brancas): empate por tripla repetição em 96 meios-lances
+Jogo   8 (motor 1 de pretas ): motor 2 vence por xeque-mate em 193 meios-lances
+
+=== Resumo (8 partidas, 8 distintas) ===
+Motor 1 (Mapinguari-niveis): +1 =2 -5
+Motor 2 (Stockfish 19)
+Placar do motor 1: 25.0%  |  diferença de Elo (motor 1 menos motor 2): -191 [-920 a -3] (95%, trinomial)  |  chance de o motor 1 ser melhor: 5.1%
+  Atenção: poucas partidas; a margem de erro é grande.
+  O Elo é a diferença entre estes dois motores neste controle de tempo, não um valor absoluto. Aberturas pareadas deixam a margem um pouco otimista.
+Como terminaram:
+  xeque-mate               6
+  tripla repetição         2
+Meios-lances por partida: média 102, menor 53, maior 193
+Menor sobra de relógio depois de um lance: 758.7 ms
+Falhas do motor 1 (Mapinguari-niveis): lances ilegais 0 | estouros de tempo 0 | falhas/travadas 0
+Falhas do motor 2 (Stockfish 19): lances ilegais 0 | estouros de tempo 0 | falhas/travadas 0
+RESULTADO: OK
+
+# saída da ferramenta: 0 (0 = nenhuma falha de nenhum lado)
