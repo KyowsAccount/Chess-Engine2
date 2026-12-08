@@ -73,10 +73,10 @@ impl UciEngine {
         for line in engine.read_until("uciok", Duration::from_secs(5))? {
             if let Some(name) = line.strip_prefix("id name ") {
                 engine.name = name.trim().to_string();
-            } else if let Some(rest) = line.strip_prefix("option name ") {
-                if let Some((name, _)) = rest.split_once(" type ") {
-                    engine.options.push(name.trim().to_string());
-                }
+            } else if let Some(rest) = line.strip_prefix("option name ")
+                && let Some((name, _)) = rest.split_once(" type ")
+            {
+                engine.options.push(name.trim().to_string());
             }
         }
         engine.sync()?;

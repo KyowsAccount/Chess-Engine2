@@ -14,7 +14,7 @@ mod stats;
 mod uci_engine;
 
 use std::collections::{BTreeMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
@@ -26,6 +26,7 @@ use uci_engine::UciEngine;
 
 const USAGE: &str = "\
 Uso: chess-tools play --engine1 CAMINHO [opções]
+     chess-tools check-analysis --engine CAMINHO [--cycles N] [--only TEXTO]   (confere go infinite, stop e MultiPV)
 
   --engine1 CAMINHO       primeiro motor (obrigatório)
   --engine2 CAMINHO       segundo motor (padrão: o mesmo que o primeiro, partida contra si)
@@ -132,7 +133,7 @@ struct Probe {
 }
 
 /// Inicia o motor e confere as opções pedidas ANTES de jogar. Um erro aqui para tudo.
-fn probe(path: &PathBuf, options: &Options, which: &str) -> Result<Probe, String> {
+fn probe(path: &Path, options: &Options, which: &str) -> Result<Probe, String> {
     let mut engine = UciEngine::start(path).map_err(|e| format!("{which}: não iniciou: {e}"))?;
     let mut canonical: Options = Vec::new();
     for (name, value) in options {
@@ -146,7 +147,7 @@ fn probe(path: &PathBuf, options: &Options, which: &str) -> Result<Probe, String
     }
     // UCI_Elo só tem efeito com UCI_LimitStrength ligado; sem isso o motor jogaria na força total.
     let has = |key: &str, want: Option<&str>| {
-        canonical.iter().any(|(k, v)| k.eq_ignore_ascii_case(key) && want.map_or(true, |w| v.eq_ignore_ascii_case(w)))
+        canonical.iter().any(|(k, v)| k.eq_ignore_ascii_case(key) && want.is_none_or(|w| v.eq_ignore_ascii_case(w)))
     };
     if has("UCI_Elo", None) && !has("UCI_LimitStrength", Some("true")) {
         return Err(format!("{which}: UCI_Elo só vale com UCI_LimitStrength=true; sem isso o motor joga na força total"));
@@ -189,7 +190,7 @@ fn setup_failure(index: usize, engine1_white: bool, culprit: usize, detail: Stri
 /// (comparação justa). Se os dois lados são o mesmo programa, trocar as cores
 /// só repetiria a mesma partida espelhada, então cada jogo tem abertura própria.
 fn run_one(args: &Args, p1: &Probe, p2: &Probe, index: usize) -> Played {
-    let engine1_white = index % 2 == 0;
+    let engine1_white = index.is_multiple_of(2);
     let same_engine = args.engine1 == args.engine2;
     let opening = if same_engine { index } else { index / 2 };
     let cfg = GameConfig {

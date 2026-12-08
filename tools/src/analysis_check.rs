@@ -430,6 +430,10 @@ pub fn run(args: &[String]) -> ExitCode {
             "--engine" => engine = it.next().map(PathBuf::from),
             "--cycles" => cycles = it.next().and_then(|v| v.parse().ok()).unwrap_or(cycles),
             "--only" => only = it.next().cloned(),
+            "--help" | "-h" => {
+                println!("Uso: chess-tools check-analysis --engine CAMINHO [--cycles N] [--only TEXTO]");
+                return ExitCode::SUCCESS;
+            }
             other => {
                 eprintln!("opção desconhecida: {other}\nUso: chess-tools check-analysis --engine CAMINHO [--cycles N] [--only TEXTO]");
                 return ExitCode::from(2);
