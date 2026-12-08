@@ -3,13 +3,6 @@
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const LABEL_DEPTH = 6;  // fixo, para o mesmo lance ter o mesmo rótulo em qualquer máquina
-const LEVELS = {
-  iniciante: { nome: 'Iniciante', desc: 'Joga rápido e comete erros', depth: 2, multipv: 5, margin: 250 },
-  casual: { nome: 'Casual', desc: 'Vê as ameaças simples', depth: 3, multipv: 3, margin: 90 },
-  medio: { nome: 'Intermediário', desc: 'Joga com cuidado', depth: 5, multipv: 1 },
-  forte: { nome: 'Forte', desc: 'Pensa cerca de 1 segundo por lance', depth: 14, movetime: 900, multipv: 1 },
-  maximo: { nome: 'Máximo', desc: 'Pensa até 3 segundos por lance', depth: 20, movetime: 2800, multipv: 1 },
-};
 const PIECE_NAMES = { P: 'peão', N: 'cavalo', B: 'bispo', R: 'torre', Q: 'dama', K: 'rei' };
 const $ = (id) => document.getElementById(id);
 
@@ -23,26 +16,27 @@ const S = {
   gid: 0, human: 'w', level: 'medio', orientation: 'w',
   fens: [START_FEN], plies: [], view: 0, legalList: [], legalByFrom: new Map(),
   selected: null, drag: null, thinking: false, over: null, animate: false,
-  evalWhite: 0.5, evalText: '', opening: '',
+  evalWhite: 0.5, evalText: '', opening: '', endAt: 0,
+  mode: 'jogo', engines: {}, custom: null, paused: false, speed: 1000,  // modo 'jogo' (você contra o motor) ou 'motores'; engines[cor] = nível de cada lado
 };
 try { const saved = JSON.parse(localStorage.getItem('xadrez') || '{}'); if (LEVELS[saved.level]) S.level = saved.level; } catch (e) { /* abrindo por arquivo: sem localStorage */ }
 
 const turnOf = (fen) => fen.split(' ')[1];
 const curFen = () => S.fens[S.plies.length];
 const live = () => S.view === S.plies.length;
+const levelCfg = (id) => (id === 'custom' ? S.custom : LEVELS[id]);
+const engineName = (c) => `Mapinguari ${S.engines[c].nome.toLowerCase()}`;
 const humansTurn = () => !S.over && !S.thinking && live() && turnOf(curFen()) === S.human;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- selos ----------
+// Cada rótulo tem um ícone próprio (ver pieces.svg); a cor sozinha não basta para distingui-los.
+const GLYPH = { livro: 'book', brilhante: 'l-brilhante', otimo: 'l-otimo', melhor: 'star', excelente: 'l-excelente', bom: 'check',
+  imprecisao: 'l-imprecisao', chanceperdida: 'l-chanceperdida', erro: 'l-erro', capivarada: 'capy' };
 function badge(id, extra = '') {
   if (!id) return '';
   const l = LABELS[id];
-  // Glifos provisórios, cada um diferente dos outros (a cor sozinha não distingue); a arte final vem na fase do visual.
-  const inner = id === 'brilhante' ? '!!' : id === 'otimo' ? '!' : id === 'melhor' ? '<svg><use href="#star"/></svg>'
-    : id === 'excelente' ? '<svg><use href="#check"/></svg>' : id === 'bom' ? '+'
-    : id === 'livro' ? '<svg><use href="#book"/></svg>' : id === 'imprecisao' ? '?!' : id === 'chanceperdida' ? '×' : id === 'erro' ? '?'
-    : '<svg><use href="#capy"/></svg>';
-  return `<span class="badge b-${id} ${extra}" style="--c:${l.cor}" title="${l.nome}">${inner}</span>`;
+  return `<span class="badge b-${id} ${extra}" style="--c:${l.cor}" title="${l.nome}"><svg><use href="#${GLYPH[id]}"/></svg></span>`;
 }
 $('legend').innerHTML = Object.entries(LABELS).map(([id, l]) => {
   const what = { livro: 'lance de abertura conhecido', brilhante: 'quase o melhor lance, com um sacrifício que compensa',
@@ -114,7 +108,7 @@ function setEval(win, text) { S.evalWhite = win; S.evalText = text; renderEval()
 
 // ---------- jogadas ----------
 async function applyMove(uci) {
-  const gid = S.gid, fenBefore = curFen();
+  const gid = S.gid, fenBefore = curFen(), wasLive = live();
   const info = await rules.step(fenBefore, uci);
   if (gid !== S.gid || !info) return false;
   const ply = {
@@ -122,11 +116,13 @@ async function applyMove(uci) {
     legalCount: S.legalList.length, inBook: keyOf(info.fen) in BOOK.names, label: null, loss: null,
   };
   S.plies.push(ply); S.fens.push(info.fen);
-  S.view = S.plies.length; S.selected = null; S.animate = true;
+  if (wasLive || S.mode !== 'motores') S.view = S.plies.length;
+  S.selected = null; S.animate = true;
   setLegal(info.legal);
-  S.over = endOf(ply);
+  S.over = endOf(ply); S.endAt = performance.now();
   const name = BOOK.names[keyOf(info.fen)]; if (name) S.opening = name;
   render(); labelLater(ply, gid); updateEval();
+  if (S.over && S.over.winner) setTimeout(thud, 750);
   return true;
 }
 
@@ -135,50 +131,49 @@ async function humanMove(uci) {
   if (await applyMove(uci)) engineTurn();
 }
 
-function pickMove(lines, lv) {
-  if (!lv.margin) return lines[0].pv[0];
-  const top = scoreCp(lines[0].score);
-  const ok = lines.filter((l) => scoreCp(l.score) >= top - lv.margin);
-  return ok[Math.floor(Math.random() * ok.length)].pv[0];
-}
-
 async function engineTurn() {
-  const gid = S.gid;
-  if (S.over || turnOf(curFen()) === S.human) return;
+  const gid = S.gid, cfg = S.engines[turnOf(curFen())];
+  if (S.over || !cfg || S.thinking) return;                       // sem motor na vez (é a vez de quem joga) ou já pensando
+  if (S.mode === 'motores' && (S.paused || !live())) return;      // pausada, ou revendo um lance antigo
   S.thinking = true; render();
-  const t0 = performance.now(), fen = curFen(), lv = LEVELS[S.level];
-  let uci = null;
-  const book = BOOK.next[keyOf(fen)];
-  if (book && book.length) uci = book[Math.floor(Math.random() * book.length)];
-  else {
-    const lines = await analysis.analyze(fen, lv.depth, lv.movetime || 0, lv.multipv || 1, 1);
-    if (gid !== S.gid || !lines || !lines.length) return;
-    uci = pickMove(lines, lv);
-  }
-  await wait(Math.max(0, 420 - (performance.now() - t0)));
+  const t0 = performance.now(), fen = curFen();
+  const uci = await chooseEngineMove({
+    fen, cfg, legal: S.legalList, bookMoves: BOOK.next[keyOf(fen)] || [],
+    analyze: (f, d, t, n) => analysis.analyze(f, d, t, n, 1),
+  });
+  if (gid !== S.gid || !uci) return;
+  await wait(Math.max(0, (S.mode === 'motores' ? S.speed : 420) - (performance.now() - t0)));
   if (gid !== S.gid) return;
   S.thinking = false;
   await applyMove(uci);
+  if (S.mode === 'motores') engineTurn();                         // motor contra motor: segue até o fim, a menos que pause
 }
 
-async function newGame(color, level) {
+// opts: { mode: 'motores', w, b, speed } para motor contra motor; sem opts, você joga contra o motor do nível `level`.
+async function newGame(color, level, opts = {}) {
   stopPlay();
-  S.gid++; S.level = level;
-  S.human = color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
-  S.orientation = S.human;
+  S.gid++; S.mode = opts.mode || 'jogo'; S.paused = false;
+  if (S.mode === 'motores') {
+    S.level = null; S.human = null; S.engines = { w: opts.w, b: opts.b }; S.speed = opts.speed || 1000; S.orientation = 'w';
+  } else {
+    S.level = level;
+    S.human = color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
+    S.engines = { [S.human === 'w' ? 'b' : 'w']: levelCfg(level) };
+    S.orientation = S.human;
+  }
   S.fens = [START_FEN]; S.plies = []; S.view = 0; S.selected = null; S.drag = null;
   S.thinking = false; S.over = null; S.opening = ''; S.evalWhite = 0.5; S.evalText = '';
   cache.clear(); analysis.restart();
   $('promo').hidden = true;
-  try { localStorage.setItem('xadrez', JSON.stringify({ level })); } catch (e) { /* sem localStorage */ }
+  if (LEVELS[level]) try { localStorage.setItem('xadrez', JSON.stringify({ level })); } catch (e) { /* sem localStorage */ }
   const info = await rules.legal(START_FEN);
   setLegal(info.moves);
   render(); updateEval();
-  if (turnOf(START_FEN) !== S.human) engineTurn();
+  if (S.mode === 'motores' || turnOf(START_FEN) !== S.human) engineTurn();
 }
 
 async function undo() {
-  if (!S.plies.length) return;
+  if (!S.plies.length || S.mode === 'motores') return;
   stopPlay();
   S.gid++; S.thinking = false; S.over = null; S.selected = null;
   do { S.plies.pop(); S.fens.pop(); } while (S.plies.length && turnOf(curFen()) !== S.human);
@@ -194,9 +189,33 @@ async function undo() {
 }
 
 // ---------- desenho ----------
-function pieceSvg(ch) {
+function pieceSvg(ch, extra = '', style = '') {
   const white = ch === ch.toUpperCase();
-  return `<svg class="piece ${white ? 'w' : 'b'}" viewBox="0 0 100 100" aria-hidden="true"><use href="#${ch.toUpperCase()}"/></svg>`;
+  return `<svg class="piece ${white ? 'w' : 'b'} ${extra}" style="${style}" viewBox="0 0 100 100" aria-hidden="true"><use href="#${ch.toUpperCase()}"/></svg>`;
+}
+const endBadge = (glyph, cor, titulo) => `<span class="badge badge-board badge-end" style="--c:${cor}" title="${titulo}"><svg><use href="#${glyph}"/></svg></span>`;
+
+// Fim de partida: o rei mated tomba; no empate os dois reis se inclinam um para o outro. A animação dura FX_MS
+// e, como o tabuleiro é redesenhado quando chegam os rótulos, ela continua de onde estava (atraso negativo) em vez de recomeçar.
+const FX_MS = 1500;
+function endEffects(flip) {
+  if (!S.over || S.view !== S.plies.length) return null;
+  const age = performance.now() - S.endAt, p = parseFen(S.fens[S.view]);
+  const col = (ch) => { const i = p.board.indexOf(ch); return i < 0 ? 0 : (flip ? 7 - (i % 8) : i % 8); };
+  const live = age < FX_MS, delay = `animation-delay:${(0.3 - age / 1000).toFixed(3)}s`;
+  if (S.over.winner) {
+    const loser = S.over.winner === 'w' ? 'k' : 'K';
+    return { [loser]: { cls: 'mated' + (live ? ' anim' : ''), style: `--fall:${col(loser) >= 4 ? -84 : 84}deg;${delay}`, badge: endBadge('l-mate', '#d6453d', 'Xeque-mate') } };
+  }
+  const leftIsWhite = col('K') <= col('k');
+  const tilt = (ch) => ((ch === 'K') === leftIsWhite ? 9 : -9);
+  const one = (ch) => ({ cls: 'tilt' + (live ? ' anim' : ''), style: `--tilt:${tilt(ch)}deg;${delay}`, badge: endBadge('l-empate', '#6d8fc7', 'Empate') });
+  return { K: one('K'), k: one('k') };
+}
+function thud() {
+  const wrap = document.querySelector('.board-wrap');
+  wrap.classList.add('thud');
+  setTimeout(() => wrap.classList.remove('thud'), 450);
 }
 
 function renderBoard() {
@@ -208,6 +227,7 @@ function renderBoard() {
   if (S.selected && humansTurn()) for (const m of S.legalByFrom.get(S.selected) || []) targets.set(m.to, true);
   const status = ply ? ply.status : 0;
   const kingSq = status >= 1 && status <= 2 ? p.board.findIndex((c) => c === (turnOf(fen) === 'w' ? 'K' : 'k')) : -1;
+  const fx = endEffects(flip) || {};
   let html = '';
   for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
     const f = flip ? 7 - col : col, r = flip ? row : 7 - row, i = r * 8 + f, name = sqName(i), ch = p.board[i];
@@ -220,7 +240,7 @@ function renderBoard() {
     const bd = name === lastTo && ply ? badge(ply.label && ply.label !== 'nenhum' ? ply.label : null, 'badge-board') : '';
     html += `<div class="${cls.join(' ')}" data-sq="${name}" aria-label="${label}">` +
       (col === 0 ? `<span class="co r">${r + 1}</span>` : '') + (row === 7 ? `<span class="co f">${'abcdefgh'[f]}</span>` : '') +
-      (ch ? pieceSvg(ch) : '') + bd + '</div>';
+      (ch ? pieceSvg(ch, fx[ch] ? fx[ch].cls : '', fx[ch] ? fx[ch].style : '') : '') + bd + (ch && fx[ch] ? fx[ch].badge : '') + '</div>';
   }
   $('board').innerHTML = html;
   if (S.animate && ply) {
@@ -264,12 +284,13 @@ function renderEval() {
 }
 
 function renderStatus() {
-  const lv = LEVELS[S.level];
-  $('levelline').textContent = `Você joga de ${S.human === 'w' ? 'brancas' : 'pretas'} · nível ${lv.nome.toLowerCase()}`;
+  const eve = S.mode === 'motores';
+  $('levelline').textContent = eve ? `Motor contra motor${S.paused && !S.over ? ' · em pausa' : ''}`
+    : `Você joga de ${S.human === 'w' ? 'brancas' : 'pretas'} · nível ${levelCfg(S.level).nome.toLowerCase()}${eloText(levelCfg(S.level)) && !levelCfg(S.level).custom ? ` (${eloText(levelCfg(S.level))})` : ''}`;
   $('opening').textContent = S.opening;
   const top = S.orientation === 'w' ? 'b' : 'w';
-  const who = (c) => c === S.human ? 'Você' : `Motor`;
-  const cls = (c) => (S.thinking && c !== S.human ? 'who thinking' : 'who');
+  const who = (c) => eve ? engineName(c) : (c === S.human ? 'Você' : 'Motor');
+  const cls = (c) => (S.thinking && turnOf(curFen()) === c ? 'who thinking' : 'who');
   $('who-top').className = cls(top); $('who-bottom').className = cls(top === 'w' ? 'b' : 'w');
   $('who-top').innerHTML = `<span class="dot"></span><b>${who(top)}</b> <span>${top === 'w' ? 'brancas' : 'pretas'}</span><span class="ev" title="Avaliação do motor, do ponto de vista das brancas">${S.evalText}</span>`;
   const bottom = top === 'w' ? 'b' : 'w';
@@ -278,15 +299,19 @@ function renderStatus() {
   let text = '';
   if (!live()) text = `Revendo o lance ${S.view} de ${S.plies.length}. <button id="btn-live">Voltar à partida</button>`;
   else if (S.over) {
-    text = S.over.winner ? `${S.over.text}. ${S.over.winner === S.human ? 'Você venceu.' : 'O motor venceu.'}` : `${S.over.text}.`;
-  } else if (S.thinking) text = 'O motor está pensando…';
+    text = S.over.winner ? `${S.over.text}. ${eve ? `As ${S.over.winner === 'w' ? 'brancas' : 'pretas'} venceram.` : S.over.winner === S.human ? 'Você venceu.' : 'O motor venceu.'}` : `${S.over.text}.`;
+  } else if (eve && S.paused) text = 'Partida em pausa.';
+  else if (eve) text = S.thinking ? `${who(turnOf(curFen()))} está pensando…` : `Vez d${turnOf(curFen()) === 'w' ? 'as brancas' : 'as pretas'}.`;
+  else if (S.thinking) text = 'O motor está pensando…';
   else {
     const last = S.plies[S.plies.length - 1];
     text = `Sua vez${last && last.status === 1 ? ': você está em xeque' : ''}.`;
   }
   $('status').innerHTML = text;
   const live2 = $('btn-live'); if (live2) live2.onclick = () => { S.view = S.plies.length; render(); updateEval(); };
-  $('btn-undo').disabled = !S.plies.length;
+  $('btn-undo').disabled = !S.plies.length || eve;
+  $('btn-pause').hidden = !eve || !!S.over; $('speed-row').hidden = !eve;
+  $('btn-pause').textContent = S.paused ? 'Continuar' : 'Pausar';
 }
 
 function renderSummary() {
@@ -300,11 +325,13 @@ function renderSummary() {
     const acc = accuracy(mine.filter((p) => p.label !== 'livro').map((p) => p.loss));
     return { rows, acc };
   };
-  const you = side(S.human === 'w'), eng = side(S.human !== 'w');
+  const eve = S.mode === 'motores';
+  const you = side(eve ? true : S.human === 'w'), eng = side(eve ? false : S.human !== 'w');
+  const names = eve ? ['Brancas', 'Pretas'] : ['Você', 'Motor'];
   const pending = S.plies.some((p) => !p.label);
-  box.innerHTML = `<div><h2>Você</h2>${you.rows || '<div class="row">sem lances rotulados</div>'}</div>
-    <div><h2>Motor</h2>${eng.rows || '<div class="row">sem lances rotulados</div>'}</div>
-    <div class="acc">Precisão média (sem lances de livro): você ${you.acc === null ? '–' : you.acc + '%'}, motor ${eng.acc === null ? '–' : eng.acc + '%'}${pending ? ' · calculando os últimos rótulos…' : ''}</div>`;
+  box.innerHTML = `<div><h2>${names[0]}</h2>${you.rows || '<div class="row">sem lances rotulados</div>'}</div>
+    <div><h2>${names[1]}</h2>${eng.rows || '<div class="row">sem lances rotulados</div>'}</div>
+    <div class="acc">Precisão média (sem lances de livro): ${names[0].toLowerCase()} ${you.acc === null ? '–' : you.acc + '%'}, ${names[1].toLowerCase()} ${eng.acc === null ? '–' : eng.acc + '%'}${pending ? ' · calculando os últimos rótulos…' : ''}</div>`;
   box.hidden = false;
 }
 
@@ -317,6 +344,19 @@ function renderWhy() {
   box.querySelector('p').textContent = p.reason || 'Calculando o rótulo…';
 }
 
+// Faixa de fim de partida, no centro do tabuleiro: aparece uma vez por final e some sozinha (a animação está no CSS).
+function renderEnd() {
+  const band = $('endband'), over = S.over && live() ? S.over : null;
+  const key = over ? `${S.gid}:${S.plies.length}` : '';
+  if (band.dataset.key === key) return;  // já mostrada: não recomeça a animação a cada redesenho
+  band.dataset.key = key;
+  if (!over) { band.hidden = true; return; }
+  const mate = !!over.winner;
+  band.className = `endband ${mate ? 'mate' : 'empate'}`;
+  band.innerHTML = `<svg class="endicon"><use href="#${mate ? 'l-mate' : 'l-empate'}"/></svg><div><b>${mate ? 'Xeque-mate' : 'Empate'}</b><span>${mate ? `As ${over.winner === 'w' ? 'brancas' : 'pretas'} venceram` : over.text.replace(/^Empate /, '')}</span></div>`;
+  band.hidden = false;
+}
+
 function renderNav() {
   const n = S.plies.length;
   $('nav-first').disabled = $('nav-prev').disabled = S.view === 0;
@@ -324,7 +364,7 @@ function renderNav() {
   $('nav-play').disabled = n === 0;
 }
 
-function render() { renderBoard(); renderMoves(); renderStrip(); renderEval(); renderStatus(); renderSummary(); renderWhy(); renderNav(); }
+function render() { renderBoard(); renderMoves(); renderStrip(); renderEval(); renderStatus(); renderSummary(); renderWhy(); renderNav(); renderEnd(); }
 
 // ---------- entrada: clicar, arrastar, teclado ----------
 function tryMove(from, to) {
@@ -389,11 +429,12 @@ function stopPlay() { if (player) { clearInterval(player); player = null; setPla
 function togglePlay() {
   if (player) return stopPlay();
   if (!S.plies.length) return;
+  if (S.mode === 'motores' && !S.over) S.paused = true;  // rever a partida pausa o motor contra motor
   if (live()) go(0);  // no último lance, recomeça do início
   player = setInterval(() => { go(S.view + 1); if (live()) stopPlay(); }, 900);
   setPlayIcon();
 }
-function navigate(i) { stopPlay(); go(i); }
+function navigate(i) { stopPlay(); if (S.mode === 'motores' && !S.over) S.paused = true; go(i); }
 
 $('moves').addEventListener('click', (e) => { const b = e.target.closest('.mv'); if (b) navigate(+b.dataset.i); });
 $('strip').addEventListener('click', (e) => { const b = e.target.closest('.tick'); if (b) navigate(+b.dataset.i); });
@@ -412,15 +453,49 @@ window.addEventListener('keydown', (e) => {
 
 $('btn-flip').onclick = () => { S.orientation = S.orientation === 'w' ? 'b' : 'w'; render(); };
 $('btn-undo').onclick = undo;
+// Nível por chave: um nível pronto (id) ou um estilo do personalizado ("p:melhor", "p:pior", "p:aleatorio").
+const cfgFromKey = (k) => LEVELS[k] || customConfig(k.slice(2));
+function syncDialog() {
+  const data = new FormData($('newform')), eve = data.get('mode') === 'motores';
+  $('mode-jogo').hidden = eve; $('mode-motores').hidden = !eve;
+  $('custom-box').hidden = eve || data.get('level') !== 'custom';
+  const estilo = $('custom-style').value, depth = $('custom-depth');
+  $('custom-depth-row').hidden = estilo === 'aleatorio';
+  depth.max = estilo === 'pior' ? CUSTOM_DEPTH.maxPior : CUSTOM_DEPTH.max;
+  if (+depth.value > +depth.max) depth.value = depth.max;
+  $('custom-depth-out').textContent = depth.value;
+}
 $('btn-new').onclick = () => {
   $('levels').innerHTML = Object.entries(LEVELS).map(([id, l]) =>
-    `<label><input type="radio" name="level" value="${id}" ${id === S.level ? 'checked' : ''}><span class="opt">${l.nome}<small>${l.desc}</small></span></label>`).join('');
+    `<label><input type="radio" name="level" value="${id}" ${id === S.level ? 'checked' : ''}><span class="opt">${l.nome}<small>${l.desc}${eloText(l) ? ' · ' + eloText(l) : ''}</small></span></label>`).join('')
+    + `<label><input type="radio" name="level" value="custom" ${S.level === 'custom' ? 'checked' : ''}><span class="opt">Personalizado<small>Só os melhores lances, só os piores ou lances ao acaso</small></span></label>`;
+  const opts = Object.entries(LEVELS).map(([id, l]) => `<option value="${id}">${l.nome}${eloText(l) ? ' (' + eloText(l) + ')' : ''}</option>`).join('')
+    + Object.entries(CUSTOM_STYLES).map(([k, v]) => `<option value="p:${k}">${v}</option>`).join('');
+  $('eve-w').innerHTML = opts; $('eve-b').innerHTML = opts; $('eve-w').value = 'forte'; $('eve-b').value = 'medio';
+  $('custom-style').innerHTML = Object.entries(CUSTOM_STYLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  syncDialog();
   $('dlg').showModal();
 };
+$('newform').addEventListener('change', syncDialog);
+$('newform').addEventListener('input', syncDialog);
 $('dlg-cancel').onclick = () => $('dlg').close();
 $('newform').addEventListener('submit', () => {
   const data = new FormData($('newform'));
-  newGame(data.get('color'), data.get('level'));
+  if (data.get('mode') === 'motores') {
+    newGame('w', null, { mode: 'motores', w: cfgFromKey(data.get('eve-w')), b: cfgFromKey(data.get('eve-b')), speed: +$('speed').value });
+    return;
+  }
+  const level = data.get('level');
+  if (level === 'custom') S.custom = customConfig(data.get('custom-style'), +data.get('custom-depth'));
+  newGame(data.get('color'), level);
 });
+
+// Motor contra motor: pausar/continuar e velocidade (vale já para o próximo lance).
+$('btn-pause').onclick = () => {
+  if (S.over) return;
+  if (S.paused) { S.paused = false; S.view = S.plies.length; render(); updateEval(); engineTurn(); }
+  else { S.paused = true; render(); }
+};
+$('speed').onchange = () => { S.speed = +$('speed').value; };
 
 newGame('w', S.level);

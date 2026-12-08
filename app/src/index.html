@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chess-Engine2 · jogar</title>
+<title>Mapinguari · jogar</title>
 <style>{{CSS}}</style>
 </head>
 <body>
@@ -16,6 +16,7 @@
       <div class="board-wrap">
         <div class="board" id="board" role="application" aria-label="Tabuleiro de xadrez"></div>
         <div class="promo" id="promo" hidden></div>
+        <div class="endband" id="endband" role="status" hidden></div>
       </div>
       <div class="who" id="who-bottom"></div>
       <div class="strip" id="strip" aria-label="Linha do jogo: um traço por lance, na cor do rótulo"></div>
@@ -23,7 +24,7 @@
   </section>
   <aside class="notebook">
     <header>
-      <h1>Chess-Engine2</h1>
+      <h1>Mapinguari</h1>
       <p class="sub" id="levelline"></p>
     </header>
     <p class="opening" id="opening"></p>
@@ -42,6 +43,12 @@
       <button class="primary" id="btn-new">Nova partida</button>
       <button id="btn-undo">Desfazer</button>
       <button id="btn-flip">Virar</button>
+      <button id="btn-pause" hidden>Pausar</button>
+      <label class="speed" id="speed-row" hidden>Velocidade
+        <select id="speed" aria-label="Velocidade do motor contra motor">
+          <option value="300">Rápida</option><option value="1000">Normal</option><option value="2200">Lenta</option>
+        </select>
+      </label>
     </div>
     <details>
       <summary>Como os rótulos funcionam</summary>
@@ -55,17 +62,38 @@
   <form method="dialog" id="newform">
     <h2>Nova partida</h2>
     <fieldset>
-      <legend>Você joga de</legend>
-      <div class="choices cols">
-        <label><input type="radio" name="color" value="w" checked><span class="opt">Brancas</span></label>
-        <label><input type="radio" name="color" value="b"><span class="opt">Pretas</span></label>
-        <label><input type="radio" name="color" value="r"><span class="opt">Sorteio</span></label>
+      <legend>Modo</legend>
+      <div class="choices cols2">
+        <label><input type="radio" name="mode" value="jogo" checked><span class="opt">Jogar contra o motor</span></label>
+        <label><input type="radio" name="mode" value="motores"><span class="opt">Motor contra motor</span></label>
       </div>
     </fieldset>
-    <fieldset>
-      <legend>Nível do motor</legend>
-      <div class="choices" id="levels"></div>
-    </fieldset>
+    <div id="mode-jogo">
+      <fieldset>
+        <legend>Você joga de</legend>
+        <div class="choices cols">
+          <label><input type="radio" name="color" value="w" checked><span class="opt">Brancas</span></label>
+          <label><input type="radio" name="color" value="b"><span class="opt">Pretas</span></label>
+          <label><input type="radio" name="color" value="r"><span class="opt">Sorteio</span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Nível do motor</legend>
+        <div class="choices" id="levels"></div>
+        <p class="note" id="elo-note">O Elo é aproximado e na escala do Stockfish (CCRL Blitz), medido em partidas contra o Stockfish 19 com a força limitada, num computador de 4 núcleos. Forte e Máximo pensam por tempo fixo: em aparelhos lentos jogam mais fraco.</p>
+        <div id="custom-box" hidden>
+          <label>Estilo de jogo <select id="custom-style" name="custom-style"></select></label>
+          <label id="custom-depth-row">Profundidade da busca: <output id="custom-depth-out"></output>
+            <input type="range" id="custom-depth" name="custom-depth" min="1" max="10" value="6"></label>
+          <p class="note">O nível personalizado não usa o livro de aberturas e não tem Elo medido.</p>
+        </div>
+      </fieldset>
+    </div>
+    <div id="mode-motores" hidden>
+      <fieldset><legend>Brancas</legend><select id="eve-w" name="eve-w"></select></fieldset>
+      <fieldset><legend>Pretas</legend><select id="eve-b" name="eve-b"></select></fieldset>
+      <p class="note">Os dois motores jogam sozinhos. A velocidade pode ser mudada durante a partida. Ver um lance antigo pausa a partida.</p>
+    </div>
     <div class="dialog-actions">
       <button type="button" id="dlg-cancel">Cancelar</button>
       <button type="submit" class="primary" value="ok">Jogar</button>
