@@ -1,5 +1,6 @@
 build/
 build-tsan/
+build-wasm/
 versions/
 target/
 *.o

@@ -1,7 +1,10 @@
 """Mede, de fora, quanto tempo e que profundidade o Stockfish usa em UCI_Elo=1900 para cada
 combinação de Move Overhead e relógio. Caixa-preta: só envia comandos UCI e cronometra.
-Uso: python3 -I measure_stockfish_time.py   (espera o Stockfish em /usr/games/stockfish; ~2 min)"""
+Uso: python3 -I measure_stockfish_time.py [caminho-do-stockfish]   (padrão /usr/games/stockfish; ~2 min)
+Deixe a máquina parada enquanto roda: o tempo medido depende da carga da CPU."""
 import subprocess, time, statistics, sys
+
+BINARY = sys.argv[1] if len(sys.argv) > 1 else "/usr/games/stockfish"
 
 FENS = {
  "inicial": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
@@ -14,7 +17,7 @@ SETTINGS = [("overhead 10, 1000+20", 10, 1000, 20), ("overhead 50, 1000+20", 50,
 REPS = 6
 
 def run(overhead, base, inc, fen):
-    p = subprocess.Popen(["/usr/games/stockfish"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+    p = subprocess.Popen([BINARY], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
     def send(s): p.stdin.write(s + "\n"); p.stdin.flush()
     send("uci")
     for l in p.stdout:
@@ -36,6 +39,7 @@ def run(overhead, base, inc, fen):
     send("quit"); p.wait()
     return wall, depth
 
+print(f"binário: {BINARY}")
 print(f"{'configuração':<24} " + " ".join(f"{n:>22}" for n in FENS) + "   (mediana de %d: ms / profundidade final)" % REPS)
 for name, ov, base, inc in SETTINGS:
     cells = []

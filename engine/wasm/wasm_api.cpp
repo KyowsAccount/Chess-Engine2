@@ -1,0 +1,170 @@
+// Interface do motor para o navegador (WebAssembly). Compilada só por build.sh;
+// o motor nativo e o CMake não mudam. Sem threads: cada chamada roda do início ao fim.
+//
+// As strings entram e saem por buffers fixos na memória do módulo (w_in_ptr, w_in2_ptr,
+// w_out_ptr), porque passar ponteiros entre JavaScript e WebAssembly é o jeito mais simples
+// de não depender de nada além do módulo.
+#include <atomic>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <vector>
+
+#include "../src/bitboard.h"
+#include "../src/eval.h"
+#include "../src/movegen.h"
+#include "../src/position.h"
+#include "../src/search.h"
+
+using namespace chess;
+
+// O libc++ para wasm32-wasi chama estas ao falhar uma alocação; sem exceções, só aborta.
+extern "C" void* __cxa_allocate_exception(unsigned long) { __builtin_trap(); }
+extern "C" void __cxa_throw(void*, void*, void (*)(void*)) { __builtin_trap(); }
+
+#define EXPORT(name) extern "C" __attribute__((used, export_name(#name)))
+
+namespace {
+
+char g_in[4096];
+char g_in2[256];
+char g_out[1 << 16];
+
+int out_text(const std::string& s) {
+  const size_t n = s.size() < sizeof(g_out) - 1 ? s.size() : sizeof(g_out) - 1;
+  std::memcpy(g_out, s.data(), n);
+  g_out[n] = '\0';
+  return int(n);
+}
+
+bool load(Position& pos) { return pos.set_fen(g_in); }
+
+uint32_t perft(Position& pos, int depth) {
+  if (depth <= 0) return 1;
+  MoveList list;
+  generate_legal(pos, list);
+  if (depth == 1) return uint32_t(list.count);
+  uint32_t nodes = 0;
+  StateInfo st;
+  for (const Move m : list) {
+    pos.do_move(m, st);
+    nodes += perft(pos, depth - 1);
+    pos.undo_move(m, st);
+  }
+  return nodes;
+}
+
+}  // namespace
+
+EXPORT(w_init) int w_init() {
+  init_bitboards();
+  init_eval();
+  return 1;
+}
+
+EXPORT(w_in_ptr) char* w_in_ptr() { return g_in; }
+EXPORT(w_in_size) int w_in_size() { return int(sizeof(g_in)); }
+EXPORT(w_in2_ptr) char* w_in2_ptr() { return g_in2; }
+EXPORT(w_in2_size) int w_in2_size() { return int(sizeof(g_in2)); }
+EXPORT(w_out_ptr) const char* w_out_ptr() { return g_out; }
+
+EXPORT(w_version) int w_version() { return out_text("Chess-Engine2 0.3 (WebAssembly)"); }
+
+// FEN em g_in. Escreve os lances legais em UCI separados por espaço. Devolve a quantidade (-1 = FEN inválido).
+EXPORT(w_legal_moves) int w_legal_moves() {
+  Position pos;
+  if (!load(pos)) return -1;
+  MoveList list;
+  generate_legal(pos, list);
+  std::string s;
+  for (const Move m : list) s += (s.empty() ? "" : " ") + move_to_uci(m);
+  out_text(s);
+  return list.count;
+}
+
+// 0 normal, 1 xeque, 2 xeque-mate, 3 afogamento, -1 FEN inválido.
+EXPORT(w_status) int w_status() {
+  Position pos;
+  if (!load(pos)) return -1;
+  MoveList list;
+  generate_legal(pos, list);
+  if (list.count == 0) return pos.in_check() ? 2 : 3;
+  return pos.in_check() ? 1 : 0;
+}
+
+// FEN em g_in e lance em g_in2. Escreve o FEN novo. 0 = ok, -1 = lance ilegal, -2 = FEN inválido.
+EXPORT(w_apply) int w_apply() {
+  Position pos;
+  if (!load(pos)) return -2;
+  MoveList list;
+  generate_legal(pos, list);
+  for (const Move m : list) {
+    if (move_to_uci(m) == g_in2) {
+      StateInfo st;
+      pos.do_move(m, st);
+      out_text(pos.fen());
+      return 0;
+    }
+  }
+  return -1;
+}
+
+// Material das brancas menos o das pretas, em unidades de peão (P1 N3 B3 R5 Q9).
+EXPORT(w_material) int w_material() {
+  Position pos;
+  if (!load(pos)) return -100000;
+  static const int value[7] = {0, 1, 3, 3, 5, 9, 0};
+  int total = 0;
+  for (int pt = PAWN; pt <= QUEEN; ++pt)
+    total += value[pt] * (popcount(pos.pieces(WHITE, PieceType(pt))) - popcount(pos.pieces(BLACK, PieceType(pt))));
+  return total;
+}
+
+EXPORT(w_perft) uint32_t w_perft(int depth) {
+  Position pos;
+  if (!load(pos)) return 0;
+  return perft(pos, depth);
+}
+
+// Analisa o FEN de g_in. depth = profundidade máxima; movetime_ms > 0 limita também o tempo.
+// Escreve uma linha por variante da ÚLTIMA profundidade completa:
+//   "<multipv> <profundidade> <cp|mate> <valor> <nós> <ms> <lance1 lance2 ...>"
+// com a pontuação do ponto de vista de quem joga. Devolve o número de linhas
+// (0 = sem lance legal, -1 = FEN inválido).
+EXPORT(w_analyze) int w_analyze(int depth, int movetime_ms, int multipv) {
+  Position pos;
+  if (!load(pos)) return -1;
+
+  Limits limits;
+  limits.max_depth = depth > 0 ? depth : 1;
+  limits.multipv = multipv > 0 ? multipv : 1;
+  if (movetime_ms > 0) limits.soft_us = limits.hard_us = int64_t(movetime_ms) * 1000;
+
+  std::vector<SearchInfo> all;
+  std::atomic<bool> stop{false};
+  const SearchResult result = search(pos, limits, stop, [&](const SearchInfo& info) { all.push_back(info); });
+  if (result.best.data == 0 || all.empty()) return result.best.data == 0 ? 0 : -1;
+
+  const int last = all.back().depth;
+  std::string text;
+  int lines = 0;
+  for (const SearchInfo& info : all) {
+    if (info.depth != last) continue;
+    const bool mate = info.score >= VALUE_MATE - MAX_PLY || info.score <= -VALUE_MATE + MAX_PLY;
+    int value = info.score;
+    if (mate) {
+      const int plies = VALUE_MATE - (info.score > 0 ? info.score : -info.score);
+      value = (info.score > 0 ? 1 : -1) * ((plies + 1) / 2);
+    }
+    char head[128];
+    std::snprintf(head, sizeof(head), "%d %d %s %d %llu %lld", info.multipv, info.depth, mate ? "mate" : "cp", value,
+                  (unsigned long long)info.nodes, (long long)info.time_ms);
+    text += head;
+    for (const Move m : info.pv) text += " " + move_to_uci(m);
+    text += '\n';
+    ++lines;
+  }
+  out_text(text);
+  return lines;
+}

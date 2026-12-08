@@ -13,6 +13,10 @@ cmake --build build
 echo "== motor: ctest (perft_quick, uci_tactics, search_baseline, perft_full) =="
 ctest --test-dir build --output-on-failure
 
+echo "== motor em WebAssembly: compilar e conferir com os números do nativo =="
+engine/wasm/build.sh
+node --no-warnings engine/wasm/test_wasm.mjs | tail -3
+
 echo "== ferramenta Rust: compilar e testar =="
 (cd tools && cargo build --release -q && cargo test --release -q)
 
