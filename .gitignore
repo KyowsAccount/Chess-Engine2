@@ -5,3 +5,4 @@ versions/
 target/
 *.o
 *.log
+!tools/medicoes/logs/*.log
