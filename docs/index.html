@@ -363,22 +363,53 @@ footer p { max-width: 44rem; margin: 0 0 0.5rem; }
     </div>
     <p>Os limites são nossos, não copiados de nenhum site. Brilhante, Ótimo e Melhor só valem para lances que a própria análise do motor considerou, e retomar na casa do lance anterior nunca vale Ótimo. O rótulo é a opinião deste motor, que é bem mais fraco que o Stockfish. Por isso 1.f3 sai Excelente, e ainda não existe um exemplo real de Brilhante: o ramo foi testado só com posições montadas.</p>
 
-    <h3>Os cinco níveis do motor</h3>
+    <h3>Os níveis do motor</h3>
+    <p>São dezessete níveis, do Iniciante I (cerca de 240 de Elo) ao Stockfish sem limite, mais o Personalizado. Os do Mapinguari funcionam sem internet. Os do Stockfish só existem aqui no site.</p>
     <div class="tabela">
       <table>
-        <caption class="vh">Níveis do app e o Elo medido de cada um</caption>
-        <thead><tr><th scope="col">Nível</th><th scope="col">Como joga</th><th scope="col" class="num">Elo medido</th></tr></thead>
+        <caption class="vh">Níveis do Mapinguari e o Elo de cada um</caption>
+        <thead><tr><th scope="col">Nível</th><th scope="col">Como joga</th><th scope="col" class="num">Elo</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Iniciante</th><td>profundidade 2, escolhendo ao acaso entre até 5 lances perto do melhor</td><td class="num">abaixo de 1320</td></tr>
+          <tr><th scope="row">Iniciante I</th><td>joga ao acaso em 52% dos lances; nos outros, como o Casual</td><td class="num">240 ±170, estimado</td></tr>
+          <tr><th scope="row">Iniciante II</th><td>ao acaso em 37% dos lances</td><td class="num">470 ±170, estimado</td></tr>
+          <tr><th scope="row">Intermediário I</th><td>ao acaso em 27% dos lances</td><td class="num">650 ±160, estimado</td></tr>
+          <tr><th scope="row">Intermediário II</th><td>ao acaso em 15% dos lances</td><td class="num">920 ±150, estimado</td></tr>
+          <tr><th scope="row">Intermediário III</th><td>ao acaso em 11% dos lances</td><td class="num">970 ±140, estimado</td></tr>
+          <tr><th scope="row">Amador</th><td>ao acaso em 5,5% dos lances</td><td class="num">1120 ±130, estimado</td></tr>
           <tr><th scope="row">Casual</th><td>profundidade 3, escolhendo entre até 3 lances perto do melhor</td><td class="num">1370 ±120</td></tr>
-          <tr><th scope="row">Intermediário</th><td>profundidade 5</td><td class="num">1700 ±110</td></tr>
+          <tr><th scope="row">Avançado</th><td>profundidade 5</td><td class="num">1700 ±110</td></tr>
           <tr><th scope="row">Forte</th><td>pensa cerca de 0,9 s por lance</td><td class="num">1980 ±120</td></tr>
           <tr><th scope="row">Máximo</th><td>pensa cerca de 2,8 s por lance</td><td class="num">1970 ±120</td></tr>
         </tbody>
       </table>
     </div>
-    <p>O Elo vem de 40 partidas por nível contra o Stockfish 19 com a força limitada, jogadas pelo mesmo código e pelo mesmo motor WebAssembly do app. É a escala do Stockfish, que ele diz ser parecida com a do CCRL Blitz, e não uma nota oficial. Com tão poucas partidas a margem é de uns ±110 Elo, então Forte e Máximo não se distinguem: pensar 2,8 s em vez de 0,9 s não apareceu como ganho nesta medida. O Iniciante fez só 11% contra o Stockfish mais fraco que existe (1320), e por isso fica sem número. Forte e Máximo jogam por tempo e foram medidos em 4 núcleos de um servidor: num aparelho mais lento, jogam menos. Comandos, semente e logs completos estão em <a href="https://github.com/KyowsAccount/Chess-Engine2/blob/main/tools/medicoes/niveis.md">tools/medicoes/niveis.md</a>.</p>
-    <p>Fora os cinco, há o nível <strong>Personalizado</strong> (só os melhores lances, só os piores ou lances ao acaso), que não tem Elo porque não foi medido, e o modo <strong>Motor contra motor</strong>, em que você escolhe um nível ou estilo para cada lado e assiste, com pausa e velocidade. Os cinco níveis abrem com um livro de 63 linhas escritas à mão; o Personalizado não usa o livro.</p>
+    <div class="tabela">
+      <table>
+        <caption class="vh">Níveis do Stockfish (só no site) e o Elo de cada um</caption>
+        <thead><tr><th scope="col">Nível</th><th scope="col">Como joga</th><th scope="col" class="num">Elo</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Especialista</th><td>Stockfish lite, 0,5 s por lance</td><td class="num">2000 ±100, estimado</td></tr>
+          <tr><th scope="row">Mestre Nacional</th><td>idem</td><td class="num">2200 ±100, estimado</td></tr>
+          <tr><th scope="row">Mestre Internacional</th><td>idem</td><td class="num">2400 ±100, estimado</td></tr>
+          <tr><th scope="row">Grande Mestre</th><td>idem</td><td class="num">2600 ±100, estimado</td></tr>
+          <tr><th scope="row">Super Grande Mestre</th><td>idem</td><td class="num">2800 ±100, estimado</td></tr>
+          <tr><th scope="row">Monstro</th><td>o máximo que o Stockfish deixa limitar (3190)</td><td class="num">3070 ±90</td></tr>
+          <tr><th scope="row">Stockfish sem limite</th><td>sem limite de força; depende do aparelho</td><td class="num">acima de 3190</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>Como ler esses números.</strong> O Elo é a escala do Stockfish 19, que ele diz ser parecida com a do CCRL (de motores). Não é a da FIDE nem a do chess.com, e os nomes de títulos são só referência: um número aqui e o mesmo número de um jogador de verdade não são comparáveis. Cada margem é o intervalo de 95% da medida.</p>
+    <ul>
+      <li><strong>Casual para cima:</strong> 40 partidas por nível contra o Stockfish 19 limitado, jogadas pelo mesmo código e pelo mesmo motor WebAssembly do app. Forte e Máximo não se distinguem (a diferença de 10 Elo cabe folgada na margem) e jogam por tempo, medidos em 4 núcleos de um servidor: num aparelho mais lento, jogam menos.</li>
+      <li><strong>Abaixo do Casual:</strong> o Stockfish não aceita ser limitado abaixo de 1320, então não há régua. Cada degrau jogou 200 partidas contra o vizinho de cima, a partir do Casual. Por isso a margem cresce degrau a degrau (de ±130 a ±170) e os números saem marcados como estimados. Uma conferência independente (o antigo Iniciante, medido por outro caminho) bateu dentro da margem, mas o centro da cadeia ficou uns 145 Elo abaixo.</li>
+      <li><strong>Stockfish do site:</strong> a versão lite tem uma rede neural pequena e joga uns 95 Elo abaixo do número do próprio <code>UCI_Elo</code> (medido em 2200, 2800 e 3190, 60 partidas cada). Cada nível usa o limite do alvo mais 95, e a conferência direta ficou dentro de ±100. O Monstro, no teto de 3190, vale o que o lite mede ali. Sem limite, o lite faz 80% contra o 3190 do Stockfish completo, mais do que a faixa em que a medida é confiável, então só dizemos que passa de 3190.</li>
+      <li><strong>Não medido:</strong> o nível Personalizado, o lite no navegador (só em Node), e qualquer nível contra humanos.</li>
+    </ul>
+    <p>Comandos, semente, controle de tempo e os logs completos estão em <a href="https://github.com/KyowsAccount/Chess-Engine2/blob/main/tools/medicoes/niveis.md">tools/medicoes/niveis.md</a>.</p>
+    <p>Além dos níveis, há o <strong>Personalizado</strong> (só os melhores lances, só os piores ou lances ao acaso) e o modo <strong>Motor contra motor</strong>, em que você escolhe um nível ou estilo para cada lado e assiste, com pausa e velocidade. Os níveis do Mapinguari abrem com um livro de 63 linhas escritas à mão (nos degraus fracos, o erro também pode trocar um lance do livro); o Personalizado e os do Stockfish não usam o livro.</p>
+
+    <h3>Analisar com o Stockfish</h3>
+    <p>Aqui no site, o seletor <strong>Análise por</strong> troca quem avalia a posição e rotula os lances: o Mapinguari (profundidade 6, funciona sem internet), o Stockfish 19 lite (profundidade 12) ou os dois, com o número de cada um ao lado da barra. Vale também no motor contra motor, para ver quem está melhor segundo cada motor. O Stockfish é um programa à parte, com licença GPL-3.0; a licença, a origem e o código-fonte estão em <a href="https://github.com/KyowsAccount/Chess-Engine2/tree/main/docs/stockfish">docs/stockfish</a>. O arquivo <code>xadrez.html</code> baixado não o inclui.</p>
   </section>
 
   <section id="motor">
@@ -444,8 +475,9 @@ tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --
     <ul>
       <li>40 verificações do motor em WebAssembly, que precisa dar o mesmo lance e os mesmos nós que o nativo.</li>
       <li>11 do livro de aberturas e 51 dos rótulos.</li>
-      <li>26 dos níveis: a escolha do lance, o nível personalizado, o Elo de cada nível e o adaptador que serve para medi-los.</li>
-      <li>58 no navegador, abrindo o app de verdade, jogando, desfazendo, virando o tabuleiro, promovendo, revendo a partida pelos botões, vendo o fim de partida (xeque-mate e empate), jogando no nível personalizado e pondo dois motores para jogar um contra o outro.</li>
+      <li>33 dos níveis: a escolha do lance, o erro sorteado dos degraus fracos, o nível personalizado, o Elo de cada nível e o adaptador que serve para medi-los.</li>
+      <li>59 no navegador, abrindo o app de verdade, jogando, desfazendo, virando o tabuleiro, promovendo, revendo a partida pelos botões, vendo o fim de partida (xeque-mate e empate), jogando no nível personalizado e pondo dois motores para jogar um contra o outro.</li>
+      <li>14 do Stockfish no site, num servidor local que serve a pasta <code>docs/</code>: o Stockfish carrega, o <code>.wasm</code> chega com o tipo certo, joga contra o nível do Stockfish, troca a análise (Mapinguari, Stockfish, os dois) e joga motor contra motor. O GitHub Pages em si só se confirma depois de publicado.</li>
       <li>15 testes unitários do juiz e da estatística, em Rust.</li>
       <li>Provas de que o juiz e o verificador de análise <em>reprovam</em> motores defeituosos de propósito.</li>
     </ul>
