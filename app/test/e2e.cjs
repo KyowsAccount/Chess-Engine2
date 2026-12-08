@@ -38,6 +38,27 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
   check('o motor respondeu com um lance legal', p.length === 2 && /^[a-hNBRQKO]/.test(p[1].san), p);
   await shot('02-jogo');
 
+  // 1b) revisão: o motivo do rótulo e os cinco botões
+  const playLabel = () => page.evaluate(() => document.getElementById('nav-play').getAttribute('aria-label'));
+  await page.click('#moves .mv[data-i="1"]');
+  check('o motivo do lance visto aparece (1.e4 é abertura conhecida)', /abertura conhecido/i.test(await text('#why')), await text('#why'));
+  await page.click('#nav-first');
+  check('primeiro lance: posição inicial, e voltar fica desligado', await page.evaluate(() => S.view === 0 && $('nav-first').disabled && $('nav-prev').disabled && !$('nav-next').disabled));
+  await page.click('#nav-next');
+  check('avançar um lance', await page.evaluate(() => S.view === 1));
+  await page.click('#nav-next'); await page.click('#nav-prev');
+  check('voltar um lance', await page.evaluate(() => S.view === 1));
+  await page.click('#nav-last');
+  check('último lance: volta à partida, e avançar fica desligado', await page.evaluate(() => S.view === S.plies.length && $('nav-next').disabled && $('nav-last').disabled));
+  await page.click('#nav-play');
+  check('reproduzir recomeça do início e o botão vira "Pausar"', (await page.evaluate(() => S.view)) === 0 && (await playLabel()) === 'Pausar');
+  await waitFor(() => S.view === S.plies.length && document.getElementById('nav-play').getAttribute('aria-label') === 'Reproduzir partida');
+  check('a reprodução para sozinha no último lance', true);
+  await page.click('#nav-play'); await page.click('#nav-play');
+  check('pausar no meio: o botão volta a "Reproduzir partida" e a partida fica onde estava', (await playLabel()) === 'Reproduzir partida' && (await page.evaluate(() => S.view)) < 2);
+  await page.click('#nav-play'); await page.click('#nav-last');
+  check('navegar à mão durante a reprodução a interrompe', (await playLabel()) === 'Reproduzir partida');
+
   // 2) desfazer volta ao começo
   await page.click('#btn-undo');
   // S.plies esvazia na hora, mas o tabuleiro só é redesenhado depois da resposta do worker; o botão Desfazer
@@ -84,6 +105,14 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
   check('fim de partida: xeque-mate, o motor venceu', /Xeque-mate\. O motor venceu/.test(await text('#status')));
   check('g4 (mate do tolo) é Capivarada', p[2].label === 'capivarada', p);
   check('resumo da partida aparece', await page.locator('#summary').isVisible());
+  await page.click('#moves .mv[data-i="3"]');
+  const whyG4 = await text('#why');
+  check('motivo da capivarada (g4): joga fora a partida e cita o mate', /Joga fora a partida/.test(whyG4) && /mate em 1/.test(whyG4), whyG4);
+  await page.click('#moves .mv[data-i="4"]');
+  check('motivo do xeque-mate (Qh4#): "Dá xeque-mate."', /Dá xeque-mate\./.test(await text('#why')), await text('#why'));
+  await page.click('#nav-first'); await page.click('#nav-play');
+  await page.evaluate(async () => { await newGame('w', 'medio'); });
+  check('nova partida interrompe a reprodução', (await playLabel()) === 'Reproduzir partida');
   await shot('03-fim');
 
   // 8) promoção: posição montada, o seletor aparece e a dama é escolhida

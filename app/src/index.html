@@ -28,6 +28,14 @@
     </header>
     <p class="opening" id="opening"></p>
     <ol class="moves" id="moves" aria-label="Lances da partida"></ol>
+    <div class="nav" role="group" aria-label="Navegar pelos lances">
+      <button id="nav-first" type="button" aria-label="Primeiro lance" title="Primeiro lance (Home)" disabled><svg><use href="#i-first"/></svg></button>
+      <button id="nav-prev" type="button" aria-label="Voltar um lance" title="Voltar um lance (seta para a esquerda)" disabled><svg><use href="#i-prev"/></svg></button>
+      <button id="nav-play" type="button" aria-label="Reproduzir partida" title="Reproduzir partida" disabled><svg><use href="#i-play"/></svg></button>
+      <button id="nav-next" type="button" aria-label="Avançar um lance" title="Avançar um lance (seta para a direita)" disabled><svg><use href="#i-next"/></svg></button>
+      <button id="nav-last" type="button" aria-label="Último lance" title="Último lance (End)" disabled><svg><use href="#i-last"/></svg></button>
+    </div>
+    <div class="why" id="why" aria-live="polite"></div>
     <p class="status" id="status" role="status" aria-live="polite"></p>
     <div class="summary" id="summary" hidden></div>
     <div class="actions">
@@ -38,7 +46,7 @@
     <details>
       <summary>Como os rótulos funcionam</summary>
       <ul id="legend"></ul>
-      <p>O motor avalia a posição antes e depois de cada lance (profundidade 6, duas linhas) e compara com o melhor lance dele. Por isso o rótulo é a opinião deste motor, que é bem mais fraco que um Stockfish, e não a de uma análise profunda. Brilhante é raro: exige um sacrifício que vale a pena sob a melhor defesa.</p>
+      <p>O motor avalia a posição antes e depois de cada lance (profundidade 6, duas linhas) e compara com o melhor lance dele. Por isso o rótulo é a opinião deste motor, que é bem mais fraco que um Stockfish, e não a de uma análise profunda. Brilhante é raro: exige um sacrifício que vale a pena sob a melhor defesa. Ótimo é o melhor lance quando todos os outros perdem bastante; retomar na casa do lance anterior ou dar mate nunca vale Ótimo. Chance perdida aparece quando o adversário errou, você tinha vantagem de verdade e seu lance devolve parte dela. Clique em qualquer lance para ver o motivo do rótulo.</p>
     </details>
   </aside>
 </main>

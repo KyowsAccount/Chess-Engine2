@@ -37,14 +37,18 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 function badge(id, extra = '') {
   if (!id) return '';
   const l = LABELS[id];
-  const inner = id === 'brilhante' ? '!!' : id === 'excelente' ? '!' : id === 'bom' ? '<svg><use href="#check"/></svg>'
-    : id === 'livro' ? '<svg><use href="#book"/></svg>' : id === 'imprecisao' ? '?!' : id === 'erro' ? '?'
+  // Glifos provisórios, cada um diferente dos outros (a cor sozinha não distingue); a arte final vem na fase do visual.
+  const inner = id === 'brilhante' ? '!!' : id === 'otimo' ? '!' : id === 'melhor' ? '<svg><use href="#star"/></svg>'
+    : id === 'excelente' ? '<svg><use href="#check"/></svg>' : id === 'bom' ? '+'
+    : id === 'livro' ? '<svg><use href="#book"/></svg>' : id === 'imprecisao' ? '?!' : id === 'chanceperdida' ? '×' : id === 'erro' ? '?'
     : '<svg><use href="#capy"/></svg>';
   return `<span class="badge b-${id} ${extra}" style="--c:${l.cor}" title="${l.nome}">${inner}</span>`;
 }
 $('legend').innerHTML = Object.entries(LABELS).map(([id, l]) => {
   const what = { livro: 'lance de abertura conhecido', brilhante: 'quase o melhor lance, com um sacrifício que compensa',
-    excelente: 'o melhor lance ou quase', bom: 'perde pouco', imprecisao: 'perde um pouco de vantagem', erro: 'perde bastante',
+    otimo: 'o melhor lance, e era o único bom', melhor: 'o melhor lance do motor, ou um equivalente',
+    excelente: 'quase o melhor lance', bom: 'perde pouco', imprecisao: 'perde um pouco de vantagem',
+    chanceperdida: 'o adversário errou e você devolveu parte da vantagem', erro: 'perde bastante',
     capivarada: 'joga fora a partida' }[id];
   return `<li>${badge(id)}<span><b>${l.nome}</b>: ${what}</span></li>`;
 }).join('');
@@ -80,13 +84,15 @@ const adapter = { material: (f) => rules.material(f), step: (f, m) => rules.step
 
 async function labelLater(ply, gid) {
   try {
+    const i = S.plies.indexOf(ply);
     const r = await labelPly({
       analyze: async (fen) => { const lines = await analyzeCached(fen); if (!lines) throw new Error('cancelado'); return lines; },
       engine: adapter, fenBefore: ply.fenBefore, fenAfter: ply.fenAfter, uci: ply.uci, moverIsWhite: ply.white,
       legalCount: ply.legalCount, inBook: ply.inBook, afterStatus: ply.status,
+      prev: i > 0 ? S.plies[i - 1] : null, opening: BOOK.names[keyOf(ply.fenAfter)] || '',
     });
     if (gid !== S.gid) return;
-    ply.label = r.id || 'nenhum'; ply.loss = r.loss; ply.best = r.best;
+    ply.label = r.id || 'nenhum'; ply.loss = r.loss; ply.best = r.best; ply.reason = r.reason;
     render();
   } catch (e) { /* cancelado por nova partida ou desfazer: some da fila */ }
 }
@@ -156,6 +162,7 @@ async function engineTurn() {
 }
 
 async function newGame(color, level) {
+  stopPlay();
   S.gid++; S.level = level;
   S.human = color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
   S.orientation = S.human;
@@ -172,6 +179,7 @@ async function newGame(color, level) {
 
 async function undo() {
   if (!S.plies.length) return;
+  stopPlay();
   S.gid++; S.thinking = false; S.over = null; S.selected = null;
   do { S.plies.pop(); S.fens.pop(); } while (S.plies.length && turnOf(curFen()) !== S.human);
   S.view = S.plies.length;
@@ -300,7 +308,23 @@ function renderSummary() {
   box.hidden = false;
 }
 
-function render() { renderBoard(); renderMoves(); renderStrip(); renderEval(); renderStatus(); renderSummary(); }
+// O motivo do rótulo do lance que está sendo visto (o da partida ou o da revisão).
+function renderWhy() {
+  const box = $('why'), p = S.view > 0 ? S.plies[S.view - 1] : null;
+  if (!p) { box.innerHTML = '<p>Clique num lance da lista para ver por que ele recebeu o rótulo.</p>'; return; }
+  const named = p.label && p.label !== 'nenhum';
+  box.innerHTML = `<div class="why-head">${named ? badge(p.label) : ''}<b>${p.san}</b>${named ? `<span>${LABELS[p.label].nome}</span>` : ''}</div><p></p>`;
+  box.querySelector('p').textContent = p.reason || 'Calculando o rótulo…';
+}
+
+function renderNav() {
+  const n = S.plies.length;
+  $('nav-first').disabled = $('nav-prev').disabled = S.view === 0;
+  $('nav-next').disabled = $('nav-last').disabled = S.view === n;
+  $('nav-play').disabled = n === 0;
+}
+
+function render() { renderBoard(); renderMoves(); renderStrip(); renderEval(); renderStatus(); renderSummary(); renderWhy(); renderNav(); }
 
 // ---------- entrada: clicar, arrastar, teclado ----------
 function tryMove(from, to) {
@@ -354,14 +378,36 @@ function go(i) {
   S.view = Math.max(0, Math.min(S.plies.length, i)); S.selected = null;
   render(); updateEval();
 }
-$('moves').addEventListener('click', (e) => { const b = e.target.closest('.mv'); if (b) go(+b.dataset.i); });
-$('strip').addEventListener('click', (e) => { const b = e.target.closest('.tick'); if (b) go(+b.dataset.i); });
+// Reprodução automática da partida: um lance a cada 0,9 s, até o último. Qualquer navegação manual para.
+let player = null;
+function setPlayIcon() {
+  const label = player ? 'Pausar' : 'Reproduzir partida';
+  $('nav-play').innerHTML = `<svg><use href="#i-${player ? 'pause' : 'play'}"/></svg>`;
+  $('nav-play').setAttribute('aria-label', label); $('nav-play').title = label;
+}
+function stopPlay() { if (player) { clearInterval(player); player = null; setPlayIcon(); } }
+function togglePlay() {
+  if (player) return stopPlay();
+  if (!S.plies.length) return;
+  if (live()) go(0);  // no último lance, recomeça do início
+  player = setInterval(() => { go(S.view + 1); if (live()) stopPlay(); }, 900);
+  setPlayIcon();
+}
+function navigate(i) { stopPlay(); go(i); }
+
+$('moves').addEventListener('click', (e) => { const b = e.target.closest('.mv'); if (b) navigate(+b.dataset.i); });
+$('strip').addEventListener('click', (e) => { const b = e.target.closest('.tick'); if (b) navigate(+b.dataset.i); });
+$('nav-first').onclick = () => navigate(0);
+$('nav-prev').onclick = () => navigate(S.view - 1);
+$('nav-next').onclick = () => navigate(S.view + 1);
+$('nav-last').onclick = () => navigate(S.plies.length);
+$('nav-play').onclick = togglePlay;
 window.addEventListener('keydown', (e) => {
   if ($('dlg').open || /input|textarea/i.test(e.target.tagName)) return;
-  if (e.key === 'ArrowLeft') { go(S.view - 1); e.preventDefault(); }
-  else if (e.key === 'ArrowRight') { go(S.view + 1); e.preventDefault(); }
-  else if (e.key === 'Home') { go(0); e.preventDefault(); }
-  else if (e.key === 'End') { go(S.plies.length); e.preventDefault(); }
+  if (e.key === 'ArrowLeft') { navigate(S.view - 1); e.preventDefault(); }
+  else if (e.key === 'ArrowRight') { navigate(S.view + 1); e.preventDefault(); }
+  else if (e.key === 'Home') { navigate(0); e.preventDefault(); }
+  else if (e.key === 'End') { navigate(S.plies.length); e.preventDefault(); }
 });
 
 $('btn-flip').onclick = () => { S.orientation = S.orientation === 'w' ? 'b' : 'w'; render(); };
