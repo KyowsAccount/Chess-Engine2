@@ -4,6 +4,11 @@ O app tem três famílias de níveis, e cada uma é medida de um jeito. Todos os
 inteira da ferramenta) estão em `tools/medicoes/logs/`. Em todas as rodadas: **zero lances ilegais, zero estouros de tempo,
 zero travadas**, nos dois lados.
 
+**Reprodutibilidade.** A semente (1000, 500…) fixa só as aberturas sorteadas pela ferramenta. Os adaptadores não recebem
+`Seed`, então o sorteio dos próprios níveis (a escolha entre lances perto do melhor e o `erro`) usa `Math.random`: **rodar de
+novo dá partidas diferentes**, com o mesmo Elo dentro da margem. Não acrescentei `Seed` depois, para não invalidar as rodadas
+que já existem.
+
 **Escala.** É a escala do Stockfish 19 limitado, que ele diz ser aproximadamente a do CCRL Blitz (motores). Não é a da FIDE,
 nem a do chess.com ou do Lichess. Os nomes de títulos (Mestre Nacional, Grande Mestre…) nos níveis do Stockfish são só
 referência.
@@ -101,8 +106,9 @@ ELO_LITE=N tools/medicoes/medir_sf_lite.sh ELO 60 10000+200 3 2000   # lite em N
 
 - **O lite joga uns 95 Elo abaixo do número do `UCI_Elo`**: média ponderada das três primeiras linhas, **−96 ±48**.
 - **Compensação.** Cada nível do Stockfish usa o `UCI_Elo` do alvo mais 95 (alvo 2200 → `UCI_Elo` 2295). As duas últimas linhas
-  conferem isso direto: 2895 contra 2800 deu 49% (o esperado), e 2295 contra 2200 deu 38% (−83, de −179 a +3). Juntas, as duas
-  ficam uns 40 Elo abaixo do alvo, ±60: dentro da margem de ±100 que o app mostra, e por isso "(estimado)". Os níveis 2000,
+  conferem isso direto: 2895 contra 2800 deu 49% (o esperado), mas **2295 contra 2200 não confirmou**: deu 38% (−83, de −179 a
+  +3), ou seja, o nível de 2200 mediu uns 2117 (2021 a 2203), e o app mostra 2200 ±100. Juntas, as duas ficam uns 40 Elo abaixo
+  do alvo, ±60: dentro da margem de ±100 que o app mostra, mas no limite de baixo. Por isso "(estimado)". Os níveis 2000,
   2400 e 2600 não foram medidos; são interpolação (2000 ainda sai um pouco da faixa medida).
 - **Monstro.** O teto do Stockfish é `UCI_Elo` 3190, onde não dá para compensar. O lite mede ali 3190 − 120 = **3070 ±90**
   (medido, sem "estimado").
