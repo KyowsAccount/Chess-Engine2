@@ -34,6 +34,13 @@ extern Bitboard Rays[DIR_NB][64];    // da casa até a borda, sem incluir a casa
 extern Bitboard Between[64][64];     // casas estritamente entre duas casas alinhadas (senão 0)
 extern Bitboard Line[64][64];        // linha inteira (coluna, fileira ou diagonal) que passa pelas duas (senão 0)
 
+// Chaves aleatórias fixas para o hash da posição (Zobrist): uma por (peça, casa), uma para a vez das pretas,
+// uma por combinação de direitos de roque e uma por coluna de en passant. Preenchidas por init_bitboards().
+extern uint64_t ZobristPiece[16][64];  // índice: a peça (1..6 brancas, 9..14 pretas)
+extern uint64_t ZobristSide;
+extern uint64_t ZobristCastle[16];
+extern uint64_t ZobristEp[8];
+
 // Precisa ser chamada uma vez antes de qualquer outra coisa.
 void init_bitboards();
 

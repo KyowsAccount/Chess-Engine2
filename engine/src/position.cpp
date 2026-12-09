@@ -27,7 +27,18 @@ constexpr const char* PIECE_CHARS = " PNBRQK  pnbrqk";
 
 }  // namespace
 
+uint64_t Position::compute_key() const {
+  uint64_t k = 0;
+  for (Square s = 0; s < 64; ++s)
+    if (board_[s] != NO_PIECE) k ^= ZobristPiece[board_[s]][s];
+  if (side_ == BLACK) k ^= ZobristSide;
+  k ^= ZobristCastle[castling_];
+  if (ep_ != NO_SQUARE) k ^= ZobristEp[file_of(ep_)];
+  return k;
+}
+
 void Position::put_piece(Piece pc, Square s) {
+  key_ ^= ZobristPiece[pc][s];
   board_[s] = pc;
   by_type_[type_of(pc)] |= bit(s);
   by_color_[color_of(pc)] |= bit(s);
@@ -35,6 +46,7 @@ void Position::put_piece(Piece pc, Square s) {
 
 void Position::remove_piece(Square s) {
   const Piece pc = board_[s];
+  key_ ^= ZobristPiece[pc][s];
   by_type_[type_of(pc)] ^= bit(s);
   by_color_[color_of(pc)] ^= bit(s);
   board_[s] = NO_PIECE;
@@ -42,6 +54,7 @@ void Position::remove_piece(Square s) {
 
 void Position::move_piece(Square from, Square to) {
   const Piece pc = board_[from];
+  key_ ^= ZobristPiece[pc][from] ^ ZobristPiece[pc][to];
   const Bitboard both = bit(from) | bit(to);
   by_type_[type_of(pc)] ^= both;
   by_color_[color_of(pc)] ^= both;
@@ -134,6 +147,7 @@ bool Position::set_fen(const std::string& fen) {
 
   p.halfmove_ = halfmove;
   p.fullmove_ = fullmove;
+  p.key_ = p.compute_key();
   *this = p;
   return true;
 }
@@ -189,6 +203,7 @@ void Position::do_move(Move m, StateInfo& st) {
   const int flags = m.flags();
   const Piece moving = board_[from];
 
+  st.key = key_;
   st.castling = castling_;
   st.ep = ep_;
   st.halfmove = halfmove_;
@@ -218,9 +233,14 @@ void Position::do_move(Move m, StateInfo& st) {
   else if (flags == QUEEN_CASTLE) move_piece(to - 2, to + 1);  // torre a -> d
   else if (flags == DOUBLE_PUSH) ep_ = (from + to) / 2;
 
+  const int old_castling = castling_;
   castling_ &= kCastleMask.v[from] & kCastleMask.v[to];
   if (us == BLACK) ++fullmove_;
   side_ = ~us;
+
+  key_ ^= ZobristSide ^ ZobristCastle[old_castling] ^ ZobristCastle[castling_];
+  if (st.ep != NO_SQUARE) key_ ^= ZobristEp[file_of(st.ep)];
+  if (ep_ != NO_SQUARE) key_ ^= ZobristEp[file_of(ep_)];
 }
 
 void Position::undo_move(Move m, const StateInfo& st) {
@@ -247,6 +267,7 @@ void Position::undo_move(Move m, const StateInfo& st) {
   castling_ = st.castling;
   ep_ = st.ep;
   halfmove_ = st.halfmove;
+  key_ = st.key;  // desfazer as peças já mexeu na chave; o valor guardado é o certo (inclui vez, roque e en passant)
 }
 
 }  // namespace chess

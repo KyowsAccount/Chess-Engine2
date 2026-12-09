@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdlib>
+#include <vector>
 
 #include "eval.h"
 #include "movegen.h"
@@ -12,6 +13,96 @@ namespace chess {
 namespace {
 
 using Clock = std::chrono::steady_clock;  // monotônico: só serve para medir duração
+
+// ---------------------------------------------------------------------------
+// Tabela de transposição. Cada entrada guarda, para uma posição (pela chave Zobrist), o que a busca descobriu: o melhor
+// lance, a pontuação e se ela é exata ou só um limite. Uma posição alcançada por outro caminho reaproveita isso.
+// ---------------------------------------------------------------------------
+enum Bound : uint8_t { BOUND_UPPER = 1, BOUND_LOWER = 2, BOUND_EXACT = 3 };
+
+struct TTEntry {
+  uint64_t key;
+  int16_t score;
+  uint16_t move;
+  int8_t depth;
+  uint8_t bound;
+  uint8_t epoch;  // vale só se for igual ao epoch da tabela: tt_clear() só soma 1, sem apagar nada
+  uint8_t age;    // qual busca gravou; entradas de buscas antigas podem ser substituídas
+};
+static_assert(sizeof(TTEntry) == 16, "a entrada da tabela deve ter 16 bytes");
+
+class TranspositionTable {
+ public:
+  void resize(int megabytes) {
+    uint64_t entries = uint64_t(std::max(1, megabytes)) * 1024 * 1024 / sizeof(TTEntry);
+    uint64_t pow2 = 1024;
+    while (pow2 * 2 <= entries) pow2 *= 2;
+    table_.assign(pow2, TTEntry{});
+    mask_ = pow2 - 1;
+    epoch_ = 1;
+  }
+
+  void clear() {
+    ensure();
+    if (++epoch_ == 0) {  // deu a volta nos 256 valores: entradas muito antigas voltariam a valer, então apaga de verdade
+      std::fill(table_.begin(), table_.end(), TTEntry{});
+      epoch_ = 1;
+    }
+  }
+
+  void new_search() { ensure(); ++age_; }
+
+  bool probe(uint64_t key, TTEntry& out) const {
+    const TTEntry& e = table_[key & mask_];
+    if (e.epoch != epoch_ || e.key != key) return false;
+    out = e;
+    return true;
+  }
+
+  void store(uint64_t key, int depth, int score, Bound bound, Move move) {
+    TTEntry& e = table_[key & mask_];
+    const bool valid = e.epoch == epoch_;
+    const bool same = valid && e.key == key;
+    // Substitui se a casa está livre, se é a mesma posição, se a entrada é de uma busca antiga ou se esta é tão funda
+    // quanto a guardada. Uma posição já gravada nesta busca com mais profundidade não é trocada por uma rasa e inexata.
+    if (valid && !same && e.age == age_ && depth < e.depth) return;
+    if (same && e.age == age_ && depth < e.depth && bound != BOUND_EXACT) return;
+    if (same && move.data == 0) move.data = e.move;  // sem lance novo, fica o antigo
+    e.key = key;
+    e.score = int16_t(score);
+    e.move = move.data;
+    e.depth = int8_t(depth);
+    e.bound = bound;
+    e.epoch = epoch_;
+    e.age = age_;
+  }
+
+ private:
+  void ensure() {
+    if (table_.empty()) resize(TT_DEFAULT_MB);
+  }
+
+  std::vector<TTEntry> table_;
+  uint64_t mask_ = 0;
+  uint8_t epoch_ = 1;
+  uint8_t age_ = 0;
+};
+
+TranspositionTable g_tt;
+
+// Placar de mate depende da distância até a raiz (VALUE_MATE - ply). Na tabela guarda-se a distância a partir do NÓ,
+// para valer em qualquer profundidade em que a posição apareça.
+constexpr int MATE_BOUND = VALUE_MATE - MAX_PLY;
+int score_to_tt(int score, int ply) {
+  if (score >= MATE_BOUND) return score + ply;
+  if (score <= -MATE_BOUND) return score - ply;
+  return score;
+}
+int score_from_tt(int score, int ply) {
+  if (score >= MATE_BOUND) return score - ply;
+  if (score <= -MATE_BOUND) return score + ply;
+  return score;
+}
 
 // Valor de cada tipo de peça só para ordenar lances (peão=1 ... rei=10).
 constexpr int ORDER_VALUE[7] = {0, 1, 3, 3, 5, 9, 10};
@@ -25,6 +116,11 @@ struct Searcher {
   uint64_t nodes = 0;
   bool aborted = false;
   bool can_abort = false;  // a profundidade 1 sempre termina, para existir um lance
+
+  // Chaves das posições no caminho até o nó atual: primeiro o histórico da partida (antes da raiz), depois a raiz e cada
+  // ply da busca. Serve para detectar repetição.
+  std::vector<uint64_t> stack;
+  int base = 0;  // quantas chaves de histórico há antes da raiz
 
   Move pv[MAX_PLY][MAX_PLY];  // pv[ply][ply...] é a melhor linha a partir de ply
   int pv_len[MAX_PLY] = {};
@@ -48,6 +144,17 @@ struct Searcher {
     return false;
   }
 
+  // A posição do nó atual já apareceu antes no caminho (na busca ou na partida)? Só olha de dois em dois meios-lances
+  // (mesma vez) e só até o último lance irreversível. Dentro da busca uma repetição basta para valer empate: se um lado
+  // pode repetir, pode repetir de novo.
+  bool is_repetition(int ply) const {
+    const int cur = base + ply;
+    const int limit = std::max(0, cur - pos.halfmove());
+    for (int i = cur - 2; i >= limit; i -= 2)
+      if (stack[i] == stack[cur]) return true;
+    return false;
+  }
+
   // Chamada a cada ~1000 nós: ler o relógio toda hora custaria caro.
   void check_abort() {
     if (!can_abort) return;
@@ -58,8 +165,9 @@ struct Searcher {
 
   // Ordenação: lance da iteração anterior, depois capturas (maior vítima, menor
   // atacante primeiro) e promoções, depois o resto.
-  int order_score(Move m, Move pv_move) const {
+  int order_score(Move m, Move pv_move, Move tt_move = Move()) const {
     if (m == pv_move) return 1'000'000;
+    if (m == tt_move) return 900'000;
     int s = 0;
     if (m.is_capture()) {
       const PieceType victim = m.flags() == EP_CAPTURE ? PAWN : type_of(pos.piece_on(m.to()));
@@ -127,27 +235,62 @@ struct Searcher {
     if ((++nodes & 1023) == 0) check_abort();
     if (aborted) return 0;
 
+    const bool pv_node = beta - alpha > 1;  // janela cheia: o valor exato importa e a linha principal sai daqui
+    const uint64_t key = pos.key();
+    stack[base + ply] = key;
+
+    if (ply > 0) {
+      if (is_repetition(ply)) return 0;                          // empate por repetição
+      if (pos.halfmove() >= 100 && !pos.in_check()) return 0;    // regra dos 50 lances
+    }
+
+    // Tabela de transposição. Nó que não é da linha principal pode parar aqui; na raiz não (o MultiPV exclui lances lá) e
+    // em nó PV também não (cortaria a linha principal).
+    Move tt_move;
+    TTEntry tte;
+    if (g_tt.probe(key, tte)) {
+      tt_move.data = tte.move;
+      if (ply > 0 && !pv_node && tte.depth >= depth) {
+        const int s = score_from_tt(tte.score, ply);
+        if (tte.bound == BOUND_EXACT || (tte.bound == BOUND_LOWER && s >= beta) || (tte.bound == BOUND_UPPER && s <= alpha))
+          return s;
+      }
+    }
+
     MoveList list;
     generate_legal(pos, list);
     if (list.count == 0) return pos.in_check() ? -VALUE_MATE + ply : 0;  // mate ou afogamento
 
     const Move pv_move = (on_pv && ply < prev_pv_len) ? prev_pv[ply] : Move();
     int scores[256];
-    for (int i = 0; i < list.count; ++i) scores[i] = order_score(list.moves[i], pv_move);
+    for (int i = 0; i < list.count; ++i) scores[i] = order_score(list.moves[i], pv_move, tt_move);
 
+    const int alpha_orig = alpha;
     int best = -VALUE_INF;
+    Move best_move;
+    int searched = 0;
     StateInfo st;
     for (int i = 0; i < list.count; ++i) {
       pick_best(list, scores, i);
       const Move m = list.moves[i];
       if (ply == 0 && is_excluded(m)) continue;
       pos.do_move(m, st);
-      const int score = -negamax(depth - 1, -beta, -alpha, ply + 1, on_pv && m == pv_move);
+      int score;
+      if (searched == 0) {
+        score = -negamax(depth - 1, -beta, -alpha, ply + 1, on_pv && m == pv_move);
+      } else {
+        // PVS: os demais lances só precisam provar que não passam de alpha (janela nula). Se passarem, busca de novo
+        // com a janela cheia para saber o valor de verdade.
+        score = -negamax(depth - 1, -alpha - 1, -alpha, ply + 1, false);
+        if (score > alpha && score < beta) score = -negamax(depth - 1, -beta, -alpha, ply + 1, false);
+      }
       pos.undo_move(m, st);
+      ++searched;
       if (aborted) return 0;
 
       if (score > best) {
         best = score;
+        best_move = m;
         if (score > alpha) {
           alpha = score;
           pv[ply][ply] = m;
@@ -157,11 +300,17 @@ struct Searcher {
         }
       }
     }
+
+    const Bound bound = best >= beta ? BOUND_LOWER : (best > alpha_orig ? BOUND_EXACT : BOUND_UPPER);
+    g_tt.store(key, depth, score_to_tt(best, ply), bound, bound == BOUND_UPPER ? Move() : best_move);
     return best;
   }
 };
 
 }  // namespace
+
+void tt_resize(int megabytes) { g_tt.resize(megabytes); }
+void tt_clear() { g_tt.clear(); }
 
 SearchResult search(Position& pos, const Limits& limits, std::atomic<bool>& stop,
                     const InfoCallback& on_info) {
@@ -172,7 +321,11 @@ SearchResult search(Position& pos, const Limits& limits, std::atomic<bool>& stop
   if (root.count == 0) return result;
   result.best = root.moves[0];  // plano B: se nada terminar, ainda é um lance legal
 
+  g_tt.new_search();
   Searcher s(pos, limits, stop);
+  s.base = int(limits.history.size());
+  s.stack = limits.history;
+  s.stack.resize(s.base + MAX_PLY + 2);
   const int max_depth = std::min(limits.max_depth, MAX_PLY - 1);
   const int lines = std::max(1, std::min(limits.multipv, root.count));  // nunca mais linhas que lances
 

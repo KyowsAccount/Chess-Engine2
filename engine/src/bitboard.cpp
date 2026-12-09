@@ -8,8 +8,21 @@ Bitboard PawnAttacks[2][64];
 Bitboard Rays[DIR_NB][64];
 Bitboard Between[64][64];
 Bitboard Line[64][64];
+uint64_t ZobristPiece[16][64];
+uint64_t ZobristSide;
+uint64_t ZobristCastle[16];
+uint64_t ZobristEp[8];
 
 namespace {
+
+// Gerador de números pseudoaleatórios (splitmix64) com semente fixa: as chaves são sempre as mesmas, então o hash de uma
+// posição é reproduzível entre execuções, entre o motor nativo e o WebAssembly.
+uint64_t splitmix64(uint64_t& state) {
+  uint64_t z = (state += 0x9E3779B97F4A7C15ULL);
+  z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
+  z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
+  return z ^ (z >> 31);
+}
 
 // Deslocamento de coluna e de fileira de cada Direction.
 constexpr int DF[DIR_NB] = {0, 1, 1, 1, 0, -1, -1, -1};
@@ -20,6 +33,13 @@ constexpr bool on_board(int f, int r) { return f >= 0 && f < 8 && r >= 0 && r < 
 }  // namespace
 
 void init_bitboards() {
+  uint64_t seed = 0x4D6170696E677561ULL;  // "Mapingua"
+  for (auto& row : ZobristPiece)
+    for (uint64_t& k : row) k = splitmix64(seed);
+  ZobristSide = splitmix64(seed);
+  for (uint64_t& k : ZobristCastle) k = splitmix64(seed);
+  for (uint64_t& k : ZobristEp) k = splitmix64(seed);
+
   static const int KNIGHT_JUMPS[8][2] = {{1, 2}, {2, 1}, {2, -1}, {1, -2},
                                          {-1, -2}, {-2, -1}, {-2, 1}, {-1, 2}};
 

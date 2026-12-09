@@ -136,6 +136,10 @@ EXPORT(w_analyze) int w_analyze(int depth, int movetime_ms, int multipv) {
   Position pos;
   if (!load(pos)) return -1;
 
+  // Tabela de transposição zerada a cada análise: o resultado de uma posição não depende do que foi analisado antes
+  // (o rótulo de um lance tem de ser o mesmo em qualquer ordem). Limpar custa tempo constante.
+  tt_clear();
+
   Limits limits;
   limits.max_depth = depth > 0 ? depth : 1;
   limits.multipv = multipv > 0 ? multipv : 1;
