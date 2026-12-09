@@ -248,3 +248,38 @@ Contra as metas do usuário (uns 250, 500, 700, 900 e 1000) todos os degraus fic
 3. Nova cadeia, **semente 8000**, 200 partidas, só `Level` (sem `Config`), faixa 15–85%: int3×amador, int2×int3, int1×int2, ini2×int1, ini1×ini2. O elo amador×casual não muda (o Amador não mudou) e vale o da semente 7000.
 4. **No máximo duas tentativas.** A segunda refaz só os degraus que ficaram fora de ±50, reinterpolando com todos os pontos medidos. O que ainda ficar fora é publicado com o valor medido, e é dito.
 5. A margem publicada é a de sempre: raiz da soma dos quadrados da margem do Casual (±64) e da de cada elo até o degrau. Continuam marcados "(estimado)".
+
+### Resultado da cadeia recalibrada (tentativa 1, semente 8000) — todos os degraus na meta
+
+Zero lances ilegais, estouros de tempo ou travadas, nos dois lados, nos cinco elos. Todos entre 15% e 85% (19,0% a 40,0%). O elo amador×casual é o da semente 7000 (−246, o Amador não mudou).
+
+| Degrau (id, `erro`) | Contra | V E D | Placar | Diferença do vizinho (95%) | Elo acumulado ±95% | Meta | Desvio | Publicado |
+|---|---|---|---|---|---|---|---|---|
+| Amador (`amador`, 5,5%) | Casual | +27 =24 −149 | 19,5% | −246 (−307 a −196) | 1082 ±85 | — | — | ≈ 1080 ±90 |
+| Intermediário III (`int3`, 8,5%) | Amador | +70 =20 −110 | 40,0% | −70 (−119 a −25) | 1012 ±97 | 1000 | +12 | ≈ 1010 ±100 |
+| Intermediário II (`int2`, 12%) | Int. III | +71 =17 −112 | 39,8% | −72 (−121 a −26) | 939 ±108 | 900 | +39 | ≈ 940 ±110 |
+| Intermediário I (`int1`, 22%) | Int. II | +33 =10 −157 | 19,0% | −252 (−318 a −198) | 688 ±123 | 700 | −12 | ≈ 690 ±130 |
+| Iniciante II (`ini2`, 32%) | Int. I | +34 =28 −138 | 24,0% | −200 (−256 a −153) | 487 ±134 | 500 | −13 | ≈ 490 ±140 |
+| Iniciante I (`ini1`, 46%) | Iniciante II | +30 =25 −145 | 21,2% | −228 (−286 a −178) | 260 ±144 | 250 | +10 | ≈ 260 ±150 |
+
+Logs: `logs/cadeia-<degrau>-contra-<vizinho>-200p-s8000.log`. Os cinco ficaram dentro de ±50 da meta **na primeira tentativa** (o mais longe é o Int. II, +39), então não houve segunda. Nenhum elo foi descartado ou refeito.
+
+Margens publicadas: raiz da soma dos quadrados da margem do Casual (±64) e da de cada elo até o degrau, arredondada para cima de 10 em 10, como na Fase 5.
+
+### Números que valem depois da Fase 7
+
+| Nível | Antes | Agora |
+|---|---|---|
+| Iniciante I | 240 ±170 | **260 ±150** (estimado) |
+| Iniciante II | 470 ±170 | **490 ±140** (estimado) |
+| Intermediário I | 650 ±160 | **690 ±130** (estimado) |
+| Intermediário II | 920 ±150 | **940 ±110** (estimado) |
+| Intermediário III | 970 ±140 | **1010 ±100** (estimado) |
+| Amador | 1120 ±130 | **1080 ±90** (estimado) |
+| Casual | 1370 ±120 | **1330 ±70** |
+| Avançado | 1700 ±110 | **1810 ±110** |
+| Forte | 2060 ±110 | **2180 ±110** |
+| Máximo | 2080 ±120 | **2200 ±120** |
+| Motor nativo (2 s + 30 ms) | ≈ 1930 ±50 | **≈ 2060 ±50** |
+
+O Casual desceu 40 mesmo com a avaliação melhor (dentro das margens: ver a tensão registrada acima), e os degraus fracos mudaram de `erro` justamente para continuarem nas metas. A versão do motor passa de 0.4 para **0.5** (`uci.cpp` e `wasm_api.cpp`); o binário que ganhou o A/B (v2) e o entregue só diferem no nome da versão, como na Fase 5.

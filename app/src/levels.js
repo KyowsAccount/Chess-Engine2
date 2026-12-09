@@ -18,16 +18,16 @@ const levelScoreCp = typeof scoreCp === 'function' ? scoreCp : require('./labels
 const CASUAL = { depth: 3, multipv: 3, margin: 90 };
 
 const LEVELS = {
-  ini1: { nome: 'Iniciante I', desc: 'Joga ao acaso em 46% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.46, elo: { valor: 240, margem: 170, estimado: true } },
-  ini2: { nome: 'Iniciante II', desc: 'Joga ao acaso em 32% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.32, elo: { valor: 470, margem: 170, estimado: true } },
-  int1: { nome: 'Intermediário I', desc: 'Joga ao acaso em 22% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.22, elo: { valor: 650, margem: 160, estimado: true } },
-  int2: { nome: 'Intermediário II', desc: 'Joga ao acaso em 12% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.12, elo: { valor: 920, margem: 150, estimado: true } },
-  int3: { nome: 'Intermediário III', desc: 'Joga ao acaso em 8,5% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.085, elo: { valor: 970, margem: 140, estimado: true } },
-  amador: { nome: 'Amador', desc: 'Joga ao acaso em 5,5% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.055, elo: { valor: 1120, margem: 130, estimado: true } },
-  casual: { nome: 'Casual', desc: 'Vê as ameaças simples', ...CASUAL, elo: { valor: 1370, margem: 120 } },
-  medio: { nome: 'Avançado', desc: 'Joga com cuidado', depth: 5, multipv: 1, elo: { valor: 1700, margem: 110 } },
-  forte: { nome: 'Forte', desc: 'Pensa até 1 segundo por lance', depth: 14, movetime: 900, multipv: 1, elo: { valor: 2060, margem: 110 } },
-  maximo: { nome: 'Máximo', desc: 'Pensa até 3 segundos por lance', depth: 20, movetime: 2800, multipv: 1, elo: { valor: 2080, margem: 120 } },
+  ini1: { nome: 'Iniciante I', desc: 'Joga ao acaso em 46% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.46, elo: { valor: 260, margem: 150, estimado: true } },
+  ini2: { nome: 'Iniciante II', desc: 'Joga ao acaso em 32% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.32, elo: { valor: 490, margem: 140, estimado: true } },
+  int1: { nome: 'Intermediário I', desc: 'Joga ao acaso em 22% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.22, elo: { valor: 690, margem: 130, estimado: true } },
+  int2: { nome: 'Intermediário II', desc: 'Joga ao acaso em 12% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.12, elo: { valor: 940, margem: 110, estimado: true } },
+  int3: { nome: 'Intermediário III', desc: 'Joga ao acaso em 8,5% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.085, elo: { valor: 1010, margem: 100, estimado: true } },
+  amador: { nome: 'Amador', desc: 'Joga ao acaso em 5,5% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.055, elo: { valor: 1080, margem: 90, estimado: true } },
+  casual: { nome: 'Casual', desc: 'Vê as ameaças simples', ...CASUAL, elo: { valor: 1330, margem: 70 } },
+  medio: { nome: 'Avançado', desc: 'Joga com cuidado', depth: 5, multipv: 1, elo: { valor: 1810, margem: 110 } },
+  forte: { nome: 'Forte', desc: 'Pensa até 1 segundo por lance', depth: 14, movetime: 900, multipv: 1, elo: { valor: 2180, margem: 110 } },
+  maximo: { nome: 'Máximo', desc: 'Pensa até 3 segundos por lance', depth: 20, movetime: 2800, multipv: 1, elo: { valor: 2200, margem: 120 } },
   // Stockfish 19 lite do site (WebAssembly), limitado pelo UCI_Elo dele, 0,5 s por lance. O lite joga uns 95 Elo abaixo do número
   // do UCI_Elo (medido em 2200, 2800 e 3190: tools/medicoes/niveis.md), então cada nível usa o UCI_Elo do alvo + 95. O teto do
   // Stockfish é 3190, onde não dá para compensar: o Monstro vale o que o lite mede ali (≈3070). Os nomes são só referência aos
