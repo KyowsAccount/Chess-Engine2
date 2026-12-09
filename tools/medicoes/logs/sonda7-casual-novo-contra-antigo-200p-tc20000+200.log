@@ -1,0 +1,32 @@
+# 2026-12-09T18:34:00Z  commit d5a0384  4 núcleos  sonda: nível casual com o motor NOVO (Fase 7) contra o mesmo nível com o motor ANTIGO (base7.wasm)
+# comando: tools/target/release/chess-tools play --engine1 /tmp/claude-0/s/730983489989/scratchpad/versoes7/nivel_new.sh --engine1-option Level=casual --engine2 /tmp/claude-0/s/730983489989/scratchpad/versoes7/nivel_old.sh --engine2-option Level=casual --games 200 --concurrency 3 --seed 1000 --tc 20000+200
+
+200 partidas, relógio 20000+200 ms por lado, abertura aleatória de 6 meios-lances, semente 1000
+motor 1: Mapinguari-niveis | /tmp/claude-0/s/730983489989/scratchpad/versoes7/nivel_new.sh | opções: Level=casual
+motor 2: Mapinguari-niveis | /tmp/claude-0/s/730983489989/scratchpad/versoes7/nivel_old.sh | opções: Level=casual
+
+Jogo   2 (motor 1 de pretas ): motor 1 vence por xeque-mate em 96 meios-lances
+Jogo   3 (motor 1 de brancas): motor 1 vence por xeque-mate em 173 meios-lances
+Jogo   4 (motor 1 de pretas ): motor 1 vence por xeque-mate em 46 meios-lances
+Jogo   1 (motor 1 de brancas): empate por regra dos 50 lances em 322 meios-lances
+Jogo   6 (motor 1 de pretas ): motor 1 vence por xeque-mate em 86 meios-lances
+Jogo   5 (motor 1 de brancas): motor 1 vence por xeque-mate em 159 meios-lances
+Jogo   7 (motor 1 de brancas): motor 1 vence por xeque-mate em 155 meios-lances
+Jogo   8 (motor 1 de pretas ): motor 1 vence por xeque-mate em 172 meios-lances
+Jogo   9 (motor 1 de brancas): empate por tripla repetição em 248 meios-lances
+Jogo  10 (motor 1 de pretas ): motor 2 vence por xeque-mate em 133 meios-lances
+Jogo  11 (motor 1 de brancas): motor 1 vence por xeque-mate em 195 meios-lances
+Jogo  12 (motor 1 de pretas ): motor 1 vence por xeque-mate em 202 meios-lances
+Jogo  13 (motor 1 de brancas): empate por tripla repetição em 235 meios-lances
+Jogo  15 (motor 1 de brancas): motor 1 vence por xeque-mate em 107 meios-lances
+Jogo  14 (motor 1 de pretas ): empate por tripla repetição em 291 meios-lances
+Jogo  16 (motor 1 de pretas ): motor 1 vence por xeque-mate em 68 meios-lances
+Jogo  19 (motor 1 de brancas): empate por tripla repetição em 153 meios-lances
+Jogo  18 (motor 1 de pretas ): motor 2 vence por xeque-mate em 147 meios-lances
+Jogo  17 (motor 1 de brancas): motor 1 vence por xeque-mate em 177 meios-lances
+Jogo  20 (motor 1 de pretas ): motor 1 vence por xeque-mate em 92 meios-lances
+Jogo  22 (motor 1 de pretas ): motor 2 vence por xeque-mate em 165 meios-lances
+Jogo  21 (motor 1 de brancas): motor 1 vence por xeque-mate em 95 meios-lances
+Jogo  23 (motor 1 de brancas): empate por tripla repetição em 128 meios-lances
+Jogo  25 (motor 1 de brancas): motor 1 vence por xeque-mate em 167 meios-lances
+Jogo  24 (motor 1 de pretas ): motor 1 vence por xeque-mate em 102 meios-lances
