@@ -85,3 +85,25 @@ Nenhuma sonda exclui o zero, então **os níveis de profundidade fixa não se de
 sonda é de uns ±45 Elo). Por isso o Elo medido antes desses níveis, e da escada de degraus fracos construída sobre o Casual,
 continua valendo dentro das margens que o app mostra (±110 a ±170). Isso **não** prova deslocamento zero: só exclui
 deslocamentos maiores que uns 45 Elo. Forte e Máximo jogam por tempo e mudaram muito: foram medidos de novo (ver `niveis.md`).
+
+## Níveis por tempo remedidos (Forte e Máximo) e repetições
+
+Forte e Máximo jogam por relógio, então mudaram com o motor. Medidos como na seção 1 do `niveis.md` (40 partidas, 30000+3000,
+semente 1000; detalhes e arquivos na seção 5 de lá): **Forte ≈ 2060 ±110** (SF 2100: 43,8%, −44) e **Máximo ≈ 2080 ±120**
+(SF 2200: 33,8%, −117). A primeira rodada do Máximo, contra o SF 2400, deu 20,0% (fora da faixa de 25–75%) e foi descartada
+e refeita contra o SF 2200; o log descartado ficou na pasta. A mudança em relação ao motor 0.3 (+73 e +110) está dentro da
+margem de cada medida e não é uma estimativa do ganho; o ganho é o da comparação direta (+164).
+
+Repetições: em 100 partidas do motor novo contra si mesmo, 1000+20 ms, semente 200 (`logs/repeticao-novo-contra-novo-…`), 13 terminaram em
+tripla repetição, contra 35 em 100 da versão anterior nas mesmas condições (número do HANDOFF; a rodada antiga não tem log na pasta).
+Zero lances ilegais, estouros de tempo ou travadas.
+
+Verificação final: `scripts/verify.sh` terminou em "TUDO OK" (ctest com 5 testes, o `perft_keys` é novo; as outras contagens
+não mudaram).
+
+## O que não foi feito
+
+- Killers/histórico, poda por lance nulo, redução de lances tardios, janelas de aspiração e avaliação melhor: **não tentados**.
+- Casual, Avançado e os degraus fracos não foram remedidos contra o Stockfish (só as sondas de 200 partidas contra o motor antigo).
+- A comparação com o Stockfish 16 que existia antes da Fase 5 não foi repetida.
+- Nada foi testado fora do Chromium, nem no GitHub Pages já publicado.

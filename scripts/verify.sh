@@ -10,7 +10,7 @@ echo "== motor: compilar =="
 cmake -S engine -B build -G Ninja >/dev/null
 cmake --build build
 
-echo "== motor: ctest (perft_quick, uci_tactics, search_baseline, perft_full) =="
+echo "== motor: ctest (perft_quick, perft_keys, uci_tactics, search_baseline, perft_full) =="
 ctest --test-dir build --output-on-failure
 
 echo "== motor em WebAssembly: compilar e conferir com os números do nativo =="

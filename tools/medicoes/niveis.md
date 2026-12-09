@@ -28,8 +28,8 @@ tools/medicoes/medir_nivel.sh NIVEL ELO_DO_STOCKFISH 40 CONTROLE_DE_TEMPO 3 1000
 |---|---|---|---|---|---|---|---|
 | Casual (`casual`) | 1400 | 20000+200 | +18 =0 −22 | 45,0% | −35 (−151 a +73) | 1365 ±112 | ≈ 1370 ±120 |
 | Avançado (`medio`) | 1800 | 20000+200 | +12 =5 −23 | 36,2% | −98 (−216 a +1) | 1702 ±109 | ≈ 1700 ±110 |
-| Forte (`forte`) | 2100 | 30000+3000 | +11 =5 −24 | 33,8% | −117 (−239 a −18) | 1983 ±111 | ≈ 1980 ±120 |
-| Máximo (`maximo`) | 2100 | 30000+3000 | +11 =4 −25 | 32,5% | −127 (−254 a −27) | 1973 ±114 | ≈ 1970 ±120 |
+| Forte (`forte`) | 2100 | 30000+3000 | +11 =5 −24 | 33,8% | −117 (−239 a −18) | 1983 ±111 | era ≈ 1980 ±120 (motor 0.3; ver seção 5) |
+| Máximo (`maximo`) | 2100 | 30000+3000 | +11 =4 −25 | 32,5% | −127 (−254 a −27) | 1973 ±114 | era ≈ 1970 ±120 (motor 0.3; ver seção 5) |
 
 Arquivos: `casual-sf1400-40p-…`, `medio-sf1800-40p-…`, `forte-sf2100-40p-tc30000+3000-s1000.log`,
 `maximo-sf2100-40p-tc30000+3000-s1000.log`. As rodadas piloto (8 a 10 partidas) também estão na pasta; serviram só para
@@ -37,7 +37,7 @@ escolher o Elo do adversário e não entram na tabela.
 
 - **Critério.** Só vale a medida em que o placar ficou entre 25% e 75%. Fora disso o adversário está longe demais.
 - **Margem.** É o intervalo de 95% da ferramenta (metade da largura, arredondada para cima em dezenas). Com 40 partidas é
-  grande, uns ±110. O Forte (1980) e o Máximo (1970) **não se distinguem**: pensar 2,8 s em vez de 0,9 s não apareceu como
+  grande, uns ±110. O Forte (1980) e o Máximo (1970), medidos com o motor 0.3, **não se distinguiam**: pensar 2,8 s em vez de 0,9 s não apareceu como
   ganho mensurável.
 - **Máquina.** Forte e Máximo jogam por tempo, então a força depende da CPU. Foram medidos em 4 núcleos de um contêiner na
   nuvem, sem outra carga. Num aparelho mais lento, valem menos.
@@ -125,3 +125,39 @@ ELO_LITE=N tools/medicoes/medir_sf_lite.sh ELO 60 10000+200 3 2000   # lite em N
 - O **Personalizado** (só os melhores, só os piores, ao acaso) não tem Elo.
 - A cadeia abaixo do Casual não foi repetida com outra semente nem com a âncora refeita em mais partidas.
 - Nenhum nível foi medido contra humanos.
+
+## 5. Fase 5: motor 0.4 (tabela de transposição, busca de variação principal, repetição)
+
+O motor ficou uns +164 Elo mais forte (400 partidas contra a versão anterior: +164, de +135 a +196; ver `fase5.md`). Foi preciso
+remedir o que depende da força do motor. O que está na seção 1 acima é do motor 0.3 e ficou como registro; vale o que está aqui.
+
+**Forte e Máximo (jogam por tempo, então mudam com o motor).** Mesmo método da seção 1: 40 partidas, 30000+3000 ms, abertura
+aleatória de 6 meios-lances, aberturas pareadas, semente 1000, Stockfish 19 com `Threads=1`, `Hash=16`, `Move Overhead=20`.
+
+| Nível | Stockfish | V = D | Placar | Diferença (95%) | Elo medido | No app |
+|---|---|---|---|---|---|---|
+| Forte | 2100 | +16 =3 −21 | 43,8% | −44 (−156 a +60) | 2056 ±108 | ≈ 2060 ±110 |
+| Máximo | 2200 | +12 =3 −25 | 33,8% | −117 (−244 a −15) | 2083 ±115 | ≈ 2080 ±120 |
+| Máximo (**descartada**) | 2400 | +6 =4 −30 | 20,0% | −241 (−410 a −136) | fora da faixa de 25–75% | não usada |
+
+Arquivos: `forte-sf2100-40p-tc30000+3000-s1000.log`, `maximo-sf2200-40p-tc30000+3000-s1000.log` e, descartada, `maximo-sf2400-40p-…`.
+Os dois ficam acima do que o motor 0.3 tinha (1980 e 1970), mas **cada medida tem margem de uns ±110**: a diferença entre a medida
+nova e a antiga de cada nível (+73 e +110) está dentro da margem de cada uma e não é uma estimativa do ganho. O ganho do motor
+é o da comparação direta (+164). Forte (2060) e Máximo (2080) continuam sem se distinguir. Pensar 2,8 s em vez de 0,9 s não
+apareceu como ganho mensurável. Conferi à parte que o Forte usa de 0,4 a 0,9 s por lance (7 posições; profundidade 6 a 8 no
+meio-jogo, 12 num final de torres; a profundidade 14 é só teto) e o Máximo de 1,7 a 2,8 s (4 posições; profundidade 7 a 8).
+
+**Níveis de profundidade fixa.** No `search_baseline` (6 posições) o lance escolhido não mudou com o motor novo, só os nós, mas
+isso não garante o mesmo nos níveis (que usam várias linhas e sorteio). Por isso, sondas de 200 partidas, "nível com o motor novo contra o mesmo nível com o motor
+antigo" (`ENGINE_WASM` troca o WebAssembly): Casual 49,0% (−7, de −47 a +33), Avançado 52,0% (+14, de −18 a +46),
+Intermediário II 49,0% (−7, de −52 a +38), Iniciante I 55,0% (+35, de −6 a +77). Nenhuma exclui o zero, então o Elo medido
+antes (Casual, Avançado e a cadeia de degraus fracos) **continua valendo dentro das margens**. Isso só exclui deslocamentos
+maiores que uns 45 Elo; não prova deslocamento zero. O Casual, o Avançado e os degraus fracos **não foram remedidos contra o
+Stockfish**.
+
+**Motor nativo contra o Stockfish 19 limitado** (2000+30 ms, 100 partidas por rodada, semente 1000, `medir_nativo.sh`):
+SF 1900: +53 =3 −44, 54,5%, +31 (−36 a +101); SF 2000: +38 =6 −56, 41,0%, −63 (−134 a +2). Estimativa: cerca de 1930 ±50 no motor 0.4,
+contra 1750 ±60 no 0.3. Logs: `nativo-sf1900-100p-tc2000+30-s1000.log` e `nativo-sf2000-100p-tc2000+30-s1000.log`.
+
+**Atenção na escada.** O Máximo (2080 ±120) passou do Especialista do Stockfish lite (2000 ±100, estimado): as margens se
+sobrepõem, então a ordem entre eles não é garantida. Os níveis do Stockfish não foram remedidos (o Stockfish não mudou).

@@ -26,8 +26,8 @@ const LEVELS = {
   amador: { nome: 'Amador', desc: 'Joga ao acaso em 5,5% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.055, elo: { valor: 1120, margem: 130, estimado: true } },
   casual: { nome: 'Casual', desc: 'Vê as ameaças simples', ...CASUAL, elo: { valor: 1370, margem: 120 } },
   medio: { nome: 'Avançado', desc: 'Joga com cuidado', depth: 5, multipv: 1, elo: { valor: 1700, margem: 110 } },
-  forte: { nome: 'Forte', desc: 'Pensa cerca de 1 segundo por lance', depth: 14, movetime: 900, multipv: 1, elo: { valor: 1980, margem: 120 } },
-  maximo: { nome: 'Máximo', desc: 'Pensa até 3 segundos por lance', depth: 20, movetime: 2800, multipv: 1, elo: { valor: 1970, margem: 120 } },
+  forte: { nome: 'Forte', desc: 'Pensa cerca de 1 segundo por lance', depth: 14, movetime: 900, multipv: 1, elo: { valor: 2060, margem: 110 } },
+  maximo: { nome: 'Máximo', desc: 'Pensa até 3 segundos por lance', depth: 20, movetime: 2800, multipv: 1, elo: { valor: 2080, margem: 120 } },
   // Stockfish 19 lite do site (WebAssembly), limitado pelo UCI_Elo dele, 0,5 s por lance. O lite joga uns 95 Elo abaixo do número
   // do UCI_Elo (medido em 2200, 2800 e 3190: tools/medicoes/niveis.md), então cada nível usa o UCI_Elo do alvo + 95. O teto do
   // Stockfish é 3190, onde não dá para compensar: o Monstro vale o que o lite mede ali (≈3070). Os nomes são só referência aos
