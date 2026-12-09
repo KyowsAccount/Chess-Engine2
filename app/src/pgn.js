@@ -123,4 +123,23 @@ async function replayGame({ fen, sans, legalFn, stepFn }) {
   return { plies, error: null };
 }
 
-if (typeof module !== 'undefined') module.exports = { normalizeSan, sanToUci, parseMovetext, parsePgn, gameSetup, replayGame };
+// Escreve uma partida em PGN. tags: [[nome, valor], ...] na ordem dada (\ e " nos valores são escapados, quebras de linha
+// viram espaço); sans: os lances em SAN; result: '1-0', '0-1', '1/2-1/2' ou '*'; startFen: só para numerar os lances
+// quando a partida não começa na posição inicial. Linhas de até 80 colunas, como pede o formato.
+function buildPgn({ tags, sans, result, startFen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1' }) {
+  const head = tags.map(([k, v]) => `[${k} "${String(v).replace(/[\r\n]+/g, ' ').replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`).join('\n');
+  const parts = startFen.split(' '), blackFirst = parts[1] === 'b', no = +parts[5] || 1;
+  const toks = sans.map((san, k) => {
+    const white = (k % 2 === 0) !== blackFirst, n = no + Math.floor((k + (blackFirst ? 1 : 0)) / 2);
+    return white ? `${n}. ${san}` : (k === 0 ? `${n}... ${san}` : san);
+  });
+  toks.push(result);
+  const lines = [''];
+  for (const t of toks) {
+    const cur = lines[lines.length - 1];
+    if (cur && cur.length + 1 + t.length > 80) lines.push(t); else lines[lines.length - 1] = cur ? `${cur} ${t}` : t;
+  }
+  return `${head}\n\n${lines.join('\n')}\n`;
+}
+
+if (typeof module !== 'undefined') module.exports = { normalizeSan, sanToUci, parseMovetext, parsePgn, gameSetup, replayGame, buildPgn };

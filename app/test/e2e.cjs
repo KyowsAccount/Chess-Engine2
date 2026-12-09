@@ -1,7 +1,9 @@
 // Teste ponta a ponta do app: abre o arquivo único por file:// num navegador de verdade e joga.
 // Uso: node app/test/e2e.cjs [pasta-para-capturas]   (precisa do Playwright; sem ele, pula)
 const path = require('node:path');
+const fs = require('node:fs');
 const { LEVELS, eloText } = require('../src/levels.js');
+const { parsePgn, gameSetup } = require('../src/pgn.js');
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwright não encontrado: teste de tela pulado.'); process.exit(0); }
 
@@ -220,6 +222,18 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
   await waitFor(() => S.over, null, 30000);
   check('motor contra motor termina: "As brancas venceram" e o botão de pausa some',
     /Xeque-mate\. As brancas venceram/.test(await text('#status')) && (await page.evaluate(() => document.getElementById('btn-pause').hidden)), await text('#status'));
+  // 9d) exportar o PGN do motor contra motor que terminou (ele partiu de uma posição montada: sai com SetUp e FEN)
+  const baixarPgn = async () => {
+    const [d] = await Promise.all([page.waitForEvent('download'), page.click('#btn-pgn')]);
+    return { nome: d.suggestedFilename(), texto: fs.readFileSync(await d.path(), 'utf8') };
+  };
+  const sansDaTela = async () => (await plies()).map((x) => x.san).join(' ');
+  const pe = await baixarPgn(), ge = parsePgn(pe.texto)[0];
+  check('PGN do motor contra motor: resultado 1-0, evento, os dois motores e a posição inicial montada',
+    ge.tags.Result === '1-0' && ge.result === '1-0' && ge.tags.Event === 'Motor contra motor' && /^Mapinguari /.test(ge.tags.White) && /^Mapinguari /.test(ge.tags.Black)
+    && ge.tags.SetUp === '1' && gameSetup(ge).fen === '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1', ge.tags);
+  check('PGN do motor contra motor: os lances são os da tela, na ordem', ge.sans.join(' ') === (await sansDaTela()) && ge.sans.length >= 1, [ge.sans, await sansDaTela()]);
+
   // regressão: depois do motor contra motor o nível fica nulo, e o diálogo abria sem nada marcado (Jogar dava erro de página)
   await page.click('#btn-new');
   check('depois do motor contra motor, o diálogo abre com um nível já marcado', await page.evaluate(() => !!document.querySelector('input[name=level]:checked')));
@@ -229,6 +243,31 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
   check('e clicar em Jogar começa uma partida normal, contra o último nível usado', await page.evaluate(() => S.mode === 'jogo' && (!!LEVELS[S.level] || S.level === 'custom') && S.level === S.lastLevel && S.human !== null));
   await page.evaluate(async () => { await newGame('b', 'casual'); });
   await waitFor(() => S.human === 'b' && S.plies.length >= 1 && !S.thinking, null, 20000);
+
+  // 9e) exportar uma partida em andamento (você de pretas): baixar, copiar, copiar sem a API de área de transferência, colar em Analisar
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+  check('com lances jogados, aparecem Baixar PGN e Copiar PGN', await page.evaluate(() => !document.getElementById('btn-pgn').hidden && !document.getElementById('btn-pgn-copy').hidden));
+  const pj = await baixarPgn(), gj = parsePgn(pj.texto)[0], sansJ = await sansDaTela();
+  check('o arquivo baixado se chama partida-AAAAMMDD-HHMM.pgn', /^partida-\d{8}-\d{4}\.pgn$/.test(pj.nome), pj.nome);
+  check('PGN da partida contra o motor: você de pretas, o motor de brancas, resultado "*" (em andamento), sem FEN',
+    gj.tags.Black === 'Você' && /^Mapinguari /.test(gj.tags.White) && gj.tags.Result === '*' && gj.result === '*' && /^\d{4}\.\d{2}\.\d{2}$/.test(gj.tags.Date) && !gj.tags.FEN && gj.tags.Site === 'Mapinguari', gj.tags);
+  check('PGN da partida contra o motor: os lances são os da tela', gj.sans.join(' ') === sansJ && gj.sans.length >= 1, [gj.sans, sansJ]);
+  const semData = (t) => t.replace(/^\[Date .*\]\n/m, '');
+  await page.evaluate(() => navigator.clipboard.writeText('sentinela'));
+  await page.click('#btn-pgn-copy');
+  await waitFor(() => /PGN copiado/.test(document.getElementById('pgn-msg').textContent));
+  check('Copiar PGN: o texto copiado é o mesmo PGN do arquivo', semData(await page.evaluate(() => navigator.clipboard.readText())) === semData(pj.texto));
+  await page.evaluate(() => navigator.clipboard.writeText('sentinela 2'));
+  await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('sem permissão')); document.getElementById('pgn-msg').textContent = ''; });
+  await page.click('#btn-pgn-copy');
+  await waitFor(() => /PGN copiado|Não deu para copiar/.test(document.getElementById('pgn-msg').textContent));
+  check('com a API de área de transferência recusada, o jeito antigo copia o mesmo PGN', /PGN copiado/.test(await text('#pgn-msg')) && semData(await page.evaluate(() => navigator.clipboard.readText())) === semData(pj.texto), [await text('#pgn-msg'), await page.evaluate(() => navigator.clipboard.readText())]);
+  await page.click('#btn-import'); await waitFor(() => document.getElementById('dlg-import').open);
+  await page.fill('#pgn-text', pj.texto);
+  await page.click('#import-go');
+  await waitFor((n) => S.mode === 'analise' && S.plies.length === n, gj.sans.length);
+  check('colar o PGN exportado em Analisar partida carrega os mesmos lances', (await sansDaTela()) === sansJ, [await sansDaTela(), sansJ]);
+  check('em modo análise os botões de PGN somem (a partida já veio de um PGN)', await page.evaluate(() => document.getElementById('btn-pgn').hidden && document.getElementById('btn-pgn-copy').hidden));
 
   // 10) celular
   await page.setViewportSize({ width: 390, height: 844 });

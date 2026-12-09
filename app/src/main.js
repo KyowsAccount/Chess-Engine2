@@ -339,6 +339,7 @@ function renderStatus() {
   $('status').innerHTML = text;
   const live2 = $('btn-live'); if (live2) live2.onclick = () => { S.view = S.plies.length; render(); updateEval(); };
   $('btn-undo').disabled = !S.plies.length || eve || ana;
+  $('btn-pgn').hidden = $('btn-pgn-copy').hidden = !S.plies.length || ana;   // análise já veio de um PGN
   $('btn-pause').hidden = !eve || !!S.over; $('speed-row').hidden = !eve;
   $('btn-pause').textContent = S.paused ? 'Continuar' : 'Pausar';
 }
@@ -544,6 +545,37 @@ $('analysis-by').onchange = () => {
   if (primaryAnalyzer() !== before) for (const ply of S.plies) ply.label = null;
   render(); updateEval();
   if (primaryAnalyzer() !== before) for (const ply of S.plies) labelLater(ply, gid);
+};
+
+// ---------- exportar a partida (PGN) ----------
+const pad2 = (n) => String(n).padStart(2, '0');
+function currentPgn() {
+  const eve = S.mode === 'motores', d = new Date();
+  const result = S.over ? (S.over.winner === 'w' ? '1-0' : S.over.winner === 'b' ? '0-1' : '1/2-1/2') : '*';
+  const name = (c) => (!eve && c === S.human ? 'Você' : engineName(c));
+  const tags = [['Event', eve ? 'Motor contra motor' : 'Partida contra o motor'], ['Site', 'Mapinguari'],
+    ['Date', `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`], ['Round', '-'], ['White', name('w')], ['Black', name('b')], ['Result', result]];
+  if (S.fens[0] !== START_FEN) tags.push(['SetUp', '1'], ['FEN', S.fens[0]]);
+  return buildPgn({ tags, sans: S.plies.map((p) => p.san), result, startFen: S.fens[0] });
+}
+let pgnTimer = null;
+function pgnSay(msg) { $('pgn-msg').textContent = msg; clearTimeout(pgnTimer); pgnTimer = setTimeout(() => { $('pgn-msg').textContent = ''; }, 6000); }
+$('btn-pgn').onclick = () => {
+  const d = new Date(), a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([currentPgn()], { type: 'application/x-chess-pgn;charset=utf-8' }));
+  a.download = `partida-${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}.pgn`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  pgnSay('PGN baixado. Em "Analisar partida", escolha o arquivo ou cole o texto.');
+};
+$('btn-pgn-copy').onclick = async () => {
+  const text = currentPgn();
+  try { await navigator.clipboard.writeText(text); pgnSay('PGN copiado. Cole em "Analisar partida".'); return; } catch (e) { /* file:// ou sem permissão: tenta o jeito antigo */ }
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* sem cópia */ }
+  ta.remove();
+  pgnSay(ok ? 'PGN copiado. Cole em "Analisar partida".' : 'Não deu para copiar aqui. Use "Baixar PGN".');
 };
 
 // ---------- analisar uma partida: PGN colado, Lichess ou Chess.com ----------

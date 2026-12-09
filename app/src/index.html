@@ -44,6 +44,8 @@
       <button id="btn-import">Analisar partida</button>
       <button id="btn-undo">Desfazer</button>
       <button id="btn-flip">Virar</button>
+      <button id="btn-pgn" hidden title="Baixa a partida em PGN, para colar ou abrir em Analisar partida">Baixar PGN</button>
+      <button id="btn-pgn-copy" hidden title="Copia a partida em PGN">Copiar PGN</button>
       <button id="btn-pause" hidden>Pausar</button>
       <label class="speed" id="speed-row" hidden>Velocidade
         <select id="speed" aria-label="Velocidade do motor contra motor">
@@ -56,6 +58,7 @@
         </select>
       </label>
     </div>
+    <p class="note" id="pgn-msg" role="status" aria-live="polite"></p>
     <details>
       <summary>Como os rótulos funcionam</summary>
       <ul id="legend"></ul>

@@ -291,6 +291,8 @@ input:checked + .opt small { color: rgba(14, 21, 38, 0.72); }
       <button id="btn-import">Analisar partida</button>
       <button id="btn-undo">Desfazer</button>
       <button id="btn-flip">Virar</button>
+      <button id="btn-pgn" hidden title="Baixa a partida em PGN, para colar ou abrir em Analisar partida">Baixar PGN</button>
+      <button id="btn-pgn-copy" hidden title="Copia a partida em PGN">Copiar PGN</button>
       <button id="btn-pause" hidden>Pausar</button>
       <label class="speed" id="speed-row" hidden>Velocidade
         <select id="speed" aria-label="Velocidade do motor contra motor">
@@ -303,6 +305,7 @@ input:checked + .opt small { color: rgba(14, 21, 38, 0.72); }
         </select>
       </label>
     </div>
+    <p class="note" id="pgn-msg" role="status" aria-live="polite"></p>
     <details>
       <summary>Como os rótulos funcionam</summary>
       <ul id="legend"></ul>
@@ -891,7 +894,26 @@ async function replayGame({ fen, sans, legalFn, stepFn }) {
   return { plies, error: null };
 }
 
-if (typeof module !== 'undefined') module.exports = { normalizeSan, sanToUci, parseMovetext, parsePgn, gameSetup, replayGame };
+// Escreve uma partida em PGN. tags: [[nome, valor], ...] na ordem dada (\ e " nos valores são escapados, quebras de linha
+// viram espaço); sans: os lances em SAN; result: '1-0', '0-1', '1/2-1/2' ou '*'; startFen: só para numerar os lances
+// quando a partida não começa na posição inicial. Linhas de até 80 colunas, como pede o formato.
+function buildPgn({ tags, sans, result, startFen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1' }) {
+  const head = tags.map(([k, v]) => `[${k} "${String(v).replace(/[\r\n]+/g, ' ').replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"]`).join('\n');
+  const parts = startFen.split(' '), blackFirst = parts[1] === 'b', no = +parts[5] || 1;
+  const toks = sans.map((san, k) => {
+    const white = (k % 2 === 0) !== blackFirst, n = no + Math.floor((k + (blackFirst ? 1 : 0)) / 2);
+    return white ? `${n}. ${san}` : (k === 0 ? `${n}... ${san}` : san);
+  });
+  toks.push(result);
+  const lines = [''];
+  for (const t of toks) {
+    const cur = lines[lines.length - 1];
+    if (cur && cur.length + 1 + t.length > 80) lines.push(t); else lines[lines.length - 1] = cur ? `${cur} ${t}` : t;
+  }
+  return `${head}\n\n${lines.join('\n')}\n`;
+}
+
+if (typeof module !== 'undefined') module.exports = { normalizeSan, sanToUci, parseMovetext, parsePgn, gameSetup, replayGame, buildPgn };
 
 // Busca partidas públicas no Lichess e no Chess.com, direto do navegador (as duas APIs aceitam chamadas de qualquer origem;
 // nada passa por servidor nosso). `fetchImpl` é injetável: os testes usam um falso e nunca chamam as APIs de verdade.
@@ -1713,6 +1735,7 @@ function renderStatus() {
   $('status').innerHTML = text;
   const live2 = $('btn-live'); if (live2) live2.onclick = () => { S.view = S.plies.length; render(); updateEval(); };
   $('btn-undo').disabled = !S.plies.length || eve || ana;
+  $('btn-pgn').hidden = $('btn-pgn-copy').hidden = !S.plies.length || ana;   // análise já veio de um PGN
   $('btn-pause').hidden = !eve || !!S.over; $('speed-row').hidden = !eve;
   $('btn-pause').textContent = S.paused ? 'Continuar' : 'Pausar';
 }
@@ -1918,6 +1941,37 @@ $('analysis-by').onchange = () => {
   if (primaryAnalyzer() !== before) for (const ply of S.plies) ply.label = null;
   render(); updateEval();
   if (primaryAnalyzer() !== before) for (const ply of S.plies) labelLater(ply, gid);
+};
+
+// ---------- exportar a partida (PGN) ----------
+const pad2 = (n) => String(n).padStart(2, '0');
+function currentPgn() {
+  const eve = S.mode === 'motores', d = new Date();
+  const result = S.over ? (S.over.winner === 'w' ? '1-0' : S.over.winner === 'b' ? '0-1' : '1/2-1/2') : '*';
+  const name = (c) => (!eve && c === S.human ? 'Você' : engineName(c));
+  const tags = [['Event', eve ? 'Motor contra motor' : 'Partida contra o motor'], ['Site', 'Mapinguari'],
+    ['Date', `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`], ['Round', '-'], ['White', name('w')], ['Black', name('b')], ['Result', result]];
+  if (S.fens[0] !== START_FEN) tags.push(['SetUp', '1'], ['FEN', S.fens[0]]);
+  return buildPgn({ tags, sans: S.plies.map((p) => p.san), result, startFen: S.fens[0] });
+}
+let pgnTimer = null;
+function pgnSay(msg) { $('pgn-msg').textContent = msg; clearTimeout(pgnTimer); pgnTimer = setTimeout(() => { $('pgn-msg').textContent = ''; }, 6000); }
+$('btn-pgn').onclick = () => {
+  const d = new Date(), a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([currentPgn()], { type: 'application/x-chess-pgn;charset=utf-8' }));
+  a.download = `partida-${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}.pgn`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  pgnSay('PGN baixado. Em "Analisar partida", escolha o arquivo ou cole o texto.');
+};
+$('btn-pgn-copy').onclick = async () => {
+  const text = currentPgn();
+  try { await navigator.clipboard.writeText(text); pgnSay('PGN copiado. Cole em "Analisar partida".'); return; } catch (e) { /* file:// ou sem permissão: tenta o jeito antigo */ }
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* sem cópia */ }
+  ta.remove();
+  pgnSay(ok ? 'PGN copiado. Cole em "Analisar partida".' : 'Não deu para copiar aqui. Use "Baixar PGN".');
 };
 
 // ---------- analisar uma partida: PGN colado, Lichess ou Chess.com ----------
