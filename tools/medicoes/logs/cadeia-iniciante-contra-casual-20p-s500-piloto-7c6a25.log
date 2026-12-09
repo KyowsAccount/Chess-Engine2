@@ -1,0 +1,45 @@
+# 2026-12-08T23:13:27Z  commit ea4a4f3  4 núcleos
+# comando: tools/target/release/chess-tools play --engine1 app/test/levels_uci.sh --engine1-option Level=iniciante --engine1-option Config={"margin":120,"book":false} --engine2 app/test/levels_uci.sh --engine2-option Level=casual --engine2-option Config={} --games 20 --tc 20000+200 --seed 500 --concurrency 3
+
+20 partidas, relógio 20000+200 ms por lado, abertura aleatória de 6 meios-lances, semente 500
+motor 1: Mapinguari-niveis | /home/user/Chess-Engine2/app/test/levels_uci.sh | opções: Level=iniciante; Config={"margin":120,"book":false}
+motor 2: Mapinguari-niveis | /home/user/Chess-Engine2/app/test/levels_uci.sh | opções: Level=casual; Config={}
+(mesmo programa nos dois lados: cada partida tem uma abertura diferente)
+
+Jogo   1 (motor 1 de brancas): motor 2 vence por xeque-mate em 14 meios-lances
+Jogo   3 (motor 1 de brancas): motor 2 vence por xeque-mate em 92 meios-lances
+Jogo   4 (motor 1 de pretas ): motor 2 vence por xeque-mate em 45 meios-lances
+Jogo   2 (motor 1 de pretas ): motor 2 vence por xeque-mate em 125 meios-lances
+Jogo   5 (motor 1 de brancas): motor 2 vence por xeque-mate em 92 meios-lances
+Jogo   6 (motor 1 de pretas ): motor 2 vence por xeque-mate em 123 meios-lances
+Jogo   7 (motor 1 de brancas): motor 2 vence por xeque-mate em 144 meios-lances
+Jogo   8 (motor 1 de pretas ): motor 2 vence por xeque-mate em 59 meios-lances
+Jogo   9 (motor 1 de brancas): motor 2 vence por xeque-mate em 84 meios-lances
+Jogo  10 (motor 1 de pretas ): motor 2 vence por xeque-mate em 93 meios-lances
+Jogo  12 (motor 1 de pretas ): motor 2 vence por xeque-mate em 115 meios-lances
+Jogo  11 (motor 1 de brancas): motor 2 vence por xeque-mate em 162 meios-lances
+Jogo  13 (motor 1 de brancas): motor 2 vence por xeque-mate em 140 meios-lances
+Jogo  14 (motor 1 de pretas ): motor 2 vence por xeque-mate em 67 meios-lances
+Jogo  16 (motor 1 de pretas ): motor 2 vence por xeque-mate em 65 meios-lances
+Jogo  17 (motor 1 de brancas): motor 2 vence por xeque-mate em 86 meios-lances
+Jogo  15 (motor 1 de brancas): motor 2 vence por xeque-mate em 154 meios-lances
+Jogo  18 (motor 1 de pretas ): motor 2 vence por xeque-mate em 49 meios-lances
+Jogo  19 (motor 1 de brancas): motor 2 vence por xeque-mate em 50 meios-lances
+Jogo  20 (motor 1 de pretas ): motor 2 vence por xeque-mate em 55 meios-lances
+
+=== Resumo (20 partidas, 20 distintas) ===
+Motor 1 (Mapinguari-niveis): +0 =0 -20
+Motor 2 (Mapinguari-niveis)
+Placar do motor 1: 0.0%  |  diferença de Elo (motor 1 menos motor 2): -645 [<-1000 a -404] (95%, trinomial)  |  chance de o motor 1 ser melhor: 0.0%
+  Atenção: placar de 0% ou 100%. O Elo é só um limite, não uma medida (faltam partidas ou os motores são muito diferentes).
+  Atenção: poucas partidas; a margem de erro é grande.
+  O Elo é a diferença entre estes dois motores neste controle de tempo, não um valor absoluto. Aberturas pareadas deixam a margem um pouco otimista.
+Como terminaram:
+  xeque-mate               20
+Meios-lances por partida: média 90, menor 14, maior 162
+Menor sobra de relógio depois de um lance: 19987.6 ms
+Falhas do motor 1 (Mapinguari-niveis): lances ilegais 0 | estouros de tempo 0 | falhas/travadas 0
+Falhas do motor 2 (Mapinguari-niveis): lances ilegais 0 | estouros de tempo 0 | falhas/travadas 0
+RESULTADO: OK
+
+# saída da ferramenta: 0 (0 = nenhuma falha de nenhum lado)

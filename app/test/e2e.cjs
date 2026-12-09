@@ -1,6 +1,7 @@
 // Teste ponta a ponta do app: abre o arquivo único por file:// num navegador de verdade e joga.
 // Uso: node app/test/e2e.cjs [pasta-para-capturas]   (precisa do Playwright; sem ele, pula)
 const path = require('node:path');
+const { LEVELS, eloText } = require('../src/levels.js');
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwright não encontrado: teste de tela pulado.'); process.exit(0); }
 
@@ -151,11 +152,13 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
   await page.locator('input[name=color][value=b]').check({ force: true });
   await page.locator('input[name=level][value=casual]').check({ force: true });
   const niveisTxt = await text('#levels');
-  check('o diálogo mostra o Elo medido de cada nível', ['abaixo de 1320', 'Elo ≈ 1370 ±120', 'Elo ≈ 1700 ±110', 'Elo ≈ 1980 ±120', 'Elo ≈ 1970 ±120'].every((t) => niveisTxt.includes(t)), niveisTxt);
+  const esperados = Object.values(LEVELS).filter((l) => l.motor !== 'stockfish').map(eloText).filter(Boolean);
+  check('o diálogo mostra o Elo de cada nível do Mapinguari (do mais fraco ao mais forte)', esperados.length >= 10 && esperados.every((t) => niveisTxt.includes(t)), { esperados, niveisTxt });
+  check('abrindo por file:// não há Stockfish: o grupo aparece com o aviso "abra o site" e sem níveis', /Stockfish 19 \(só no site\)/.test(niveisTxt) && /abra o site/.test(niveisTxt) && !/Monstro/.test(niveisTxt) && await page.evaluate(() => !S.sf && document.getElementById('analysis-row').hidden), niveisTxt);
   await shot('05-dialogo');
   await page.click('#newform button[type=submit]');
   await waitFor(() => S.human === 'b' && S.plies.length >= 1 && !S.thinking, null, 20000);
-  check('a linha de nível mostra o Elo do nível jogado', /nível casual \(Elo ≈ 1370 ±120\)/.test(await text('#levelline')), await text('#levelline'));
+  check('a linha de nível mostra o Elo do nível jogado', (await text('#levelline')).includes(`nível Casual · ${eloText(LEVELS.casual)}`), await text('#levelline'));
   check('nova partida como pretas: o motor abre e o tabuleiro vira', await page.evaluate(() => S.orientation === 'b' && turnOf(curFen()) === 'b'));
   await shot('06-pretas');
 

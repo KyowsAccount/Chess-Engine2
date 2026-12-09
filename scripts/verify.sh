@@ -25,6 +25,8 @@ node --no-warnings app/test/levels.test.cjs | tail -2
 echo "== app: montar o arquivo único e jogar nele num navegador de verdade =="
 python3 app/build.py
 node app/test/e2e.cjs | tail -2
+echo "== app: Stockfish no site (servidor local de docs/, Chromium de verdade) =="
+node app/test/e2e_stockfish.cjs | tail -2
 
 echo "== ferramenta Rust: compilar e testar =="
 (cd tools && cargo build --release -q && cargo test --release -q)

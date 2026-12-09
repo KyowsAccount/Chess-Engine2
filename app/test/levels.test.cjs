@@ -19,10 +19,12 @@ check('estilo pior: o lance de menor nota', pickMove(lines, { estilo: 'pior' }) 
 check('Elo medido aparece com a margem', eloText({ elo: { valor: 1450, margem: 90 } }) === 'Elo ≈ 1450 ±90');
 check('abaixo do menor Elo do Stockfish: sem número', eloText({ elo: { abaixo: 1320 } }) === 'abaixo de 1320');
 check('personalizado: Elo não medido; nível sem medida: nada', eloText(customConfig('melhor')) === 'Elo não medido' && eloText({}) === '');
-check('os cinco níveis têm Elo registrado (medido ou "abaixo de")', Object.values(LEVELS).every((l) => l.elo && (l.elo.abaixo || (l.elo.valor && l.elo.margem))));
-check('Elo dos níveis, como em tools/medicoes/niveis.md',
-  Object.entries(LEVELS).map(([k, l]) => `${k}: ${eloText(l)}`).join(' | ') ===
-  'iniciante: abaixo de 1320 | casual: Elo ≈ 1370 ±120 | medio: Elo ≈ 1700 ±110 | forte: Elo ≈ 1980 ±120 | maximo: Elo ≈ 1970 ±120');
+const proprios = Object.entries(LEVELS).filter(([, l]) => l.motor !== 'stockfish'), doSf = Object.entries(LEVELS).filter(([, l]) => l.motor === 'stockfish');
+check('todo nível do Mapinguari tem Elo registrado (medido, estimado ou "abaixo de")', proprios.every(([, l]) => l.elo && (l.elo.abaixo || (l.elo.valor && l.elo.margem))), proprios.filter(([, l]) => !l.elo).map(([k]) => k));
+check('nível do Stockfish: grupo, sem livro, tempo por lance, UCI_Elo no limite do Stockfish e Elo com margem (o ilimitado não tem número)',
+  doSf.length >= 5 && doSf.every(([, l]) => l.grupo === 'stockfish' && l.book === false && l.movetime > 0 && (l.uciElo ? l.uciElo >= 1320 && l.uciElo <= 3190 && l.elo.valor && l.elo.margem : !l.elo)), doSf.map(([k]) => k));
+check('nível do Stockfish compensa o lite (UCI_Elo do alvo + 95), menos o teto de 3190', doSf.filter(([, l]) => l.uciElo && l.uciElo < 3190).every(([, l]) => l.uciElo === l.elo.valor + 95), doSf.map(([k, l]) => [k, l.uciElo, l.elo && l.elo.valor]));
+check('Elo estimado aparece marcado', eloText({ elo: { valor: 500, margem: 190, estimado: true } }) === 'Elo ≈ 500 ±190 (estimado)');
 const legal = ['e2e4', 'd2d4', 'a2a3', 'h2h3'];
 const spy = () => { const calls = []; return { calls, analyze: async (...a) => { calls.push(a); return lines; } }; };
 (async () => {
@@ -38,6 +40,20 @@ const spy = () => { const calls = []; return { calls, analyze: async (...a) => {
   s = spy();
   m = await chooseEngineMove({ fen: 'f', cfg: customConfig('aleatorio'), analyze: s.analyze, legal, rng: () => 0.75 });
   check('aleatório: lance legal ao acaso, sem busca', m === 'h2h3' && s.calls.length === 0);
+  s = spy();
+  m = await chooseEngineMove({ fen: 'f', cfg: { depth: 2, multipv: 1, erro: 1 }, analyze: s.analyze, legal, rng: () => 0.25 });
+  check('erro 1: sempre um lance legal ao acaso, sem buscar', m === 'd2d4' && s.calls.length === 0, m);
+  s = spy();
+  m = await chooseEngineMove({ fen: 'f', cfg: { depth: 2, multipv: 1, erro: 0.5 }, analyze: s.analyze, legal, rng: () => 0.9 });
+  check('erro 0,5 e sorteio 0,9: não errou desta vez, busca e joga o melhor', m === 'e2e4' && s.calls.length === 1, m);
+  s = spy();
+  m = await chooseEngineMove({ fen: 'f', cfg: { depth: 2, multipv: 1, erro: 0.5 }, analyze: s.analyze, legal, rng: () => 0.1 });
+  check('erro 0,5 e sorteio 0,1: errou, lance legal ao acaso, sem buscar', legal.includes(m) && s.calls.length === 0, m);
+  s = spy();
+  const chamadas = [];
+  m = await chooseEngineMove({ fen: 'F', cfg: LEVELS.sf2200, analyze: s.analyze, legal, bookMoves: ['h2h3'], stockfishMove: async (f, c) => { chamadas.push([f, c.uciElo, c.movetime]); return 'd2d4'; } });
+  check('nível do Stockfish: pede o lance ao Stockfish (com o Elo e o tempo do nível), sem livro e sem buscar', m === 'd2d4' && s.calls.length === 0 && JSON.stringify(chamadas) === '[["F",2295,500]]', chamadas);
+  check('nível do Stockfish sem Stockfish disponível: sem lance', (await chooseEngineMove({ fen: 'f', cfg: LEVELS.sf2200, analyze: s.analyze, legal })) === null);
   check('sem lances legais não há lance', (await chooseEngineMove({ fen: 'f', cfg: LEVELS.medio, analyze: s.analyze, legal: [] })) === null);
   check('personalizado limita a profundidade (1 a 10)', customConfig('melhor', 99).depth === 10 && customConfig('melhor', 0).depth === 6 && customConfig('pior').depth === 3 && customConfig('pior', 9).depth === 5);
   let erro = null; try { customConfig('maluco'); } catch (e) { erro = e.message; }
@@ -73,8 +89,8 @@ const spy = () => { const calls = []; return { calls, analyze: async (...a) => {
   });
   const FORA_DO_LIVRO = 'position fen rnbqkbnr/pppp1ppp/8/4p3/8/5N2/PPPPPPPP/RNBQKB1R w KQkq - 0 2 moves h2h3 a7a6\ngo\n';
   const moveOf = (out) => (out.match(/bestmove (\S+)/) || [])[1];
-  const o1 = await ask(`uci\nsetoption name Level value iniciante\nsetoption name Seed value 11\n${FORA_DO_LIVRO}`);
-  const o2 = await ask(`uci\nsetoption name Level value iniciante\nsetoption name Seed value 11\n${FORA_DO_LIVRO}`);
+  const o1 = await ask(`uci\nsetoption name Level value ini1\nsetoption name Seed value 11\n${FORA_DO_LIVRO}`);
+  const o2 = await ask(`uci\nsetoption name Level value ini1\nsetoption name Seed value 11\n${FORA_DO_LIVRO}`);
   const fen = core.step(core.step('rnbqkbnr/pppp1ppp/8/4p3/8/5N2/PPPPPPPP/RNBQKB1R w KQkq - 0 2', 'h2h3').fen, 'a7a6').fen;
   check('adaptador anuncia as opções Level e Seed', /option name Level type combo/.test(o1) && /option name Seed/.test(o1) && /uciok/.test(o1));
   check('adaptador joga um lance legal', core.legal(fen).moves.includes(moveOf(o1)), o1);
