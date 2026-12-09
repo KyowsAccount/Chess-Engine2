@@ -7,7 +7,7 @@ Uso: python3 ajustar.py POSICOES.bin SAIDA_eval_params.h [RESULTADOS.json] [--ev
 - Rótulo: resultado pelo lado das brancas (1, 0,5, 0). Perda: entropia cruzada com sigmoide(a * avaliação), a = K * ln(10) / 400.
 - Âncora/regularização: puxa cada número para o valor da avaliação ATUAL (L2). A força (lam) e o K são escolhidos na VALIDAÇÃO.
 - Partidas separadas em treino (80%), validação (10%) e teste (10%) por número da partida; o teste só é lido no fim, para relatar.
-- Escala ancorada: a tabela inteira é multiplicada por um fator para o valor médio do peão (colunas c a f, fileiras 2 a 5, meio-jogo e final) ser o da avaliação atual.
+- Escala ancorada (emenda 5): a tabela inteira é multiplicada por um fator para o valor médio das peças maiores (cavalo, bispo, torre e dama; 64 casas, as duas fases) ser o da avaliação atual.
 - O erro relatado é o das tabelas JÁ ARREDONDADAS para inteiros (as que o motor usa).
 """
 import json
@@ -47,18 +47,21 @@ def perda(z, r, a):
 
 
 def ajustar(X, r, w0, a, lam):
+    """Otimiza em unidades de 100 cp (u = w / 100), para o otimizador não parar cedo por causa da escala. lam pesa o puxão para o valor atual (em unidades de 100 cp ao quadrado)."""
     n = X.shape[0]
+    u0 = w0 / 100.0
 
-    def f(w):
+    def f(u):
+        w = u * 100.0
         z = X @ w
         p = 1 / (1 + np.exp(-a * z))
         pc = np.clip(p, 1e-12, 1 - 1e-12)
-        l = -(r * np.log(pc) + (1 - r) * np.log(1 - pc)).mean() + 0.5 * lam * ((w - w0) ** 2).mean()
-        g = X.T @ (a * (p - r)) / n + lam * (w - w0) / len(w)
+        l = -(r * np.log(pc) + (1 - r) * np.log(1 - pc)).mean() + 0.5 * lam * ((u - u0) ** 2).mean()
+        g = 100.0 * (X.T @ (a * (p - r))) / n + lam * (u - u0) / len(u)
         return l, g
 
-    res = minimize(f, w0, jac=True, method='L-BFGS-B', options={'maxiter': 400, 'maxfun': 600})
-    return res.x, res
+    res = minimize(f, u0, jac=True, method='L-BFGS-B', options={'maxiter': 5000, 'maxfun': 8000, 'ftol': 1e-14, 'gtol': 1e-9})
+    return res.x * 100.0, res
 
 
 def arredondar(w):
@@ -69,13 +72,9 @@ def para_modelo(w):
     return w[:384], w[384:768], w[768]
 
 
-def peao_medio(mg, eg):
-    """Média dos números do peão nas colunas c a f (2..5), fileiras 2 a 5 (índices 1..4), meio-jogo e final."""
-    vals = []
-    for tab in (mg, eg):
-        t = np.asarray(tab[:64]).reshape(8, 8)   # tipo 0 = peão; linhas = fileiras (a1 = 0)
-        vals.append(t[1:5, 2:6].ravel())
-    return float(np.concatenate(vals).mean())
+def maiores_medio(mg, eg):
+    """Média dos valores de cavalo, bispo, torre e dama (blocos 64..319), nas 64 casas e nas duas fases."""
+    return float(np.concatenate([np.asarray(mg)[64:320], np.asarray(eg)[64:320]]).mean())
 
 
 def escrever_header(caminho, w, cabecalho):
@@ -120,7 +119,7 @@ def main():
 
     # força da regularização: a que dá o menor erro de validação (tabelas arredondadas)
     Xt, rt = parte['treino']
-    grade = [0, 1e-3, 1e-2, 1e-1, 1, 10]
+    grade = [0, 1e-4, 1e-3, 1e-2, 1e-1, 1]
     resultados = []
     for lam in grade:
         w, res = ajustar(Xt, rt, w0, a, lam)
@@ -133,13 +132,13 @@ def main():
 
     w, _ = ajustar(Xt, rt, w0, a, lam)
     # âncora de escala
-    base_peao = peao_medio(mg0, eg0)
-    ajust_peao = peao_medio(w[:384], w[384:768])
+    base_peao = maiores_medio(mg0, eg0)
+    ajust_peao = maiores_medio(w[:384], w[384:768])
     fator = base_peao / ajust_peao
     wa = w.copy() * fator
     wa = arredondar(wa)
     mat = lambda mgv, egv: {n: (float(np.mean(mgv[i * 64:(i + 1) * 64])), float(np.mean(egv[i * 64:(i + 1) * 64]))) for i, n in enumerate('PNBRQK')}
-    print(f'valor médio do peão: atual {base_peao:.1f}, ajustado {ajust_peao:.1f} -> fator de âncora {fator:.3f}')
+    print(f'valor médio das peças maiores: atual {base_peao:.1f}, ajustado {ajust_peao:.1f} -> fator de âncora {fator:.3f}')
     print('médias por peça (meio-jogo, final): atual', {k: tuple(round(x) for x in v) for k, v in mat(mg0, eg0).items()})
     print('                                     ajustado', {k: tuple(round(x) for x in v) for k, v in mat(w[:384], w[384:768]).items()})
     print('                                     ancorado', {k: tuple(round(x) for x in v) for k, v in mat(wa[:384], wa[384:768]).items()}, 'tempo', int(wa[768]))
@@ -158,7 +157,7 @@ def main():
     print('escrito', saida)
     if json_out:
         json.dump({'posicoes': len(rec), 'K': K, 'lam': lam, 'grade': [dict(zip(['lam', 'treino', 'validacao', 'validacao_arredondada', 'iteracoes'], map(float, t))) for t in resultados],
-                   'fator_ancora': fator, 'peao_medio_atual': base_peao, 'peao_medio_ajustado': ajust_peao, 'tempo': int(wa[768]),
+                   'fator_ancora': fator, 'maiores_medio_atual': base_peao, 'maiores_medio_ajustado': ajust_peao, 'tempo': int(wa[768]),
                    'material_atual': mat(mg0, eg0), 'material_ajustado': mat(w[:384], w[384:768]), 'material_ancorado': mat(wa[:384], wa[384:768]), 'perdas': rel}, open(json_out, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
 
 
