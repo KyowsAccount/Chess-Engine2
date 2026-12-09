@@ -62,3 +62,49 @@ em cadeia, e site, README e `niveis.md` são atualizados. Isso leva horas de má
 - Primeiro refatora-se a avaliação para ler tabelas **com os valores atuais** (o motor não pode mudar de força nem de lances, fora de arredondamento de 1 cp), e só
   depois trocam-se os valores.
 - Os números ajustados são tabelas próprias geradas dos dados; o código que as produz vai para `tools/avaliacao/`.
+
+---
+
+# Emendas após revisão, ainda ANTES de extrair qualquer posição
+
+## Tentativas, para não repetir até passar
+
+- Filtros, `K`, a força da regularização, a amostragem e qualquer outro ajuste do procedimento são escolhidos **só no erro de validação**, nunca no resultado das
+  partidas do motor.
+- **Toda versão que joga partidas é registrada** em `fase7.md`, passando ou não, com o log.
+- **No máximo duas versões por passo.** A segunda enfrenta o mesmo critério e a mesma regra de confirmação. Perdeu as duas: o passo não entra e a avaliação segue como está.
+
+## Posições "tranquilas" de verdade
+
+Sem xeque e sem captura no último lance não basta: sobra peça ameaçada e recaptura pendente, e aí a avaliação estática e o resultado discordam por razões que tabelas de casas
+não aprendem. Filtro: o comando de depuração `eval` do motor imprime a avaliação estática **e** a da busca de capturas (janela cheia, ply 0); **só ficam as posições em que as
+duas são iguais**. Além disso: depois do meio-lance 12, não em xeque, no máximo **10 posições por partida**, sorteadas com semente fixa (corta a correlação dentro da partida e a memória).
+
+## O modelo tem de espelhar o motor exatamente, e a conferência tem de poder falhar
+
+Fase: cavalo e bispo 1, torre 2, dama 4, peão 0, soma limitada a 24 (promoções podem passar de 24 sem o limite). Peças pretas leem a tabela em `casa ^ 56`. A mistura usa divisão inteira do C++ (trunca
+para zero). O bônus de tempo tem o sinal de quem joga, e o resultado é do ponto de vista de quem joga. Conferência: o `eval` do motor contra o modelo do script em **pelo menos 10 000 posições do conjunto de
+dados**, diferença máxima de 1 centipeão. **Controle negativo:** tirar o espelho das pretas no modelo tem de **fazer a conferência falhar**. O erro de validação é reportado com as **tabelas já arredondadas para inteiros**,
+que são as que o motor usa.
+
+## Refatoração: medir a diferença, não supor
+
+Hoje as peças somam sem misturar e só o rei é misturado por fase. Misturar todas as peças trunca somas negativas de outro jeito, então pode haver diferença de 1 cp. **Antes de tocar `eval.cpp`**, guardo o motor da `main`
+como `base7` (nativo e WebAssembly). Depois da refatoração (mesmos valores de hoje), meço a **diferença máxima** entre a avaliação antiga e a nova em todas as posições do perft e numa amostra do conjunto de dados. Se os lances
+do `search_baseline` mudarem, descubro por quê **antes** de regravar.
+
+## Deriva de escala
+
+Fixar `K` na avaliação atual só ancora a escala por alto, e há valores em centipeões que não são a avaliação: a margem do Casual (90), os níveis personalizados, os limiares de chance de vitória dos rótulos do app, e qualquer margem
+da busca (`search.cpp`). **Âncora:** depois do ajuste, a tabela inteira é multiplicada por **um fator único** para que o valor médio do peão (média dos números do peão nas colunas c a f, fileiras 2 a 5, meio-jogo e final) volte a ser o da
+avaliação de hoje. O fator e os valores de material aprendidos (antes e depois de ancorar) são impressos e registrados. Se o fator sair de 0,8 a 1,2, isso é dito, porque níveis e rótulos mexeriam por motivos que não são qualidade de avaliação.
+
+## Efeitos colaterais, como na Fase 5
+
+- Os testes de rótulos (`labels.test.cjs`) e as afirmações do navegador (g4 é Capivarada, `best4 === 'd8h4'`, 1.e4 é Livro) são revistos **posição por posição**, nunca regravados só para passar.
+- Se a escada abaixo do Casual sair das metas pedidas pelo usuário (uns 250, 500, 700, 900 e 1000), o `erro` de cada degrau é **recalibrado**; atualizar só o número publicado não basta.
+- No fim, repetir o motor nativo contra o Stockfish 19 limitado ("Quão forte é").
+
+## Práticas
+
+`free -m` antes de montar a matriz esparsa (números em float32). O conjunto de posições é extraído **primeiro** e copiado para fora do diretório temporário, e os PGN brutos também ganham uma cópia fora do repositório (baixá-los de novo levou ~3 horas).
