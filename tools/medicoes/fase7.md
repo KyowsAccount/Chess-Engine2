@@ -126,3 +126,37 @@ Três problemas apareceram, e as correções saem **dessas observações e da te
    e se o fator sair de 0,9 a 1,1 não há o que explicar; fora disso, é dito.
 
 O resto do protocolo não muda (seleção só por validação, no máximo duas versões por passo, mesma regra de aceitação em partidas).
+
+---
+
+# Tentativa 1 (v1: tabelas de casas + tempo, ajustadas): **não entra**
+
+Dados: 342 909 posições tranquilas dos dois lados (filtro da emenda 5) de 36 776 partidas, 80% treino, 10% validação, 10% teste por partida. K = 0,972, regularização lam = 0,01 (escolhida na validação),
+fator de âncora 0,985. Erro (entropia cruzada) da avaliação atual contra a ajustada, já arredondada: **teste 0,6323 → 0,6192**, validação 0,6356 → 0,6232. Material aprendido (ancorado; meio-jogo, final):
+peão (103, 158), cavalo (300, 317), bispo (342, 316), torre (466, 533), dama (913, 917); tempo +13 cp. O motor com as tabelas novas bate com o modelo em 70 455 posições (diferença máxima 0 cp);
+os dois controles negativos (espelho das pretas e sinal do tempo) falham como devem. Artefatos: `tools/avaliacao/resultados/`.
+
+Partidas contra `base7` (motor da `main`), 1000+20, concorrência 3, máquina parada:
+
+| Rodada | Resultado | Diferença de Elo (95%) |
+|---|---|---|
+| 1 (semente 1000) | +195 =36 −169 | +23 (−10 a +55) |
+| 2, confirmação (semente 2000) | +192 =39 −169 | +20 (−12 a +53) |
+| **Somadas (800)** | **+387 =75 −338** | **+21 (−2 a +44)** |
+
+Logs: `logs/ab-v1-contra-base7-400p-tc1000+20-s1000.log` e `…-s2000.log` (zero lances ilegais, estouros de tempo ou travadas). O limite inferior das 800 partidas ficou em **−2**, abaixo de 0: pela regra, **não entra**,
+sem terceira rodada. O sinal é consistente nas duas rodadas, e dá para ler como "provável ganho de uns 20 Elo, ainda não estabelecido"; a regra não aceita isso.
+
+# Emenda 6: a segunda (e última) tentativa do passo 1, registrada ANTES de qualquer partida dela
+
+Regra do protocolo: no máximo duas versões por passo. A v2 é o **modelo ampliado**, que no plano era o passo 2: além das tabelas de casas e do tempo, termos que um motor de partida de verdade tem e este não tem:
+par de bispos, torre em coluna aberta e semiaberta, peão dobrado, peão isolado, peão passado (por fileira), mobilidade segura (casas atacadas que não são ocupadas por peça própria nem atacadas por peão adversário) de cavalo, bispo, torre e dama,
+e escudo de peões do rei. Cada um é um número no meio-jogo e outro no final (cerca de 32 números a mais), tudo **linear**, ajustados com os mesmos dados, a mesma regularização e a mesma seleção na validação.
+
+- **Fonte única de verdade:** os termos são calculados no código C++ da avaliação, e o motor tem um comando de depuração que imprime as contagens de cada termo. O extrator pede essas contagens ao motor
+  (em vez de reimplementar a lógica em outra língua), e o modelo em Python só faz álgebra linear. Conferência: o motor contra o modelo em dezenas de milhares de posições, diferença máxima 0, mais um controle negativo
+  também para os termos novos. Com todos os pesos novos em zero, o motor tem de dar exatamente a avaliação da v1.
+- **Porta antes das partidas:** a v2 só joga partidas se o erro de **validação** com os termos novos ficar pelo menos **0,002 abaixo do da v1** (a v1 ganhou 0,0131 sobre a avaliação atual). Se não ficar, não vale jogar: a v2 é descartada sem partidas.
+- **Custo de velocidade:** mobilidade e estrutura de peões custam tempo por avaliação; medir nós por segundo contra o `base7`. A comparação em partidas já inclui esse custo.
+- **Mesma regra de aceitação**: 400 partidas contra `base7`, 1000+20, semente 1000; confirmação com semente 2000 se o limite inferior ficar entre −25 e 0; decide-se pelas 800 juntas. Perdeu: a Fase 7 termina sem trocar a avaliação,
+  e os números, os scripts e os logs ficam registrados.
