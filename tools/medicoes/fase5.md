@@ -95,8 +95,11 @@ e refeita contra o SF 2200; o log descartado ficou na pasta. A mudança em rela�
 margem de cada medida e não é uma estimativa do ganho; o ganho é o da comparação direta (+164).
 
 Repetições: em 100 partidas do motor novo contra si mesmo, 1000+20 ms, semente 200 (`logs/repeticao-novo-contra-novo-…`), 13 terminaram em
-tripla repetição, contra 35 em 100 da versão anterior nas mesmas condições (número do HANDOFF; a rodada antiga não tem log na pasta).
-Zero lances ilegais, estouros de tempo ou travadas.
+tripla repetição, contra **39 em 100** da versão anterior nas mesmas condições (`logs/repeticao-base-contra-base-…`; o HANDOFF registrava 35 numa rodada
+antiga). Zero lances ilegais, estouros de tempo ou travadas nas duas.
+
+O binário entregue (0.4) é o mesmo que ganhou o A/B (`tt1`): `search_baseline.sh` rodado nos dois dá os mesmos lances e os mesmos
+nós nas 6 posições (ex.: posição inicial, profundidade 7: 454 172 nós). A diferença conhecida é o nome da versão (0.3 → 0.4).
 
 Verificação final: `scripts/verify.sh` terminou em "TUDO OK" (ctest com 5 testes, o `perft_keys` é novo; as outras contagens
 não mudaram).

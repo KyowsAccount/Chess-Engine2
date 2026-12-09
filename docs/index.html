@@ -378,7 +378,7 @@ footer p { max-width: 44rem; margin: 0 0 0.5rem; }
           <tr><th scope="row">Amador</th><td>ao acaso em 5,5% dos lances</td><td class="num">1120 ±130, estimado</td></tr>
           <tr><th scope="row">Casual</th><td>profundidade 3, escolhendo entre até 3 lances perto do melhor</td><td class="num">1370 ±120</td></tr>
           <tr><th scope="row">Avançado</th><td>profundidade 5</td><td class="num">1700 ±110</td></tr>
-          <tr><th scope="row">Forte</th><td>pensa cerca de 0,9 s por lance</td><td class="num">2060 ±110</td></tr>
+          <tr><th scope="row">Forte</th><td>pensa até 0,9 s por lance</td><td class="num">2060 ±110</td></tr>
           <tr><th scope="row">Máximo</th><td>pensa cerca de 2,8 s por lance</td><td class="num">2080 ±120</td></tr>
         </tbody>
       </table>
@@ -400,7 +400,7 @@ footer p { max-width: 44rem; margin: 0 0 0.5rem; }
     </div>
     <p><strong>Como ler esses números.</strong> O Elo é a escala do Stockfish 19, que ele diz ser parecida com a do CCRL (de motores). Não é a da FIDE nem a do chess.com, e os nomes de títulos são só referência: um número aqui e o mesmo número de um jogador de verdade não são comparáveis. Cada margem é o intervalo de 95% da medida.</p>
     <ul>
-      <li><strong>Do Casual ao Máximo:</strong> 40 partidas por nível contra o Stockfish 19 limitado, jogadas pelo mesmo código e pelo mesmo motor WebAssembly do app. Forte e Máximo não se distinguem (a diferença de 20 Elo cabe folgada na margem) e jogam por tempo, medidos em 4 núcleos de um servidor: num aparelho mais lento, jogam menos.</li>
+      <li><strong>Do Casual ao Máximo:</strong> 40 partidas por nível contra o Stockfish 19 limitado, jogadas pelo mesmo código e pelo WebAssembly do app. O Forte e o Máximo foram medidos com o motor atual (0.4). O Casual e o Avançado foram medidos com o 0.3: sondas de 200 partidas do motor novo contra o antigo nesses níveis não mostraram deslocamento maior que uns 45 Elo, mas eles não foram remedidos contra o Stockfish. Forte e Máximo não se distinguem (a diferença de 20 Elo cabe folgada na margem) e jogam por tempo, medidos em 4 núcleos de um servidor: num aparelho mais lento, jogam menos.</li>
       <li><strong>Abaixo do Casual:</strong> o Stockfish não aceita ser limitado abaixo de 1320, então não há régua. Cada degrau jogou 200 partidas contra o vizinho de cima, a partir do Casual. Por isso a margem cresce degrau a degrau (de ±130 a ±170) e os números saem marcados como estimados. Uma conferência independente (o antigo Iniciante, medido por outro caminho) bateu dentro da margem, mas o centro da cadeia ficou uns 145 Elo abaixo.</li>
       <li><strong>Stockfish do site:</strong> a versão lite tem uma rede neural pequena e joga uns 95 Elo abaixo do número do próprio <code>UCI_Elo</code> (medido em 2200, 2800 e 3190, 60 partidas cada). Cada nível usa o limite do alvo mais 95. Duas conferências diretas ficaram dentro de ±100, mas uma delas (o nível de 2200, que mediu uns 2120) ficou no limite de baixo e não confirmou a compensação por inteiro. O Monstro, no teto de 3190, vale o que o lite mede ali. Sem limite, o lite faz 80% contra o 3190 do Stockfish completo, mais do que a faixa em que a medida é confiável, então só dizemos que passa de 3190.</li>
       <li><strong>Não medido:</strong> o nível Personalizado, o lite no navegador (só em Node), e qualquer nível contra humanos.</li>
@@ -521,7 +521,7 @@ tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --
       <li>O binário estático em outra máquina.</li>
     </ul>
     <h3>Limites conhecidos do motor</h3>
-    <p>A base ainda é simples de propósito, para ter o que melhorar e medir. Com a tabela de transposição e a detecção de repetição, as partidas do motor contra si mesmo, com 1 s mais 20 ms por lance, terminaram em tripla repetição 13 vezes em 100 (semente 200); a versão anterior terminava 35 em 100 nas mesmas condições (esse número vem do HANDOFF, não de um log guardado). O motor ainda não tem killers, poda por lance nulo, redução de lances tardios nem janelas de aspiração. E o motor em WebAssembly, que o app e a análise usam, recebe só a posição (um FEN), não o histórico da partida: ele só enxerga repetição dentro da própria busca. O motor nativo recebe o histórico pelo comando <code>position … moves</code>.</p>
+    <p>A base ainda é simples de propósito, para ter o que melhorar e medir. Com a tabela de transposição e a detecção de repetição, as partidas do motor contra si mesmo, com 1 s mais 20 ms por lance, terminaram em tripla repetição 13 vezes em 100 (semente 200); a versão anterior, nas mesmas condições, terminou 39 em 100 (as duas rodadas estão em <code>tools/medicoes/logs/</code>). O motor ainda não tem killers, poda por lance nulo, redução de lances tardios nem janelas de aspiração. E o motor em WebAssembly, que o app e a análise usam, recebe só a posição (um FEN), não o histórico da partida: ele só enxerga repetição dentro da própria busca. O motor nativo recebe o histórico pelo comando <code>position … moves</code>.</p>
   </section>
 
   <section id="repositorio">
@@ -546,7 +546,7 @@ tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --
 
 <footer>
   <p>Licença MIT. O motor foi escrito do zero: o Stockfish aparece só como adversário externo para comparar, e nenhum código dele foi usado.</p>
-  <p>Esta página é estática, sem rastreadores e sem fontes externas. Os números vêm dos testes registrados no <a href="https://github.com/KyowsAccount/Chess-Engine2/blob/main/HANDOFF.md">HANDOFF.md</a>.</p>
+  <p>Esta página é estática, sem rastreadores e sem fontes externas. Os números vêm dos logs em <a href="https://github.com/KyowsAccount/Chess-Engine2/tree/main/tools/medicoes"><code>tools/medicoes/</code></a> (Fase 5 em diante) e dos testes registrados no <a href="https://github.com/KyowsAccount/Chess-Engine2/blob/main/HANDOFF.md">HANDOFF.md</a>, que ainda descreve o estado anterior à Fase 5.</p>
 </footer>
 
 <script>
