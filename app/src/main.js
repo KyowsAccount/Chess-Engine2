@@ -5,6 +5,8 @@ const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const LABEL_DEPTH = 6;  // fixo, para o mesmo lance ter o mesmo rótulo em qualquer máquina
 const PIECE_NAMES = { P: 'peão', N: 'cavalo', B: 'bispo', R: 'torre', Q: 'dama', K: 'rei' };
 const $ = (id) => document.getElementById(id);
+// Texto que vem de fora (nomes de jogadores do Lichess, do Chess.com ou de um PGN) nunca entra no HTML sem passar por aqui.
+const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const b64 = $('wasm-b64').textContent.trim();
 const rules = new EngineClient(b64);
@@ -18,15 +20,16 @@ let BOOK = { next: {}, names: {}, errors: [] };
 rules.buildBook(BOOK_LINES, START_FEN).then((b) => { BOOK = b; render(); });
 
 const S = {
-  gid: 0, human: 'w', level: 'int2', orientation: 'w',
+  gid: 0, human: 'w', level: 'int2', lastLevel: 'int2', orientation: 'w',   // lastLevel: o último nível jogado (o diálogo abre com ele marcado, mesmo depois de uma análise ou de motor contra motor)
   fens: [START_FEN], plies: [], view: 0, legalList: [], legalByFrom: new Map(),
   selected: null, drag: null, thinking: false, over: null, animate: false,
   evalWhite: 0.5, evalText: '', opening: '', endAt: 0,
   mode: 'jogo', engines: {}, custom: null, paused: false, speed: 1000,  // modo 'jogo' (você contra o motor) ou 'motores'; engines[cor] = nível de cada lado
-  sf: false, analyzer: 'mapinguari',                                      // sf: o Stockfish do site está disponível; analyzer: quem avalia ('mapinguari', 'stockfish' ou 'ambos')
+  sf: false, analyzer: 'mapinguari', analyzerChosen: false,   // analyzerChosen: a pessoa mexeu no seletor (aí o app não troca para o Stockfish sozinho)
+  game: null,                                                    // modo 'analise': o resumo da partida carregada (nomes, fonte, resultado…)                                      // sf: o Stockfish do site está disponível; analyzer: quem avalia ('mapinguari', 'stockfish' ou 'ambos')
 };
 // Um nível do Stockfish salvo não vale ao abrir a página: o Stockfish ainda está carregando.
-try { const saved = JSON.parse(localStorage.getItem('xadrez') || '{}'); if (LEVELS[saved.level] && LEVELS[saved.level].motor !== 'stockfish') S.level = saved.level; } catch (e) { /* abrindo por arquivo: sem localStorage */ }
+try { const saved = JSON.parse(localStorage.getItem('xadrez') || '{}'); if (LEVELS[saved.level] && LEVELS[saved.level].motor !== 'stockfish') S.level = S.lastLevel = saved.level; } catch (e) { /* abrindo por arquivo: sem localStorage */ }
 sfAnalysis.ready.then((ok) => { S.sf = ok; $('analysis-row').hidden = !ok; });
 
 const turnOf = (fen) => fen.split(' ')[1];
@@ -169,11 +172,11 @@ async function engineTurn() {
 // opts: { mode: 'motores', w, b, speed } para motor contra motor; sem opts, você joga contra o motor do nível `level`.
 async function newGame(color, level, opts = {}) {
   stopPlay();
-  S.gid++; S.mode = opts.mode || 'jogo'; S.paused = false;
+  S.gid++; S.mode = opts.mode || 'jogo'; S.paused = false; S.game = null;
   if (S.mode === 'motores') {
     S.level = null; S.human = null; S.engines = { w: opts.w, b: opts.b }; S.speed = opts.speed || 1000; S.orientation = 'w';
   } else {
-    S.level = level;
+    S.level = S.lastLevel = level;
     S.human = color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
     S.engines = { [S.human === 'w' ? 'b' : 'w']: levelCfg(level) };
     S.orientation = S.human;
@@ -190,7 +193,7 @@ async function newGame(color, level, opts = {}) {
 }
 
 async function undo() {
-  if (!S.plies.length || S.mode === 'motores') return;
+  if (!S.plies.length || S.mode !== 'jogo') return;
   stopPlay();
   S.gid++; S.thinking = false; S.over = null; S.selected = null;
   do { S.plies.pop(); S.fens.pop(); } while (S.plies.length && turnOf(curFen()) !== S.human);
@@ -300,13 +303,17 @@ function renderEval() {
   const ev = $('who-top').querySelector('.ev'); if (ev) ev.textContent = S.evalText;
 }
 
+const playerName = (c) => `${S.game[c === 'w' ? 'brancas' : 'pretas'].nome}${S.game[c === 'w' ? 'brancas' : 'pretas'].elo ? ` (${S.game[c === 'w' ? 'brancas' : 'pretas'].elo})` : ''}`;
+const analyzerLabel = () => (primaryAnalyzer() === 'stockfish' ? 'Stockfish 19' : 'Mapinguari');
+
 function renderStatus() {
-  const eve = S.mode === 'motores';
-  $('levelline').textContent = eve ? `Motor contra motor${S.paused && !S.over ? ' · em pausa' : ''}`
+  const eve = S.mode === 'motores', ana = S.mode === 'analise';
+  $('levelline').textContent = ana ? `Análise · ${S.game.fonte} · ${S.game.resultado}${S.game.termino ? ` (${S.game.termino.toLowerCase()})` : ''}`
+    : eve ? `Motor contra motor${S.paused && !S.over ? ' · em pausa' : ''}`
     : `Você joga de ${S.human === 'w' ? 'brancas' : 'pretas'} · nível ${levelCfg(S.level).nome}${eloText(levelCfg(S.level)) && !levelCfg(S.level).custom ? ` · ${eloText(levelCfg(S.level))}` : ''}`;
   $('opening').textContent = S.opening;
   const top = S.orientation === 'w' ? 'b' : 'w';
-  const who = (c) => eve ? engineName(c) : (c === S.human ? 'Você' : 'Motor');
+  const who = (c) => ana ? esc(playerName(c)) : eve ? engineName(c) : (c === S.human ? 'Você' : 'Motor');
   const cls = (c) => (S.thinking && turnOf(curFen()) === c ? 'who thinking' : 'who');
   $('who-top').className = cls(top); $('who-bottom').className = cls(top === 'w' ? 'b' : 'w');
   $('who-top').innerHTML = `<span class="dot"></span><b>${who(top)}</b> <span>${top === 'w' ? 'brancas' : 'pretas'}</span><span class="ev" title="Avaliação (${primaryAnalyzer() === 'stockfish' ? 'Stockfish 19' : 'Mapinguari'}), do ponto de vista das brancas">${S.evalText}</span>`;
@@ -314,7 +321,12 @@ function renderStatus() {
   $('who-bottom').innerHTML = `<span class="dot"></span><b>${who(bottom)}</b> <span>${bottom === 'w' ? 'brancas' : 'pretas'}</span>`;
 
   let text = '';
-  if (!live()) text = `Revendo o lance ${S.view} de ${S.plies.length}. <button id="btn-live">Voltar à partida</button>`;
+  if (ana) {
+    const done = S.plies.filter((p) => p.label).length, n = S.plies.length;
+    text = !n ? (S.game.erro ? esc(S.game.erro) : 'Lendo a partida…')
+      : (done < n ? `Analisando o lance ${done + 1} de ${n} (${analyzerLabel()})…` : `Análise pronta (${analyzerLabel()}). Percorra a partida com as setas ou clique num lance.`)
+      + (S.game.erro ? ` ${esc(S.game.erro)}` : '') + (!S.sf && done < n ? ' No site, o Stockfish dá uma análise mais forte.' : '');
+  } else if (!live()) text = `Revendo o lance ${S.view} de ${S.plies.length}. <button id="btn-live">Voltar à partida</button>`;
   else if (S.over) {
     text = S.over.winner ? `${S.over.text}. ${eve ? `As ${S.over.winner === 'w' ? 'brancas' : 'pretas'} venceram.` : S.over.winner === S.human ? 'Você venceu.' : 'O motor venceu.'}` : `${S.over.text}.`;
   } else if (eve && S.paused) text = 'Partida em pausa.';
@@ -326,14 +338,14 @@ function renderStatus() {
   }
   $('status').innerHTML = text;
   const live2 = $('btn-live'); if (live2) live2.onclick = () => { S.view = S.plies.length; render(); updateEval(); };
-  $('btn-undo').disabled = !S.plies.length || eve;
+  $('btn-undo').disabled = !S.plies.length || eve || ana;
   $('btn-pause').hidden = !eve || !!S.over; $('speed-row').hidden = !eve;
   $('btn-pause').textContent = S.paused ? 'Continuar' : 'Pausar';
 }
 
 function renderSummary() {
   const box = $('summary');
-  if (!S.over) { box.hidden = true; return; }
+  if (!S.over && S.mode !== 'analise') { box.hidden = true; return; }
   const side = (white) => {
     const mine = S.plies.filter((p) => p.white === white && p.label && p.label !== 'nenhum');
     const counts = {};
@@ -342,13 +354,14 @@ function renderSummary() {
     const acc = accuracy(mine.filter((p) => p.label !== 'livro').map((p) => p.loss));
     return { rows, acc };
   };
-  const eve = S.mode === 'motores';
-  const you = side(eve ? true : S.human === 'w'), eng = side(eve ? false : S.human !== 'w');
-  const names = eve ? ['Brancas', 'Pretas'] : ['Você', 'Motor'];
+  const eve = S.mode === 'motores', ana = S.mode === 'analise';
+  const you = side(eve || ana ? true : S.human === 'w'), eng = side(eve || ana ? false : S.human !== 'w');
+  const names = ana ? [esc(playerName('w')), esc(playerName('b'))] : eve ? ['Brancas', 'Pretas'] : ['Você', 'Motor'];
+  const lower = (t) => (ana ? t : t.toLowerCase());
   const pending = S.plies.some((p) => !p.label);
   box.innerHTML = `<div><h2>${names[0]}</h2>${you.rows || '<div class="row">sem lances rotulados</div>'}</div>
     <div><h2>${names[1]}</h2>${eng.rows || '<div class="row">sem lances rotulados</div>'}</div>
-    <div class="acc">Precisão média (sem lances de livro): ${names[0].toLowerCase()} ${you.acc === null ? '–' : you.acc + '%'}, ${names[1].toLowerCase()} ${eng.acc === null ? '–' : eng.acc + '%'}${pending ? ' · calculando os últimos rótulos…' : ''}</div>`;
+    <div class="acc">Precisão média (sem lances de livro): ${lower(names[0])} ${you.acc === null ? '–' : you.acc + '%'}, ${lower(names[1])} ${eng.acc === null ? '–' : eng.acc + '%'}${pending ? ' · calculando os últimos rótulos…' : ''}</div>`;
   box.hidden = false;
 }
 
@@ -461,7 +474,7 @@ $('nav-next').onclick = () => navigate(S.view + 1);
 $('nav-last').onclick = () => navigate(S.plies.length);
 $('nav-play').onclick = togglePlay;
 window.addEventListener('keydown', (e) => {
-  if ($('dlg').open || /input|textarea/i.test(e.target.tagName)) return;
+  if ($('dlg').open || $('dlg-import').open || /input|textarea/i.test(e.target.tagName)) return;
   if (e.key === 'ArrowLeft') { navigate(S.view - 1); e.preventDefault(); }
   else if (e.key === 'ArrowRight') { navigate(S.view + 1); e.preventDefault(); }
   else if (e.key === 'Home') { navigate(0); e.preventDefault(); }
@@ -486,11 +499,12 @@ function syncDialog() {
 const GROUPS = [['mapinguari', 'Mapinguari'], ['stockfish', 'Stockfish 19 (só no site)']];
 const levelsIn = (g) => Object.entries(LEVELS).filter(([, l]) => (l.grupo || 'mapinguari') === g);
 $('btn-new').onclick = () => {
-  const radio = ([id, l]) => `<label><input type="radio" name="level" value="${id}" ${id === S.level ? 'checked' : ''}><span class="opt">${l.nome}<small>${l.desc}${eloText(l) ? ' · ' + eloText(l) : ''}</small></span></label>`;
+  const marcado = S.level || S.lastLevel;
+  const radio = ([id, l]) => `<label><input type="radio" name="level" value="${id}" ${id === marcado ? 'checked' : ''}><span class="opt">${l.nome}<small>${l.desc}${eloText(l) ? ' · ' + eloText(l) : ''}</small></span></label>`;
   $('levels').innerHTML = GROUPS.map(([g, titulo]) => `<p class="group">${titulo}</p>` + (g === 'stockfish' && !S.sf
       ? '<p class="note">Para jogar contra o Stockfish, abra o site. O arquivo baixado funciona sem internet e não inclui o Stockfish.</p>'
       : levelsIn(g).map(radio).join(''))).join('')
-    + `<p class="group">Livre</p><label><input type="radio" name="level" value="custom" ${S.level === 'custom' ? 'checked' : ''}><span class="opt">Personalizado<small>Só os melhores lances, só os piores ou lances ao acaso</small></span></label>`;
+    + `<p class="group">Livre</p><label><input type="radio" name="level" value="custom" ${marcado === 'custom' ? 'checked' : ''}><span class="opt">Personalizado<small>Só os melhores lances, só os piores ou lances ao acaso</small></span></label>`;
   const optGroup = ([g, titulo]) => (g === 'stockfish' && !S.sf) || !levelsIn(g).length ? ''
     : `<optgroup label="${titulo}">${levelsIn(g).map(([id, l]) => `<option value="${id}">${l.nome}${eloText(l) ? ' (' + eloText(l) + ')' : ''}</option>`).join('')}</optgroup>`;
   const opts = GROUPS.map(optGroup).join('')
@@ -526,10 +540,101 @@ $('speed').onchange = () => { S.speed = +$('speed').value; };
 // Se quem rotula mudou, os lances já jogados são rotulados de novo pelo novo analisador.
 $('analysis-by').onchange = () => {
   const before = primaryAnalyzer(), gid = S.gid;
-  S.analyzer = $('analysis-by').value;
+  S.analyzer = $('analysis-by').value; S.analyzerChosen = true;
   if (primaryAnalyzer() !== before) for (const ply of S.plies) ply.label = null;
   render(); updateEval();
   if (primaryAnalyzer() !== before) for (const ply of S.plies) labelLater(ply, gid);
 };
+
+// ---------- analisar uma partida: PGN colado, Lichess ou Chess.com ----------
+// Carrega a partida no tabuleiro (sem jogador e sem motor: só revisão), rotula todos os lances em segundo plano e
+// mostra o resumo. Quem rotula é o analisador escolhido; no site, o Stockfish é o padrão, a menos que a pessoa já tenha escolhido.
+async function loadGame(sum, orientation = 'w') {
+  stopPlay();
+  S.gid++; const gid = S.gid;
+  S.mode = 'analise'; S.level = null; S.human = null; S.engines = {}; S.paused = false; S.game = { ...sum, erro: '' };
+  S.orientation = orientation; S.thinking = false; S.selected = null; S.drag = null; S.over = null; S.opening = ''; S.evalWhite = 0.5; S.evalText = '';
+  const fen0 = gameSetup({ tags: { FEN: sum.fen || '' } }).fen;
+  S.fens = [fen0]; S.plies = []; S.view = 0;
+  if (S.sf && !S.analyzerChosen) { S.analyzer = 'stockfish'; $('analysis-by').value = 'stockfish'; }
+  restartAnalysis();
+  $('promo').hidden = true;
+  setLegal([]); render();
+  const r = await replayGame({ fen: fen0, sans: sum.sans, legalFn: (f) => rules.legal(f), stepFn: (f, m) => rules.step(f, m) });
+  if (gid !== S.gid) return;
+  for (const ply of r.plies) {
+    Object.assign(ply, { inBook: keyOf(ply.fenAfter) in BOOK.names, label: null, loss: null });
+    S.plies.push(ply); S.fens.push(ply.fenAfter);
+    const name = BOOK.names[keyOf(ply.fenAfter)]; if (name) S.opening = name;
+  }
+  if (r.error) S.game.erro = `Parei porque ${r.error.text}.`;
+  else if (!r.plies.length) S.game.erro = 'Essa partida não tem lances.';
+  const last = S.plies[S.plies.length - 1];
+  S.over = last ? endOf(last) : null; S.endAt = performance.now();   // só mate e empates de regra: abandono e tempo não tombam o rei
+  render(); updateEval();
+  for (const ply of S.plies) labelLater(ply, gid);
+}
+
+let importList = [], importUser = '', importToken = 0;
+const importMsg = (text, bad = true) => { $('import-msg').textContent = text; $('import-msg').className = 'note' + (bad && text ? ' error' : ''); };
+function syncImport() {
+  const src = new FormData($('importform')).get('src');
+  $('src-pgn').hidden = src !== 'pgn'; $('src-user').hidden = src === 'pgn';
+  $('import-go').textContent = src === 'pgn' ? 'Analisar' : 'Buscar partidas';
+  $('user-note').textContent = `Os pedidos saem direto do seu navegador para o ${src === 'lichess' ? 'Lichess (lichess.org)' : 'Chess.com (api.chess.com)'}. Nada passa por nós. Só entram partidas de xadrez padrão.`;
+  importToken++; $('import-go').disabled = false; importMsg(''); $('game-list').innerHTML = ''; importList = [];
+}
+function showGameList(list) {
+  importList = list;
+  const who = (j) => `${esc(j.nome)}${j.elo ? ` (${j.elo})` : ''}`;
+  $('game-list').innerHTML = list.map((g, i) => `<button type="button" class="game" data-i="${i}"><b>${who(g.brancas)} × ${who(g.pretas)}</b><small>${esc(g.resultado)}${g.termino ? ` · ${esc(g.termino)}` : ''}${g.controle ? ` · ${esc(g.controle)}` : ''}${g.ritmo ? ` ${esc(g.ritmo)}` : ''}${g.quando ? ` · ${new Date(g.quando).toLocaleDateString('pt-BR')}` : ''} · ${Math.ceil(g.sans.length / 2)} lances${g.abertura ? ` · ${esc(g.abertura)}` : ''}</small></button>`).join('');
+}
+function analyzePgn() {
+  if (!$('pgn-text').value.trim()) return importMsg('Cole o PGN da partida (ou escolha um arquivo).');
+  const games = parsePgn($('pgn-text').value);
+  const usable = games.filter((g) => g.sans.length && !gameSetup(g).error);
+  if (!usable.length) {
+    const why = games.map((g) => gameSetup(g).error).find(Boolean);
+    return importMsg(why ? `Não dá para analisar essa partida: ${why}.` : 'Não achei nenhum lance nesse texto. Confira se é um PGN.');
+  }
+  const list = usable.map((g) => summaryFromPgn(g, 'PGN'));
+  if (list.length === 1) { $('dlg-import').close(); loadGame(list[0]); return; }
+  importMsg(`${list.length} partidas no texto${games.length > list.length ? ` (${games.length - list.length} ignorada(s): variante ou sem lances)` : ''}. Escolha uma:`, false);
+  showGameList(list);
+}
+async function fetchUserGames(src) {
+  const name = $('user-name').value, token = ++importToken;
+  importMsg('Buscando…', false); $('import-go').disabled = true; $('game-list').innerHTML = '';
+  try {
+    const r = await (src === 'lichess' ? fetchLichess : fetchChesscom)(name, { count: 20 });
+    if (token !== importToken) return;
+    importUser = name.trim().toLowerCase();
+    if (!r.games.length) importMsg(`Só achei partidas de variantes (${r.ignoradas}), que o app ainda não analisa.`);
+    else { importMsg(`As ${r.games.length} partidas mais recentes${r.ignoradas ? ` (${r.ignoradas} de variantes ficaram de fora)` : ''}. Escolha uma:`, false); showGameList(r.games); }
+  } catch (e) {
+    if (token === importToken) importMsg(e instanceof ImportError ? e.message : `Não deu certo: ${e.message}`);
+  } finally { if (token === importToken) $('import-go').disabled = false; }
+}
+$('btn-import').onclick = () => { syncImport(); $('dlg-import').showModal(); };
+$('importform').addEventListener('change', (e) => { if (e.target.name === 'src') syncImport(); });
+$('importform').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const src = new FormData($('importform')).get('src');
+  if (src === 'pgn') analyzePgn(); else fetchUserGames(src);
+});
+$('pgn-file').onchange = async () => {
+  const f = $('pgn-file').files[0];
+  if (!f) return;
+  if (f.size > 5e6) return importMsg('Arquivo grande demais (o limite é 5 MB).');
+  $('pgn-text').value = await f.text(); importMsg(`Arquivo "${f.name}" carregado. Clique em Analisar.`, false);
+};
+$('game-list').addEventListener('click', (e) => {
+  const b = e.target.closest('.game'); if (!b) return;
+  const g = importList[+b.dataset.i];
+  $('dlg-import').close();
+  loadGame(g, importUser && g.pretas.nome.toLowerCase() === importUser ? 'b' : 'w');   // a partida do usuário buscado fica por baixo
+});
+$('import-cancel').onclick = () => $('dlg-import').close();
+$('dlg-import').addEventListener('close', () => { importToken++; });
 
 newGame('w', S.level);

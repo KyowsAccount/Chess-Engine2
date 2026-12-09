@@ -144,6 +144,16 @@ dialog legend { padding: 0; margin-bottom: 0.4rem; color: var(--cal-suave); font
 .choices { display: grid; gap: 0.4rem; }
 .choices.cols { grid-template-columns: repeat(3, 1fr); }
 .choices.cols2 { grid-template-columns: repeat(2, 1fr); }
+dialog .field { display: grid; gap: 0.35rem; margin: 0 0 0.8rem; color: var(--cal-suave); font-size: 0.88rem; }
+dialog textarea, dialog input[type=text] { width: 100%; box-sizing: border-box; padding: 0.55rem 0.65rem; border: 1px solid var(--linha); border-radius: 6px; background: var(--mare-2); color: var(--cal); font: inherit; }
+dialog textarea { resize: vertical; min-height: 7rem; font: 0.82rem/1.4 ui-monospace, Menlo, Consolas, monospace; }
+dialog input[type=file] { color: var(--cal-suave); font-size: 0.82rem; }
+.note.error { color: #e8907f; }
+.games { max-height: 15rem; overflow-y: auto; padding-right: 0.3rem; margin-bottom: 0.9rem; }
+.games:empty { display: none; }
+button.game { display: block; width: 100%; text-align: left; padding: 0.5rem 0.75rem; }
+button.game b { display: block; font-weight: 500; }
+button.game small { display: block; color: var(--cal-suave); margin-top: 0.1rem; }
 #levels { max-height: 21rem; overflow-y: auto; padding-right: 0.3rem; }
 .choices .group { margin: 0.5rem 0 0; color: var(--cal-suave); font-size: 0.82rem; letter-spacing: 0.02em; }
 .choices .group:first-child { margin-top: 0; }

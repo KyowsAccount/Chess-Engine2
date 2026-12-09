@@ -220,6 +220,13 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
   await waitFor(() => S.over, null, 30000);
   check('motor contra motor termina: "As brancas venceram" e o botão de pausa some',
     /Xeque-mate\. As brancas venceram/.test(await text('#status')) && (await page.evaluate(() => document.getElementById('btn-pause').hidden)), await text('#status'));
+  // regressão: depois do motor contra motor o nível fica nulo, e o diálogo abria sem nada marcado (Jogar dava erro de página)
+  await page.click('#btn-new');
+  check('depois do motor contra motor, o diálogo abre com um nível já marcado', await page.evaluate(() => !!document.querySelector('input[name=level]:checked')));
+  await page.locator('input[name=mode][value=jogo]').check({ force: true });
+  await page.click('#newform button[type=submit]');
+  await waitFor(() => S.mode === 'jogo' && !!S.level && S.plies.length === 0 && !S.thinking, null, 20000);
+  check('e clicar em Jogar começa uma partida normal, contra o último nível usado', await page.evaluate(() => S.mode === 'jogo' && (!!LEVELS[S.level] || S.level === 'custom') && S.level === S.lastLevel && S.human !== null));
   await page.evaluate(async () => { await newGame('b', 'casual'); });
   await waitFor(() => S.human === 'b' && S.plies.length >= 1 && !S.thinking, null, 20000);
 
