@@ -1,0 +1,8 @@
+# 2026-12-09T19:04:40Z  commit 689472f  4 núcleos
+# Stockfish 19 by the Stockfish developers (see AUTHORS file)
+# comando: tools/target/release/chess-tools play --engine1 app/test/levels_uci.sh --engine1-option Level=forte --engine2 /opt/stockfish19/stockfish --engine2-option Threads=1 --engine2-option Hash=16 --engine2-option Move Overhead=20 --engine2-option UCI_LimitStrength=true --engine2-option UCI_Elo=2200 --games 40 --tc 30000+3000 --seed 3000 --concurrency 3
+
+40 partidas, relógio 30000+3000 ms por lado, abertura aleatória de 6 meios-lances, semente 3000
+motor 1: Mapinguari-niveis | /home/user/Chess-Engine2/app/test/levels_uci.sh | opções: Level=forte
+motor 2: Stockfish 19 | /opt/stockfish19/stockfish | opções: Threads=1; Hash=16; Move Overhead=20; UCI_LimitStrength=true; UCI_Elo=2200
+

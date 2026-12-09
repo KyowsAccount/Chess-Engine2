@@ -1,0 +1,125 @@
+# 2026-12-09T18:48:18Z  commit 689472f  4 núcleos
+# motor: build/chess_engine (c314a00ce37d); Stockfish 19 by the Stockfish developers (see AUTHORS file)
+# comando: tools/target/release/chess-tools play --engine1 build/chess_engine --engine2 /opt/stockfish19/stockfish --engine2-option Threads=1 --engine2-option Hash=16 --engine2-option Move Overhead=20 --engine2-option UCI_LimitStrength=true --engine2-option UCI_Elo=2100 --games 100 --tc 2000+30 --seed 3000 --concurrency 3
+
+100 partidas, relógio 2000+30 ms por lado, abertura aleatória de 6 meios-lances, semente 3000
+motor 1: Mapinguari 0.4 | /home/user/Chess-Engine2/build/chess_engine | opções: (padrão)
+motor 2: Stockfish 19 | /opt/stockfish19/stockfish | opções: Threads=1; Hash=16; Move Overhead=20; UCI_LimitStrength=true; UCI_Elo=2100
+
+Jogo   3 (motor 1 de brancas): motor 1 vence por xeque-mate em 71 meios-lances
+Jogo   2 (motor 1 de pretas ): motor 2 vence por xeque-mate em 95 meios-lances
+Jogo   1 (motor 1 de brancas): motor 2 vence por xeque-mate em 206 meios-lances
+Jogo   4 (motor 1 de pretas ): motor 2 vence por xeque-mate em 55 meios-lances
+Jogo   5 (motor 1 de brancas): motor 1 vence por xeque-mate em 91 meios-lances
+Jogo   7 (motor 1 de brancas): motor 2 vence por xeque-mate em 66 meios-lances
+Jogo   6 (motor 1 de pretas ): motor 2 vence por xeque-mate em 91 meios-lances
+Jogo  10 (motor 1 de pretas ): motor 2 vence por xeque-mate em 61 meios-lances
+Jogo   9 (motor 1 de brancas): motor 1 vence por xeque-mate em 95 meios-lances
+Jogo   8 (motor 1 de pretas ): motor 2 vence por xeque-mate em 213 meios-lances
+Jogo  11 (motor 1 de brancas): motor 1 vence por xeque-mate em 77 meios-lances
+Jogo  12 (motor 1 de pretas ): motor 1 vence por xeque-mate em 76 meios-lances
+Jogo  14 (motor 1 de pretas ): motor 2 vence por xeque-mate em 87 meios-lances
+Jogo  13 (motor 1 de brancas): motor 1 vence por xeque-mate em 165 meios-lances
+Jogo  15 (motor 1 de brancas): motor 1 vence por xeque-mate em 71 meios-lances
+Jogo  16 (motor 1 de pretas ): motor 2 vence por xeque-mate em 103 meios-lances
+Jogo  18 (motor 1 de pretas ): empate por tripla repetição em 82 meios-lances
+Jogo  19 (motor 1 de brancas): motor 2 vence por xeque-mate em 80 meios-lances
+Jogo  20 (motor 1 de pretas ): motor 1 vence por xeque-mate em 82 meios-lances
+Jogo  17 (motor 1 de brancas): empate por regra dos 50 lances em 288 meios-lances
+Jogo  21 (motor 1 de brancas): motor 1 vence por xeque-mate em 67 meios-lances
+Jogo  22 (motor 1 de pretas ): motor 1 vence por xeque-mate em 76 meios-lances
+Jogo  23 (motor 1 de brancas): motor 2 vence por xeque-mate em 140 meios-lances
+Jogo  24 (motor 1 de pretas ): motor 2 vence por xeque-mate em 85 meios-lances
+Jogo  25 (motor 1 de brancas): motor 1 vence por xeque-mate em 77 meios-lances
+Jogo  26 (motor 1 de pretas ): motor 2 vence por xeque-mate em 139 meios-lances
+Jogo  27 (motor 1 de brancas): empate por tripla repetição em 145 meios-lances
+Jogo  30 (motor 1 de pretas ): motor 1 vence por xeque-mate em 66 meios-lances
+Jogo  28 (motor 1 de pretas ): motor 2 vence por xeque-mate em 347 meios-lances
+Jogo  29 (motor 1 de brancas): motor 2 vence por xeque-mate em 182 meios-lances
+Jogo  33 (motor 1 de brancas): motor 1 vence por xeque-mate em 57 meios-lances
+Jogo  31 (motor 1 de brancas): motor 1 vence por xeque-mate em 119 meios-lances
+Jogo  32 (motor 1 de pretas ): motor 2 vence por xeque-mate em 137 meios-lances
+Jogo  35 (motor 1 de brancas): motor 1 vence por xeque-mate em 103 meios-lances
+Jogo  34 (motor 1 de pretas ): motor 1 vence por xeque-mate em 190 meios-lances
+Jogo  37 (motor 1 de brancas): motor 1 vence por xeque-mate em 79 meios-lances
+Jogo  39 (motor 1 de brancas): motor 1 vence por xeque-mate em 9 meios-lances
+Jogo  40 (motor 1 de pretas ): motor 2 vence por xeque-mate em 9 meios-lances
+Jogo  36 (motor 1 de pretas ): empate por regra dos 50 lances em 273 meios-lances
+Jogo  38 (motor 1 de pretas ): motor 2 vence por xeque-mate em 113 meios-lances
+Jogo  43 (motor 1 de brancas): motor 1 vence por xeque-mate em 37 meios-lances
+Jogo  42 (motor 1 de pretas ): motor 1 vence por xeque-mate em 78 meios-lances
+Jogo  44 (motor 1 de pretas ): motor 2 vence por xeque-mate em 101 meios-lances
+Jogo  45 (motor 1 de brancas): motor 1 vence por xeque-mate em 111 meios-lances
+Jogo  41 (motor 1 de brancas): empate por regra dos 50 lances em 408 meios-lances
+Jogo  47 (motor 1 de brancas): motor 2 vence por xeque-mate em 56 meios-lances
+Jogo  46 (motor 1 de pretas ): motor 2 vence por xeque-mate em 93 meios-lances
+Jogo  49 (motor 1 de brancas): motor 2 vence por xeque-mate em 56 meios-lances
+Jogo  48 (motor 1 de pretas ): motor 2 vence por xeque-mate em 115 meios-lances
+Jogo  50 (motor 1 de pretas ): motor 2 vence por xeque-mate em 85 meios-lances
+Jogo  52 (motor 1 de pretas ): motor 2 vence por xeque-mate em 17 meios-lances
+Jogo  54 (motor 1 de pretas ): motor 2 vence por xeque-mate em 73 meios-lances
+Jogo  53 (motor 1 de brancas): empate por tripla repetição em 80 meios-lances
+Jogo  51 (motor 1 de brancas): motor 2 vence por xeque-mate em 194 meios-lances
+Jogo  56 (motor 1 de pretas ): motor 2 vence por xeque-mate em 85 meios-lances
+Jogo  55 (motor 1 de brancas): motor 2 vence por xeque-mate em 94 meios-lances
+Jogo  57 (motor 1 de brancas): motor 1 vence por xeque-mate em 163 meios-lances
+Jogo  59 (motor 1 de brancas): motor 2 vence por xeque-mate em 92 meios-lances
+Jogo  58 (motor 1 de pretas ): motor 2 vence por xeque-mate em 189 meios-lances
+Jogo  60 (motor 1 de pretas ): motor 2 vence por xeque-mate em 73 meios-lances
+Jogo  61 (motor 1 de brancas): motor 2 vence por xeque-mate em 88 meios-lances
+Jogo  63 (motor 1 de brancas): motor 1 vence por xeque-mate em 55 meios-lances
+Jogo  62 (motor 1 de pretas ): motor 2 vence por xeque-mate em 191 meios-lances
+Jogo  64 (motor 1 de pretas ): motor 2 vence por xeque-mate em 177 meios-lances
+Jogo  65 (motor 1 de brancas): motor 1 vence por xeque-mate em 111 meios-lances
+Jogo  67 (motor 1 de brancas): motor 1 vence por xeque-mate em 55 meios-lances
+Jogo  66 (motor 1 de pretas ): motor 2 vence por xeque-mate em 71 meios-lances
+Jogo  69 (motor 1 de brancas): motor 1 vence por xeque-mate em 55 meios-lances
+Jogo  70 (motor 1 de pretas ): motor 1 vence por xeque-mate em 72 meios-lances
+Jogo  68 (motor 1 de pretas ): motor 2 vence por xeque-mate em 303 meios-lances
+Jogo  71 (motor 1 de brancas): motor 1 vence por xeque-mate em 71 meios-lances
+Jogo  72 (motor 1 de pretas ): motor 2 vence por xeque-mate em 81 meios-lances
+Jogo  73 (motor 1 de brancas): motor 1 vence por xeque-mate em 83 meios-lances
+Jogo  74 (motor 1 de pretas ): motor 2 vence por xeque-mate em 95 meios-lances
+Jogo  77 (motor 1 de brancas): motor 1 vence por xeque-mate em 49 meios-lances
+Jogo  75 (motor 1 de brancas): motor 2 vence por xeque-mate em 174 meios-lances
+Jogo  76 (motor 1 de pretas ): motor 2 vence por xeque-mate em 201 meios-lances
+Jogo  78 (motor 1 de pretas ): motor 2 vence por xeque-mate em 193 meios-lances
+Jogo  79 (motor 1 de brancas): motor 2 vence por xeque-mate em 230 meios-lances
+Jogo  80 (motor 1 de pretas ): motor 2 vence por xeque-mate em 241 meios-lances
+Jogo  82 (motor 1 de pretas ): motor 2 vence por xeque-mate em 67 meios-lances
+Jogo  81 (motor 1 de brancas): motor 1 vence por xeque-mate em 109 meios-lances
+Jogo  84 (motor 1 de pretas ): motor 2 vence por xeque-mate em 87 meios-lances
+Jogo  83 (motor 1 de brancas): motor 1 vence por xeque-mate em 111 meios-lances
+Jogo  85 (motor 1 de brancas): motor 2 vence por xeque-mate em 236 meios-lances
+Jogo  86 (motor 1 de pretas ): motor 1 vence por xeque-mate em 84 meios-lances
+Jogo  87 (motor 1 de brancas): motor 1 vence por xeque-mate em 131 meios-lances
+Jogo  89 (motor 1 de brancas): motor 1 vence por xeque-mate em 129 meios-lances
+Jogo  90 (motor 1 de pretas ): motor 1 vence por xeque-mate em 98 meios-lances
+Jogo  88 (motor 1 de pretas ): motor 2 vence por xeque-mate em 279 meios-lances
+Jogo  91 (motor 1 de brancas): motor 1 vence por xeque-mate em 75 meios-lances
+Jogo  93 (motor 1 de brancas): motor 1 vence por xeque-mate em 49 meios-lances
+Jogo  92 (motor 1 de pretas ): motor 1 vence por xeque-mate em 114 meios-lances
+Jogo  94 (motor 1 de pretas ): motor 1 vence por xeque-mate em 124 meios-lances
+Jogo  96 (motor 1 de pretas ): motor 2 vence por xeque-mate em 65 meios-lances
+Jogo  95 (motor 1 de brancas): motor 2 vence por xeque-mate em 130 meios-lances
+Jogo  97 (motor 1 de brancas): motor 1 vence por xeque-mate em 69 meios-lances
+Jogo  98 (motor 1 de pretas ): motor 1 vence por xeque-mate em 80 meios-lances
+Jogo  99 (motor 1 de brancas): motor 1 vence por xeque-mate em 109 meios-lances
+Jogo 100 (motor 1 de pretas ): motor 2 vence por xeque-mate em 87 meios-lances
+
+=== Resumo (100 partidas, 99 distintas) ===
+Motor 1 (Mapinguari 0.4): +43 =6 -51
+Motor 2 (Stockfish 19)
+Placar do motor 1: 46.0%  |  diferença de Elo (motor 1 menos motor 2): -28 [-96 a +38] (95%, trinomial)  |  chance de o motor 1 ser melhor: 20.5%
+  O Elo é a diferença entre estes dois motores neste controle de tempo, não um valor absoluto. Aberturas pareadas deixam a margem um pouco otimista.
+Como terminaram:
+  xeque-mate               94
+  regra dos 50 lances      3
+  tripla repetição         3
+Meios-lances por partida: média 115, menor 9, maior 408
+Menor sobra de relógio depois de um lance: 78.1 ms
+Falhas do motor 1 (Mapinguari 0.4): lances ilegais 0 | estouros de tempo 0 | falhas/travadas 0
+Falhas do motor 2 (Stockfish 19): lances ilegais 0 | estouros de tempo 0 | falhas/travadas 0
+RESULTADO: OK
+
+# saída da ferramenta: 0 (0 = nenhuma falha de nenhum lado)

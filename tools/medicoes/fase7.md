@@ -204,3 +204,13 @@ Bateria, com sementes novas (3000 para o Stockfish, 7000 para a cadeia) para **n
 20000+200; a esperança é ~50%, pelos deslocamentos acima); Forte e Máximo contra o 2200 (40 partidas, 30000+3000); e o motor nativo contra o Stockfish 19 limitado em 2000 e 2100 (100 partidas, 2 s + 30 ms; era 1930
 na Fase 5). Mesmo critério: só vale a rodada em que o placar ficou entre 25% e 75% (na cadeia, 15% a 85%, como na Fase 3); fora disso refaz-se contra um Stockfish mais perto, e é dito. Se algum degrau da escada sair
 das metas que o usuário pediu (uns 250, 500, 700, 900 e 1000), o `erro` dele é recalibrado e o valor medido é o do `erro` novo.
+
+## Resultados parciais da bateria (nativo, Casual e Avançado) e uma rodada extra do Casual, decidida antes de ver seu resultado
+
+Motor nativo contra o Stockfish 19 limitado (100 partidas, 2 s + 30 ms): **SF 2000: +56 =3 −41, 57,5%, +53 (−14 a +123)**; **SF 2100: +43 =6 −51, 46,0%, −28 (−96 a +38)**. Estimativa: **≈ 2060 ±50** (2053 e 2072), contra ≈ 1930 antes da Fase 7;
+bate com os +126 da comparação direta. Logs: `logs/nativo-sf2000-…-s3000.log` e `…sf2100…`.
+
+Avançado contra o SF 1800 (40 partidas, 20000+200): +19 =3 −18, 51,2%, **+9 (−97 a +116) → ≈ 1809 ±110**. Bate com o esperado pela sonda (1700 + 108 = 1808).
+
+Casual contra o SF 1500 (40 partidas): +13 =1 −26, 33,8%, **−117 (−249 a −13) → ≈ 1383 ±115**. O esperado pela sonda era ≈ 1490 (1365 + 127), e a diferença está dentro das margens, mas **a cadeia dos degraus fracos pendura no Casual**, então
+ancorar tudo em 40 partidas seria frágil. **Decisão, antes de ver o resultado:** uma segunda rodada do Casual contra o SF 1500 com **100 partidas** (semente 4000), e o Elo do Casual será o das **140 partidas somadas**, qualquer que seja o resultado.
