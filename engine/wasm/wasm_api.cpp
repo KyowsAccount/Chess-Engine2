@@ -69,7 +69,7 @@ EXPORT(w_in2_ptr) char* w_in2_ptr() { return g_in2; }
 EXPORT(w_in2_size) int w_in2_size() { return int(sizeof(g_in2)); }
 EXPORT(w_out_ptr) const char* w_out_ptr() { return g_out; }
 
-EXPORT(w_version) int w_version() { return out_text("Mapinguari 0.3 (WebAssembly)"); }
+EXPORT(w_version) int w_version() { return out_text("Mapinguari 0.4 (WebAssembly)"); }
 
 // FEN em g_in. Escreve os lances legais em UCI separados por espaço. Devolve a quantidade (-1 = FEN inválido).
 EXPORT(w_legal_moves) int w_legal_moves() {
@@ -135,6 +135,10 @@ EXPORT(w_perft) uint32_t w_perft(int depth) {
 EXPORT(w_analyze) int w_analyze(int depth, int movetime_ms, int multipv) {
   Position pos;
   if (!load(pos)) return -1;
+
+  // Tabela de transposição zerada a cada análise: o resultado de uma posição não depende do que foi analisado antes
+  // (o rótulo de um lance tem de ser o mesmo em qualquer ordem). Limpar custa tempo constante.
+  tt_clear();
 
   Limits limits;
   limits.max_depth = depth > 0 ? depth : 1;

@@ -31,6 +31,8 @@ target_link_libraries(chess_engine PRIVATE Threads::Threads)
 enable_testing()
 add_test(NAME perft_quick
          COMMAND bash ${CMAKE_SOURCE_DIR}/tests/perft.sh $<TARGET_FILE:chess_engine> quick)
+add_test(NAME perft_keys
+         COMMAND bash ${CMAKE_SOURCE_DIR}/tests/perft.sh $<TARGET_FILE:chess_engine> keys)
 add_test(NAME uci_tactics
          COMMAND bash ${CMAKE_SOURCE_DIR}/tests/uci_tactics.sh $<TARGET_FILE:chess_engine>)
 add_test(NAME search_baseline

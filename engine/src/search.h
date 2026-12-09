@@ -1,9 +1,8 @@
-// Busca: aprofundamento iterativo + alpha-beta (negamax) + busca de quiescência.
+// Busca: aprofundamento iterativo + alpha-beta com busca de variação principal (PVS) + busca de quiescência, com tabela
+// de transposição e detecção de repetição.
 //
-// Esta é a base deliberadamente simples da meta 2. Ainda NÃO tem tabela de
-// transposição, killers, poda por lance nulo, redução de lances tardios nem
-// janelas de aspiração: cada uma dessas é uma melhoria da meta 5, a ser
-// aceita só se ganhar nos testes entre versões.
+// Meta 5: cada melhoria da busca só entra se ganhar nos testes entre versões (protocolo em tools/medicoes/fase5.md).
+// Ainda NÃO tem killers, poda por lance nulo, redução de lances tardios nem janelas de aspiração.
 #pragma once
 
 #include <atomic>
@@ -30,6 +29,9 @@ struct Limits {
   int multipv = 1;      // quantas linhas (melhores lances distintos) analisar
   int64_t soft_us = 0;  // depois disso não começa outra iteração (0 = sem limite)
   int64_t hard_us = 0;  // depois disso interrompe a busca no meio (0 = sem limite)
+  // Chaves Zobrist das posições ANTERIORES à da raiz, na ordem da partida (as da última linha "position ... moves" do UCI).
+  // Servem para ver repetições com lances já jogados. Vazio quando só se tem um FEN (WebAssembly).
+  std::vector<uint64_t> history;
 };
 
 struct SearchInfo {
@@ -49,6 +51,15 @@ struct SearchResult {
 };
 
 using InfoCallback = std::function<void(const SearchInfo&)>;
+
+// Tabela de transposição: um bloco de memória que vale para todas as buscas do processo. Tamanho em megabytes (arredonda
+// para baixo até uma potência de dois de entradas de 16 bytes). Padrão: 16 MB, igual no motor nativo e no WebAssembly,
+// porque o número de nós de uma busca depende do tamanho da tabela.
+constexpr int TT_DEFAULT_MB = 16;
+void tt_resize(int megabytes);
+// Esquece tudo o que a tabela sabe, em tempo constante. O WebAssembly chama isto antes de cada análise: assim o resultado
+// de analisar uma posição não depende do que foi analisado antes (o rótulo de um lance é sempre o mesmo).
+void tt_clear();
 
 // Devolve sempre um lance legal se existir algum. `stop` pode ser ligado por
 // outra thread para interromper a busca (a meta 3 vai usar isso); o lance

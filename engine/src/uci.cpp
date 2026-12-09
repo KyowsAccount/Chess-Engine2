@@ -11,6 +11,7 @@
 #include <sstream>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include "movegen.h"
 #include "perft.h"
@@ -21,7 +22,7 @@ namespace chess {
 
 namespace {
 
-constexpr const char* ENGINE_NAME = "Mapinguari 0.3";
+constexpr const char* ENGINE_NAME = "Mapinguari 0.4";
 
 // Folga para o atraso de pipe e de processo entre o motor e quem o chama.
 constexpr int64_t MOVE_OVERHEAD_MS = 30;
@@ -32,6 +33,7 @@ constexpr int64_t EMERGENCY_DEPTH3_MS = 100;
 
 constexpr int MAX_MULTIPV = 256;
 int g_multipv = 1;  // opção MultiPV; só a thread principal lê e escreve
+constexpr int MAX_HASH_MB = 1024;
 
 // ---------------------------------------------------------------------------
 // Saída. A busca roda em outra thread e escreve "info" enquanto a thread
@@ -54,6 +56,7 @@ struct GoParams {
   int movestogo = 0;
   int depth = -1;
   int perft = -1;
+  int perftkeys = -1;  // como perft, conferindo a chave Zobrist em cada nó
   bool infinite = false;
 };
 
@@ -69,6 +72,7 @@ GoParams parse_go(std::istringstream& is) {
     else if (token == "movestogo") is >> g.movestogo;
     else if (token == "depth") is >> g.depth;
     else if (token == "perft") is >> g.perft;
+    else if (token == "perftkeys") is >> g.perftkeys;
     else if (token == "infinite") g.infinite = true;
     // "ponder", "nodes", "mate", "searchmoves": sem tratamento por enquanto.
   }
@@ -188,7 +192,8 @@ class SearchSession {
   bool infinite_ = false;  // só a thread principal lê e escreve
 };
 
-void cmd_position(Position& pos, std::istringstream& is) {
+// `history` recebe as chaves das posições anteriores à nova posição, na ordem da partida (para a busca ver repetições).
+void cmd_position(Position& pos, std::vector<uint64_t>& history, std::istringstream& is) {
   std::string token, fen;
   is >> token;
   if (token == "startpos") {
@@ -206,6 +211,7 @@ void cmd_position(Position& pos, std::istringstream& is) {
     return;
   }
 
+  std::vector<uint64_t> keys;
   if (token == "moves") {
     std::string text;
     while (is >> text) {
@@ -215,6 +221,7 @@ void cmd_position(Position& pos, std::istringstream& is) {
       for (const Move m : list) {
         if (move_to_uci(m) == text) {
           StateInfo st;
+          keys.push_back(next.key());
           next.do_move(m, st);
           found = true;
           break;
@@ -227,6 +234,7 @@ void cmd_position(Position& pos, std::istringstream& is) {
     }
   }
   pos = next;
+  history = keys;
 }
 
 // "setoption name <nome> [value <valor>]". O nome não diferencia maiúsculas.
@@ -246,10 +254,12 @@ void cmd_setoption(std::istringstream& is) {
   if (name == "multipv") {
     const int n = std::atoi(value.c_str());
     g_multipv = std::clamp(n, 1, MAX_MULTIPV);
+  } else if (name == "hash") {
+    tt_resize(std::clamp(std::atoi(value.c_str()), 1, MAX_HASH_MB));
   }
 }
 
-void cmd_go(const Position& pos, SearchSession& session, std::istringstream& is) {
+void cmd_go(const Position& pos, const std::vector<uint64_t>& history, SearchSession& session, std::istringstream& is) {
   const GoParams g = parse_go(is);
 
   if (g.perft >= 0) {
@@ -261,8 +271,20 @@ void cmd_go(const Position& pos, SearchSession& session, std::istringstream& is)
     return;
   }
 
+  if (g.perftkeys >= 0) {
+    session.stop_and_join();
+    Position copy = pos;
+    uint64_t errors = 0;
+    const uint64_t nodes = perft_keys(copy, g.perftkeys, errors);
+    out("Nodes: " + std::to_string(nodes));
+    out("KeyErrors: " + std::to_string(errors));
+    return;
+  }
+
   const Color us = pos.side_to_move();
-  session.start(pos, make_limits(g, us), is_unbounded(g, us));
+  Limits lim = make_limits(g, us);
+  lim.history = history;
+  session.start(pos, lim, is_unbounded(g, us));
 }
 
 }  // namespace
@@ -270,6 +292,7 @@ void cmd_go(const Position& pos, SearchSession& session, std::istringstream& is)
 void uci_loop() {
   Position pos;
   pos.set_fen(START_FEN);
+  std::vector<uint64_t> history;  // chaves das posições anteriores à atual, na partida em curso
   SearchSession session;
 
   std::string line;
@@ -282,20 +305,23 @@ void uci_loop() {
     if (cmd == "quit") quit = true;
     else if (cmd == "isready") out("readyok");  // responde na hora, mesmo durante a busca
     else if (cmd == "stop") session.stop_and_join();
-    else if (cmd == "go") cmd_go(pos, session, is);
+    else if (cmd == "go") cmd_go(pos, history, session, is);
     else if (cmd == "uci") {
       out(std::string("id name ") + ENGINE_NAME);
       out("id author Chess-Engine2 project");
       out("option name MultiPV type spin default 1 min 1 max " + std::to_string(MAX_MULTIPV));
+      out("option name Hash type spin default " + std::to_string(TT_DEFAULT_MB) + " min 1 max " + std::to_string(MAX_HASH_MB));
       out("uciok");
     } else if (cmd == "setoption") {
       cmd_setoption(is);
     } else if (cmd == "ucinewgame") {
       session.stop_and_join();
       pos.set_fen(START_FEN);
+      history.clear();
+      tt_clear();  // partida nova: nada do que a tabela sabe vale mais
     } else if (cmd == "position") {
       session.stop_and_join();
-      cmd_position(pos, is);
+      cmd_position(pos, history, is);
     } else if (cmd == "d") {
       session.stop_and_join();
       out_raw(pos.to_string());

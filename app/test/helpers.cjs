@@ -3,7 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { makeCore } = require('../src/core.js');
 
-const wasmPath = path.join(__dirname, '../../build-wasm/engine.wasm');
+// ENGINE_WASM troca o motor (para comparar uma versão nova com uma antiga, ver tools/medicoes/niveis.md).
+const wasmPath = process.env.ENGINE_WASM || path.join(__dirname, '../../build-wasm/engine.wasm');
 function loadCore() {
   return makeCore(fs.readFileSync(wasmPath).toString('base64'));
 }

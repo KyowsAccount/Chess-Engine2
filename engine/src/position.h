@@ -12,6 +12,7 @@ constexpr const char* START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w
 
 // O que do_move precisa guardar para undo_move conseguir desfazer.
 struct StateInfo {
+  uint64_t key = 0;
   Piece captured = NO_PIECE;
   int castling = 0;
   Square ep = NO_SQUARE;
@@ -29,6 +30,12 @@ class Position {
   Piece piece_on(Square s) const { return board_[s]; }
   int castling_rights() const { return castling_; }
   Square ep_square() const { return ep_; }
+  int halfmove() const { return halfmove_; }  // meios-lances desde a última captura ou lance de peão
+
+  // Hash da posição (Zobrist), atualizado a cada lance. compute_key() recalcula do zero: serve para conferir a chave
+  // incremental (go perftkeys).
+  uint64_t key() const { return key_; }
+  uint64_t compute_key() const;
 
   Bitboard occupied() const { return by_color_[WHITE] | by_color_[BLACK]; }
   Bitboard pieces(Color c) const { return by_color_[c]; }
@@ -51,6 +58,7 @@ class Position {
   void remove_piece(Square s);
   void move_piece(Square from, Square to);
 
+  uint64_t key_ = 0;
   Piece board_[64] = {};
   Bitboard by_type_[8] = {};
   Bitboard by_color_[2] = {};

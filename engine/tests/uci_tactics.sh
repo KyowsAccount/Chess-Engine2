@@ -65,5 +65,37 @@ else
   fail=$((fail + 1))
 fi
 
+# ---- Repetição ----
+# Depois de 1.e4 e5 2.Cf3 Cc6 3.Cg1 Cb8 4.Cf3 Cc6 a posição atual já apareceu duas vezes. Se as brancas jogarem Cg1 de novo,
+# a posição seguinte (pretas a jogar) já apareceu antes: a busca tem de ver que é repetição e dar empate (0), com a linha
+# de um lance só. Isso só é possível com o histórico do "position ... moves".
+HIST='position startpos moves e2e4 e7e5 g1f3 b8c6 f3g1 c6b8 g1f3 b8c6'
+FEN3='position fen r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3'
+out="$(run "setoption name MultiPV value 40"$'\n'"${HIST}"$'\n'"go depth 3")"
+check "repetição com o histórico da partida: Cg1 vale empate (cp 0, linha de um lance)" "${out}" 'info depth 3 multipv [0-9]+ score cp 0 nodes [0-9]+( nps [0-9]+)? time [0-9]+ pv f3g1$'
+out="$(run "setoption name MultiPV value 40"$'\n'"${FEN3}"$'\n'"go depth 3")"
+if printf '%s\n' "${out}" | grep -E 'info depth 3 multipv [0-9]+ score cp 0 .* pv f3g1$' > /dev/null; then
+  printf 'ERRO  controle: sem o histórico, Cg1 não pode valer empate\n'; fail=$((fail + 1))
+else
+  printf 'OK    controle: sem o histórico (só o FEN), Cg1 não vale empate\n'
+fi
+
+# ---- Regra dos 50 lances ----
+# Dama e rei contra rei, relógio de 98 meios-lances sem captura nem lance de peão: no ply 2 o relógio chega a 100 e a
+# partida é empate, então a nota é 0. Com o relógio zerado a mesma posição vale muito.
+out="$(run $'position fen 4k3/8/8/8/8/8/8/3QK3 w - - 98 90\ngo depth 4')"
+check "regra dos 50 lances: com o relógio em 98, a nota é empate (cp 0)" "${out}" 'info depth 4 multipv 1 score cp 0 '
+out="$(run $'position fen 4k3/8/8/8/8/8/8/3QK3 w - - 0 90\ngo depth 4')"
+if printf '%s\n' "${out}" | grep -E 'info depth 4 multipv 1 score cp [0-9]{3,}' > /dev/null; then
+  printf 'OK    controle: com o relógio zerado a mesma posição vale muito mais que um empate\n'
+else
+  printf 'ERRO  controle: com o relógio zerado a nota deveria ser grande e positiva\n'; fail=$((fail + 1))
+fi
+
+# ---- Hash ----
+check "uci anuncia a opção Hash" "$(run 'uci')" '^option name Hash type spin default 16 min 1 max 1024$'
+out="$(run $'setoption name Hash value 1\nposition startpos\ngo depth 6')"
+check "Hash de 1 MB: a busca ainda termina com um lance legal" "${out}" '^bestmove [a-h][1-8][a-h][1-8]'
+
 echo "${fail} falha(s)."
 [[ "${fail}" -eq 0 ]]
