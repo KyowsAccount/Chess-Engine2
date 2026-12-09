@@ -21,12 +21,16 @@ echo "== app: livro de aberturas e rótulos dos lances (motor em WebAssembly) ==
 node --no-warnings app/test/book.test.cjs | tail -2
 node --no-warnings app/test/labels.test.cjs | tail -2
 node --no-warnings app/test/levels.test.cjs | tail -2
+node --no-warnings app/test/pgn.test.cjs | tail -2
+node --no-warnings app/test/import.test.cjs | tail -2
 
 echo "== app: montar o arquivo único e jogar nele num navegador de verdade =="
 python3 app/build.py
 node app/test/e2e.cjs | tail -2
 echo "== app: Stockfish no site (servidor local de docs/, Chromium de verdade) =="
 node app/test/e2e_stockfish.cjs | tail -2
+echo "== app: análise de partidas (PGN, Lichess e Chess.com com as APIs simuladas) =="
+node app/test/e2e_analise.cjs | tail -2
 
 echo "== ferramenta Rust: compilar e testar =="
 (cd tools && cargo build --release -q && cargo test --release -q)

@@ -41,6 +41,7 @@
     <div class="summary" id="summary" hidden></div>
     <div class="actions">
       <button class="primary" id="btn-new">Nova partida</button>
+      <button id="btn-import">Analisar partida</button>
       <button id="btn-undo">Desfazer</button>
       <button id="btn-flip">Virar</button>
       <button id="btn-pause" hidden>Pausar</button>
@@ -102,6 +103,35 @@
     <div class="dialog-actions">
       <button type="button" id="dlg-cancel">Cancelar</button>
       <button type="submit" class="primary" value="ok">Jogar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-import">
+  <form method="dialog" id="importform">
+    <h2>Analisar uma partida</h2>
+    <fieldset>
+      <legend>De onde vem a partida</legend>
+      <div class="choices cols">
+        <label><input type="radio" name="src" value="pgn" checked><span class="opt">Colar PGN</span></label>
+        <label><input type="radio" name="src" value="lichess"><span class="opt">Lichess</span></label>
+        <label><input type="radio" name="src" value="chesscom"><span class="opt">Chess.com</span></label>
+      </div>
+    </fieldset>
+    <div id="src-pgn">
+      <label class="field">Cole o PGN (uma ou várias partidas)
+        <textarea id="pgn-text" rows="7" spellcheck="false" placeholder='[Event "..."]&#10;&#10;1. e4 e5 2. Nf3 Nc6 ...'></textarea></label>
+      <label class="field">ou escolha um arquivo .pgn <input type="file" id="pgn-file" accept=".pgn,.txt,text/plain"></label>
+    </div>
+    <div id="src-user" hidden>
+      <label class="field">Nome de usuário <input type="text" id="user-name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"></label>
+      <p class="note" id="user-note"></p>
+    </div>
+    <p class="note" id="import-msg" role="status" aria-live="polite"></p>
+    <div class="choices games" id="game-list"></div>
+    <div class="dialog-actions">
+      <button type="button" id="import-cancel">Fechar</button>
+      <button type="submit" class="primary" id="import-go">Analisar</button>
     </div>
   </form>
 </dialog>

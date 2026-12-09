@@ -150,6 +150,16 @@ dialog legend { padding: 0; margin-bottom: 0.4rem; color: var(--cal-suave); font
 .choices { display: grid; gap: 0.4rem; }
 .choices.cols { grid-template-columns: repeat(3, 1fr); }
 .choices.cols2 { grid-template-columns: repeat(2, 1fr); }
+dialog .field { display: grid; gap: 0.35rem; margin: 0 0 0.8rem; color: var(--cal-suave); font-size: 0.88rem; }
+dialog textarea, dialog input[type=text] { width: 100%; box-sizing: border-box; padding: 0.55rem 0.65rem; border: 1px solid var(--linha); border-radius: 6px; background: var(--mare-2); color: var(--cal); font: inherit; }
+dialog textarea { resize: vertical; min-height: 7rem; font: 0.82rem/1.4 ui-monospace, Menlo, Consolas, monospace; }
+dialog input[type=file] { color: var(--cal-suave); font-size: 0.82rem; }
+.note.error { color: #e8907f; }
+.games { max-height: 15rem; overflow-y: auto; padding-right: 0.3rem; margin-bottom: 0.9rem; }
+.games:empty { display: none; }
+button.game { display: block; width: 100%; text-align: left; padding: 0.5rem 0.75rem; }
+button.game b { display: block; font-weight: 500; }
+button.game small { display: block; color: var(--cal-suave); margin-top: 0.1rem; }
 #levels { max-height: 21rem; overflow-y: auto; padding-right: 0.3rem; }
 .choices .group { margin: 0.5rem 0 0; color: var(--cal-suave); font-size: 0.82rem; letter-spacing: 0.02em; }
 .choices .group:first-child { margin-top: 0; }
@@ -278,6 +288,7 @@ input:checked + .opt small { color: rgba(14, 21, 38, 0.72); }
     <div class="summary" id="summary" hidden></div>
     <div class="actions">
       <button class="primary" id="btn-new">Nova partida</button>
+      <button id="btn-import">Analisar partida</button>
       <button id="btn-undo">Desfazer</button>
       <button id="btn-flip">Virar</button>
       <button id="btn-pause" hidden>Pausar</button>
@@ -339,6 +350,35 @@ input:checked + .opt small { color: rgba(14, 21, 38, 0.72); }
     <div class="dialog-actions">
       <button type="button" id="dlg-cancel">Cancelar</button>
       <button type="submit" class="primary" value="ok">Jogar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-import">
+  <form method="dialog" id="importform">
+    <h2>Analisar uma partida</h2>
+    <fieldset>
+      <legend>De onde vem a partida</legend>
+      <div class="choices cols">
+        <label><input type="radio" name="src" value="pgn" checked><span class="opt">Colar PGN</span></label>
+        <label><input type="radio" name="src" value="lichess"><span class="opt">Lichess</span></label>
+        <label><input type="radio" name="src" value="chesscom"><span class="opt">Chess.com</span></label>
+      </div>
+    </fieldset>
+    <div id="src-pgn">
+      <label class="field">Cole o PGN (uma ou várias partidas)
+        <textarea id="pgn-text" rows="7" spellcheck="false" placeholder='[Event "..."]&#10;&#10;1. e4 e5 2. Nf3 Nc6 ...'></textarea></label>
+      <label class="field">ou escolha um arquivo .pgn <input type="file" id="pgn-file" accept=".pgn,.txt,text/plain"></label>
+    </div>
+    <div id="src-user" hidden>
+      <label class="field">Nome de usuário <input type="text" id="user-name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"></label>
+      <p class="note" id="user-note"></p>
+    </div>
+    <p class="note" id="import-msg" role="status" aria-live="polite"></p>
+    <div class="choices games" id="game-list"></div>
+    <div class="dialog-actions">
+      <button type="button" id="import-cancel">Fechar</button>
+      <button type="submit" class="primary" id="import-go">Analisar</button>
     </div>
   </form>
 </dialog>
@@ -726,6 +766,278 @@ const BOOK_LINES = [
 
 if (typeof module !== 'undefined') module.exports = { BOOK_LINES };
 
+// Leitor de PGN (o formato de texto padrão de partidas) e conversão de SAN (notação com letras, "Nf3") para UCI ("g1f3").
+// Tudo puro: as regras (lances legais, xeque, mate) vêm do motor, passadas como funções. Testado no Node com partidas reais.
+
+const pgnUtil = typeof toSan === 'function' ? { parseFen, sq, toSan } : require('./util.js');
+
+// Forma canônica de um SAN escrito por qualquer fonte: sem anotações (+ # ! ?), sem "e.p.", roque com letra O,
+// promoção sempre "=Q" ("e8Q" e "e8=q" viram "e8=Q").
+function normalizeSan(san) {
+  return san.replace(/e\.p\./gi, '').replace(/[+#!?‼⁇⁉⁈]+/g, '').trim()
+    .replace(/^0-0-0$/, 'O-O-O').replace(/^0-0$/, 'O-O')
+    .replace(/([a-h][18])=?([QRBNqrbn])$/, (_, to, p) => `${to}=${p.toUpperCase()}`);
+}
+
+// UCI do lance que `san` escreve em `fen`, ou null se nenhum lance legal bate (ou se há mais de um candidato).
+// Primeiro compara com o SAN que o próprio app escreveria; se não bater, tenta ler peça, destino e desambiguação.
+function sanToUci(fen, legal, san) {
+  const want = normalizeSan(san);
+  const exact = legal.filter((m) => pgnUtil.toSan(fen, m, legal, 0) === want);
+  if (exact.length === 1) return exact[0];
+  const m = /^([KQRBN])?([a-h])?([1-8])?x?([a-h][1-8])(?:=([QRBN]))?$/.exec(want);
+  if (!m) return null;
+  const [, piece, fileHint, rankHint, to, promo] = m;
+  const p = pgnUtil.parseFen(fen);
+  const cands = legal.filter((uci) => {
+    const from = pgnUtil.sq(uci.slice(0, 2)), type = p.board[from].toUpperCase();
+    if (uci.slice(2, 4) !== to || type !== (piece || 'P')) return false;
+    if (fileHint && 'abcdefgh'[from & 7] !== fileHint) return false;
+    if (rankHint && String((from >> 3) + 1) !== rankHint) return false;
+    return (uci[4] ? uci[4].toUpperCase() : '') === (promo || '');
+  });
+  return cands.length === 1 ? cands[0] : null;
+}
+
+const RESULT = /^(1-0|0-1|1\/2-1\/2|\*)$/;
+// Só vira lance o que tem cara de lance (SAN, com anotações): assim um texto qualquer colado por engano não vira "partida".
+const SAN_TOKEN = /^(?:O-O(?:-O)?|0-0(?:-0)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=?[QRBNqrbn])?)[+#]?[!?‼⁇⁉⁈]{0,2}$/;
+
+// Lances (SAN) e resultado de um texto de lances: ignora comentários {…} e ;…, variantes (…), anotações $n e números de lance.
+function parseMovetext(text) {
+  const sans = [];
+  let result = null, i = 0;
+  const n = text.length;
+  while (i < n) {
+    const c = text[i];
+    if (c === '{') { const e = text.indexOf('}', i); i = e < 0 ? n : e + 1; continue; }
+    if (c === ';') { const e = text.indexOf('\n', i); i = e < 0 ? n : e + 1; continue; }
+    if (c === '(') {
+      let depth = 1; i++;
+      while (i < n && depth > 0) {
+        if (text[i] === '{') { const e = text.indexOf('}', i); i = e < 0 ? n : e + 1; continue; }
+        if (text[i] === '(') depth++; else if (text[i] === ')') depth--;
+        i++;
+      }
+      continue;
+    }
+    if (/\s/.test(c)) { i++; continue; }
+    let j = i;
+    while (j < n && !/[\s{(;]/.test(text[j])) j++;
+    let tok = text.slice(i, j);
+    i = j;
+    if (RESULT.test(tok)) { result = tok; continue; }
+    if (tok[0] === '$') continue;                       // anotação numérica
+    tok = tok.replace(/^\d+\.+/, '');                   // "12." "12..." e "12.e4" (número colado no lance)
+    if (!SAN_TOKEN.test(tok)) continue;                 // "...", "e.p.", palavras soltas, símbolos como "+-"
+    sans.push(tok);
+  }
+  return { sans, result };
+}
+
+// Vários jogos num texto só (PGN comum). Cada jogo: { tags: { Event, White, … }, sans: [...], result }.
+function parsePgn(text) {
+  const games = [];
+  let cur = null;
+  const flush = () => {
+    if (!cur) return;
+    const mt = parseMovetext(cur.move.join('\n'));
+    if (cur.hasTags || mt.sans.length) games.push({ tags: cur.tags, sans: mt.sans, result: mt.result || cur.tags.Result || '*' });
+    cur = null;
+  };
+  for (const raw of text.replace(/^\uFEFF/, '').split(/\r?\n/)) {
+    const line = raw.trim();
+    const tag = /^\[(\w+)\s+"((?:[^"\\]|\\.)*)"\]$/.exec(line);
+    if (tag) {
+      if (cur && cur.move.join('').trim()) flush();     // tags depois de lances: começou outro jogo
+      cur = cur || { tags: {}, move: [], hasTags: true };
+      cur.tags[tag[1]] = tag[2].replace(/\\(["\\])/g, '$1');
+    } else if (line.startsWith('%')) {
+      continue;                                          // linha de escape do PGN
+    } else if (line) {
+      cur = cur || { tags: {}, move: [], hasTags: false };
+      cur.move.push(line);
+    }
+  }
+  flush();
+  return games;
+}
+
+const STANDARD_VARIANTS = new Set(['', 'standard', 'chess', 'from position', 'fromposition']);
+
+// Posição inicial de um jogo e se o nosso motor o entende (só xadrez padrão; Chess960 e variantes não).
+function gameSetup(game) {
+  const variant = (game.tags.Variant || game.tags.Rules || '').toLowerCase();
+  if (!STANDARD_VARIANTS.has(variant)) return { error: `variante "${game.tags.Variant || game.tags.Rules}" não é suportada (só xadrez padrão)` };
+  const fen = game.tags.FEN || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  if (fen.split(' ').length < 4) return { error: 'a posição inicial (FEN) do jogo está incompleta' };
+  return { fen: fen.split(' ').length === 4 ? `${fen} 0 1` : fen };
+}
+
+// Repete os lances no motor. legalFn(fen) -> { moves }; stepFn(fen, uci) -> { fen, san, status, legal } | null (podem ser async).
+// Devolve { plies, error }: plies tem o mesmo formato do app (uci, san, white, fenBefore, fenAfter, status, legalCount);
+// error = { index, san, text } no primeiro lance que não vira lance legal (os lances anteriores continuam em plies).
+async function replayGame({ fen, sans, legalFn, stepFn }) {
+  const plies = [];
+  let legal = (await legalFn(fen)).moves;
+  for (let k = 0; k < sans.length; k++) {
+    const san = sans[k];
+    const uci = sanToUci(fen, legal, san);
+    if (!uci) return { plies, error: { index: k, san, text: legal.length ? `o lance ${k + 1} (${san}) não é legal nesta posição` : `há lances depois do fim da partida (${san})` } };
+    const info = await stepFn(fen, uci);
+    plies.push({ uci, san: info.san, white: fen.split(' ')[1] === 'w', fenBefore: fen, fenAfter: info.fen, status: info.status, legalCount: legal.length });
+    fen = info.fen; legal = info.legal;
+  }
+  return { plies, error: null };
+}
+
+if (typeof module !== 'undefined') module.exports = { normalizeSan, sanToUci, parseMovetext, parsePgn, gameSetup, replayGame };
+
+// Busca partidas públicas no Lichess e no Chess.com, direto do navegador (as duas APIs aceitam chamadas de qualquer origem;
+// nada passa por servidor nosso). `fetchImpl` é injetável: os testes usam um falso e nunca chamam as APIs de verdade.
+//
+// Toda busca devolve { games, ignoradas }, com cada partida no mesmo formato ("resumo"):
+//   { fonte, id, url, brancas: { nome, elo }, pretas: { nome, elo }, resultado: '1-0' | '0-1' | '1/2-1/2' | '*',
+//     termino, ritmo, controle, quando (ms), abertura, sans: [...], fen }
+// Erros viram ImportError, com `kind` e uma mensagem em português que a tela pode mostrar como está.
+
+const importPgn = typeof parsePgn === 'function' ? { parsePgn } : require('./pgn.js');
+
+class ImportError extends Error {
+  constructor(kind, message) { super(message); this.kind = kind; }
+}
+
+const USER = /^[A-Za-z0-9_-]{2,40}$/;
+const TIMEOUT_MS = 45000;
+
+async function getText(url, headers, fetchImpl, fonte) {
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctl && setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  let res;
+  try {
+    res = await fetchImpl(url, { headers, signal: ctl && ctl.signal });
+  } catch (e) {
+    // O navegador não diz o motivo (conexão caída, site fora do ar ou CORS recusado por um bloqueio do site): todos chegam aqui.
+    throw new ImportError('rede', `Não consegui falar com o ${fonte}. Pode ser a conexão, o ${fonte} fora do ar ou um bloqueio dele ao pedido do navegador. Se continuar, cole o PGN da partida.`);
+  } finally { if (timer) clearTimeout(timer); }
+  if (res.status === 403) throw new ImportError('bloqueado', `O ${fonte} recusou o pedido (erro 403), o que acontece com alguns navegadores e redes. Cole o PGN da partida.`);
+  if (res.status === 404) throw new ImportError('naoEncontrado', `O ${fonte} não achou esse usuário.`);
+  if (res.status === 429) throw new ImportError('limite', `O ${fonte} pediu para esperar: muitas requisições. Tente de novo em um minuto.`);
+  if (!res.ok) throw new ImportError('http', `O ${fonte} respondeu com erro ${res.status}.`);
+  return res.text();
+}
+
+function checkUser(user) {
+  const u = (user || '').trim();
+  if (!USER.test(u)) throw new ImportError('usuario', 'Escreva o nome de usuário (letras, números, _ e -).');
+  return u;
+}
+
+// Controle de tempo em minutos+acréscimo: 180 s e 2 s de acréscimo viram "3+2"; 45 s viram "45s+0".
+const control = (seconds, inc) => `${seconds % 60 === 0 ? seconds / 60 : seconds + 's'}+${inc}`;
+
+const LICHESS_STATUS = {
+  mate: 'Xeque-mate', resign: 'Abandono', stalemate: 'Afogamento', timeout: 'Tempo esgotado', outoftime: 'Tempo esgotado',
+  draw: 'Empate', cheat: 'Fim por trapaça', variantEnd: 'Fim da variante', unknownFinish: 'Fim desconhecido',
+};
+
+async function perfilLichessExiste(user, fetchImpl) {
+  try {
+    const res = await fetchImpl(`https://lichess.org/api/user/${encodeURIComponent(user)}`, { headers: { Accept: 'application/json' } });
+    return res.ok;
+  } catch (e) { return false; }
+}
+
+// Partidas recentes de um usuário do Lichess (a API devolve uma partida em JSON por linha, as mais novas primeiro).
+async function fetchLichess(user, { count = 20, fetchImpl = fetch } = {}) {
+  const u = checkUser(user);
+  const url = `https://lichess.org/api/games/user/${encodeURIComponent(u)}?max=${count}&moves=true&tags=true&opening=true&clocks=false&evals=false`
+    + '&perfType=ultraBullet,bullet,blitz,rapid,classical,correspondence';   // só xadrez padrão (as variantes têm outras categorias)
+  let text;
+  try {
+    text = await getText(url, { Accept: 'application/x-ndjson' }, fetchImpl, 'Lichess');
+  } catch (e) {
+    // O Lichess também responde 404 quando recusa o pedido (alguns navegadores e redes): o perfil mostra qual dos dois foi.
+    if (e.kind === 'naoEncontrado' && await perfilLichessExiste(u, fetchImpl)) {
+      throw new ImportError('bloqueado', 'O Lichess recusou o pedido das partidas desse usuário, o que acontece com alguns navegadores e redes. Cole o PGN: na página da partida no Lichess, use "Baixar PGN".');
+    }
+    throw e;
+  }
+  const games = [];
+  let ignoradas = 0;
+  for (const line of text.split('\n')) {
+    if (!line.trim()) continue;
+    let g;
+    try { g = JSON.parse(line); } catch (e) { continue; }
+    if ((g.variant && g.variant !== 'standard') || g.initialFen || !g.moves || g.status === 'aborted' || g.status === 'noStart') { ignoradas++; continue; }
+    const side = (c) => {
+      const p = g.players && g.players[c] || {};
+      return { nome: p.user ? p.user.name : p.aiLevel ? `Stockfish (nível ${p.aiLevel})` : 'Anônimo', elo: p.rating || null, titulo: p.user && p.user.title || null };
+    };
+    games.push({
+      fonte: 'Lichess', id: g.id, url: `https://lichess.org/${g.id}`, brancas: side('white'), pretas: side('black'),
+      resultado: g.winner === 'white' ? '1-0' : g.winner === 'black' ? '0-1' : '1/2-1/2',
+      termino: LICHESS_STATUS[g.status] || g.status, ritmo: g.speed,
+      controle: g.clock ? control(g.clock.initial, g.clock.increment) : null,
+      quando: g.createdAt, abertura: g.opening && g.opening.name || null, sans: g.moves.split(' ').filter(Boolean), fen: null,
+    });
+  }
+  if (!games.length && !ignoradas) throw new ImportError('vazio', 'Esse usuário não tem partidas por aqui.');
+  return { games, ignoradas };
+}
+
+const CHESSCOM_RESULT = {
+  checkmated: 'Xeque-mate', resigned: 'Abandono', timeout: 'Tempo esgotado', abandoned: 'Partida abandonada', agreed: 'Empate por acordo',
+  repetition: 'Empate por repetição', stalemate: 'Afogamento', insufficient: 'Material insuficiente', '50move': 'Regra dos 50 lances',
+  timevsinsufficient: 'Tempo esgotado contra material insuficiente',
+};
+
+// Partidas recentes de um usuário do Chess.com: lista os arquivos mensais e lê do mais novo para o mais antigo,
+// até juntar `count` partidas (no máximo `maxMeses` meses: um mês de jogador ativo passa de 700 KB).
+async function fetchChesscom(user, { count = 20, maxMeses = 3, fetchImpl = fetch } = {}) {
+  const u = checkUser(user).toLowerCase();
+  const json = async (url) => {
+    const t = await getText(url, { Accept: 'application/json' }, fetchImpl, 'Chess.com');
+    try { return JSON.parse(t); } catch (e) { throw new ImportError('http', 'O Chess.com respondeu algo que não consegui ler.'); }
+  };
+  const arquivos = (await json(`https://api.chess.com/pub/player/${encodeURIComponent(u)}/games/archives`)).archives || [];
+  if (!arquivos.length) throw new ImportError('vazio', 'Esse usuário não tem partidas por aqui.');
+  const games = [];
+  let ignoradas = 0;
+  for (const mes of arquivos.slice(-maxMeses).reverse()) {
+    const doMes = ((await json(mes)).games || []).slice().reverse();     // o arquivo vem do mais velho para o mais novo
+    for (const g of doMes) {
+      if (games.length >= count) break;
+      const [p] = g.pgn ? importPgn.parsePgn(g.pgn) : [];
+      if (g.rules !== 'chess' || !p || !p.sans.length || p.tags.FEN) { ignoradas++; continue; }
+      const motivo = [g.white.result, g.black.result].find((r) => r !== 'win');
+      games.push({
+        fonte: 'Chess.com', id: g.url, url: g.url,
+        brancas: { nome: g.white.username, elo: g.white.rating || null, titulo: null }, pretas: { nome: g.black.username, elo: g.black.rating || null, titulo: null },
+        resultado: p.result, termino: CHESSCOM_RESULT[motivo] || motivo, ritmo: g.time_class,
+        controle: (() => { const m = /^(\d+)(?:\+(\d+))?$/.exec(g.time_control || ''); return m ? control(+m[1], +(m[2] || 0)) : g.time_control || null; })(),
+        quando: (g.end_time || 0) * 1000, abertura: null, sans: p.sans, fen: null,
+      });
+    }
+    if (games.length >= count) break;
+  }
+  if (!games.length && !ignoradas) throw new ImportError('vazio', 'Esse usuário não tem partidas por aqui.');
+  return { games, ignoradas };
+}
+
+// Resumo de um jogo lido de um PGN colado ou de um arquivo.
+function summaryFromPgn(game, fonte = 'PGN') {
+  const t = game.tags, elo = (v) => (+v > 0 ? +v : null);
+  return {
+    fonte, id: t.Site || t.Event || fonte, url: /^https?:/.test(t.Site || '') ? t.Site : null,
+    brancas: { nome: t.White || 'Brancas', elo: elo(t.WhiteElo), titulo: null }, pretas: { nome: t.Black || 'Pretas', elo: elo(t.BlackElo), titulo: null },
+    resultado: game.result, termino: t.Termination || null, ritmo: null, controle: t.TimeControl || null,
+    quando: Date.parse((t.UTCDate || t.Date || '').replace(/\./g, '-')) || null, abertura: t.Opening || null, sans: game.sans, fen: t.FEN || null,
+  };
+}
+
+if (typeof module !== 'undefined') module.exports = { ImportError, fetchLichess, fetchChesscom, summaryFromPgn };
+
 // Núcleo do motor: carrega o WebAssembly e oferece chamadas síncronas. Roda dentro de um
 // Web Worker no app e direto no Node nos testes (o código é o mesmo).
 // Depende de parseFen, toSan, keyOf e sq (util.js), que o worker recebe junto.
@@ -1067,6 +1379,8 @@ const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const LABEL_DEPTH = 6;  // fixo, para o mesmo lance ter o mesmo rótulo em qualquer máquina
 const PIECE_NAMES = { P: 'peão', N: 'cavalo', B: 'bispo', R: 'torre', Q: 'dama', K: 'rei' };
 const $ = (id) => document.getElementById(id);
+// Texto que vem de fora (nomes de jogadores do Lichess, do Chess.com ou de um PGN) nunca entra no HTML sem passar por aqui.
+const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const b64 = $('wasm-b64').textContent.trim();
 const rules = new EngineClient(b64);
@@ -1080,15 +1394,16 @@ let BOOK = { next: {}, names: {}, errors: [] };
 rules.buildBook(BOOK_LINES, START_FEN).then((b) => { BOOK = b; render(); });
 
 const S = {
-  gid: 0, human: 'w', level: 'int2', orientation: 'w',
+  gid: 0, human: 'w', level: 'int2', lastLevel: 'int2', orientation: 'w',   // lastLevel: o último nível jogado (o diálogo abre com ele marcado, mesmo depois de uma análise ou de motor contra motor)
   fens: [START_FEN], plies: [], view: 0, legalList: [], legalByFrom: new Map(),
   selected: null, drag: null, thinking: false, over: null, animate: false,
   evalWhite: 0.5, evalText: '', opening: '', endAt: 0,
   mode: 'jogo', engines: {}, custom: null, paused: false, speed: 1000,  // modo 'jogo' (você contra o motor) ou 'motores'; engines[cor] = nível de cada lado
-  sf: false, analyzer: 'mapinguari',                                      // sf: o Stockfish do site está disponível; analyzer: quem avalia ('mapinguari', 'stockfish' ou 'ambos')
+  sf: false, analyzer: 'mapinguari', analyzerChosen: false,   // analyzerChosen: a pessoa mexeu no seletor (aí o app não troca para o Stockfish sozinho)
+  game: null,                                                    // modo 'analise': o resumo da partida carregada (nomes, fonte, resultado…)                                      // sf: o Stockfish do site está disponível; analyzer: quem avalia ('mapinguari', 'stockfish' ou 'ambos')
 };
 // Um nível do Stockfish salvo não vale ao abrir a página: o Stockfish ainda está carregando.
-try { const saved = JSON.parse(localStorage.getItem('xadrez') || '{}'); if (LEVELS[saved.level] && LEVELS[saved.level].motor !== 'stockfish') S.level = saved.level; } catch (e) { /* abrindo por arquivo: sem localStorage */ }
+try { const saved = JSON.parse(localStorage.getItem('xadrez') || '{}'); if (LEVELS[saved.level] && LEVELS[saved.level].motor !== 'stockfish') S.level = S.lastLevel = saved.level; } catch (e) { /* abrindo por arquivo: sem localStorage */ }
 sfAnalysis.ready.then((ok) => { S.sf = ok; $('analysis-row').hidden = !ok; });
 
 const turnOf = (fen) => fen.split(' ')[1];
@@ -1231,11 +1546,11 @@ async function engineTurn() {
 // opts: { mode: 'motores', w, b, speed } para motor contra motor; sem opts, você joga contra o motor do nível `level`.
 async function newGame(color, level, opts = {}) {
   stopPlay();
-  S.gid++; S.mode = opts.mode || 'jogo'; S.paused = false;
+  S.gid++; S.mode = opts.mode || 'jogo'; S.paused = false; S.game = null;
   if (S.mode === 'motores') {
     S.level = null; S.human = null; S.engines = { w: opts.w, b: opts.b }; S.speed = opts.speed || 1000; S.orientation = 'w';
   } else {
-    S.level = level;
+    S.level = S.lastLevel = level;
     S.human = color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
     S.engines = { [S.human === 'w' ? 'b' : 'w']: levelCfg(level) };
     S.orientation = S.human;
@@ -1252,7 +1567,7 @@ async function newGame(color, level, opts = {}) {
 }
 
 async function undo() {
-  if (!S.plies.length || S.mode === 'motores') return;
+  if (!S.plies.length || S.mode !== 'jogo') return;
   stopPlay();
   S.gid++; S.thinking = false; S.over = null; S.selected = null;
   do { S.plies.pop(); S.fens.pop(); } while (S.plies.length && turnOf(curFen()) !== S.human);
@@ -1362,13 +1677,17 @@ function renderEval() {
   const ev = $('who-top').querySelector('.ev'); if (ev) ev.textContent = S.evalText;
 }
 
+const playerName = (c) => `${S.game[c === 'w' ? 'brancas' : 'pretas'].nome}${S.game[c === 'w' ? 'brancas' : 'pretas'].elo ? ` (${S.game[c === 'w' ? 'brancas' : 'pretas'].elo})` : ''}`;
+const analyzerLabel = () => (primaryAnalyzer() === 'stockfish' ? 'Stockfish 19' : 'Mapinguari');
+
 function renderStatus() {
-  const eve = S.mode === 'motores';
-  $('levelline').textContent = eve ? `Motor contra motor${S.paused && !S.over ? ' · em pausa' : ''}`
+  const eve = S.mode === 'motores', ana = S.mode === 'analise';
+  $('levelline').textContent = ana ? `Análise · ${S.game.fonte} · ${S.game.resultado}${S.game.termino ? ` (${S.game.termino.toLowerCase()})` : ''}`
+    : eve ? `Motor contra motor${S.paused && !S.over ? ' · em pausa' : ''}`
     : `Você joga de ${S.human === 'w' ? 'brancas' : 'pretas'} · nível ${levelCfg(S.level).nome}${eloText(levelCfg(S.level)) && !levelCfg(S.level).custom ? ` · ${eloText(levelCfg(S.level))}` : ''}`;
   $('opening').textContent = S.opening;
   const top = S.orientation === 'w' ? 'b' : 'w';
-  const who = (c) => eve ? engineName(c) : (c === S.human ? 'Você' : 'Motor');
+  const who = (c) => ana ? esc(playerName(c)) : eve ? engineName(c) : (c === S.human ? 'Você' : 'Motor');
   const cls = (c) => (S.thinking && turnOf(curFen()) === c ? 'who thinking' : 'who');
   $('who-top').className = cls(top); $('who-bottom').className = cls(top === 'w' ? 'b' : 'w');
   $('who-top').innerHTML = `<span class="dot"></span><b>${who(top)}</b> <span>${top === 'w' ? 'brancas' : 'pretas'}</span><span class="ev" title="Avaliação (${primaryAnalyzer() === 'stockfish' ? 'Stockfish 19' : 'Mapinguari'}), do ponto de vista das brancas">${S.evalText}</span>`;
@@ -1376,7 +1695,12 @@ function renderStatus() {
   $('who-bottom').innerHTML = `<span class="dot"></span><b>${who(bottom)}</b> <span>${bottom === 'w' ? 'brancas' : 'pretas'}</span>`;
 
   let text = '';
-  if (!live()) text = `Revendo o lance ${S.view} de ${S.plies.length}. <button id="btn-live">Voltar à partida</button>`;
+  if (ana) {
+    const done = S.plies.filter((p) => p.label).length, n = S.plies.length;
+    text = !n ? (S.game.erro ? esc(S.game.erro) : 'Lendo a partida…')
+      : (done < n ? `Analisando o lance ${done + 1} de ${n} (${analyzerLabel()})…` : `Análise pronta (${analyzerLabel()}). Percorra a partida com as setas ou clique num lance.`)
+      + (S.game.erro ? ` ${esc(S.game.erro)}` : '') + (!S.sf && done < n ? ' No site, o Stockfish dá uma análise mais forte.' : '');
+  } else if (!live()) text = `Revendo o lance ${S.view} de ${S.plies.length}. <button id="btn-live">Voltar à partida</button>`;
   else if (S.over) {
     text = S.over.winner ? `${S.over.text}. ${eve ? `As ${S.over.winner === 'w' ? 'brancas' : 'pretas'} venceram.` : S.over.winner === S.human ? 'Você venceu.' : 'O motor venceu.'}` : `${S.over.text}.`;
   } else if (eve && S.paused) text = 'Partida em pausa.';
@@ -1388,14 +1712,14 @@ function renderStatus() {
   }
   $('status').innerHTML = text;
   const live2 = $('btn-live'); if (live2) live2.onclick = () => { S.view = S.plies.length; render(); updateEval(); };
-  $('btn-undo').disabled = !S.plies.length || eve;
+  $('btn-undo').disabled = !S.plies.length || eve || ana;
   $('btn-pause').hidden = !eve || !!S.over; $('speed-row').hidden = !eve;
   $('btn-pause').textContent = S.paused ? 'Continuar' : 'Pausar';
 }
 
 function renderSummary() {
   const box = $('summary');
-  if (!S.over) { box.hidden = true; return; }
+  if (!S.over && S.mode !== 'analise') { box.hidden = true; return; }
   const side = (white) => {
     const mine = S.plies.filter((p) => p.white === white && p.label && p.label !== 'nenhum');
     const counts = {};
@@ -1404,13 +1728,14 @@ function renderSummary() {
     const acc = accuracy(mine.filter((p) => p.label !== 'livro').map((p) => p.loss));
     return { rows, acc };
   };
-  const eve = S.mode === 'motores';
-  const you = side(eve ? true : S.human === 'w'), eng = side(eve ? false : S.human !== 'w');
-  const names = eve ? ['Brancas', 'Pretas'] : ['Você', 'Motor'];
+  const eve = S.mode === 'motores', ana = S.mode === 'analise';
+  const you = side(eve || ana ? true : S.human === 'w'), eng = side(eve || ana ? false : S.human !== 'w');
+  const names = ana ? [esc(playerName('w')), esc(playerName('b'))] : eve ? ['Brancas', 'Pretas'] : ['Você', 'Motor'];
+  const lower = (t) => (ana ? t : t.toLowerCase());
   const pending = S.plies.some((p) => !p.label);
   box.innerHTML = `<div><h2>${names[0]}</h2>${you.rows || '<div class="row">sem lances rotulados</div>'}</div>
     <div><h2>${names[1]}</h2>${eng.rows || '<div class="row">sem lances rotulados</div>'}</div>
-    <div class="acc">Precisão média (sem lances de livro): ${names[0].toLowerCase()} ${you.acc === null ? '–' : you.acc + '%'}, ${names[1].toLowerCase()} ${eng.acc === null ? '–' : eng.acc + '%'}${pending ? ' · calculando os últimos rótulos…' : ''}</div>`;
+    <div class="acc">Precisão média (sem lances de livro): ${lower(names[0])} ${you.acc === null ? '–' : you.acc + '%'}, ${lower(names[1])} ${eng.acc === null ? '–' : eng.acc + '%'}${pending ? ' · calculando os últimos rótulos…' : ''}</div>`;
   box.hidden = false;
 }
 
@@ -1523,7 +1848,7 @@ $('nav-next').onclick = () => navigate(S.view + 1);
 $('nav-last').onclick = () => navigate(S.plies.length);
 $('nav-play').onclick = togglePlay;
 window.addEventListener('keydown', (e) => {
-  if ($('dlg').open || /input|textarea/i.test(e.target.tagName)) return;
+  if ($('dlg').open || $('dlg-import').open || /input|textarea/i.test(e.target.tagName)) return;
   if (e.key === 'ArrowLeft') { navigate(S.view - 1); e.preventDefault(); }
   else if (e.key === 'ArrowRight') { navigate(S.view + 1); e.preventDefault(); }
   else if (e.key === 'Home') { navigate(0); e.preventDefault(); }
@@ -1548,11 +1873,12 @@ function syncDialog() {
 const GROUPS = [['mapinguari', 'Mapinguari'], ['stockfish', 'Stockfish 19 (só no site)']];
 const levelsIn = (g) => Object.entries(LEVELS).filter(([, l]) => (l.grupo || 'mapinguari') === g);
 $('btn-new').onclick = () => {
-  const radio = ([id, l]) => `<label><input type="radio" name="level" value="${id}" ${id === S.level ? 'checked' : ''}><span class="opt">${l.nome}<small>${l.desc}${eloText(l) ? ' · ' + eloText(l) : ''}</small></span></label>`;
+  const marcado = S.level || S.lastLevel;
+  const radio = ([id, l]) => `<label><input type="radio" name="level" value="${id}" ${id === marcado ? 'checked' : ''}><span class="opt">${l.nome}<small>${l.desc}${eloText(l) ? ' · ' + eloText(l) : ''}</small></span></label>`;
   $('levels').innerHTML = GROUPS.map(([g, titulo]) => `<p class="group">${titulo}</p>` + (g === 'stockfish' && !S.sf
       ? '<p class="note">Para jogar contra o Stockfish, abra o site. O arquivo baixado funciona sem internet e não inclui o Stockfish.</p>'
       : levelsIn(g).map(radio).join(''))).join('')
-    + `<p class="group">Livre</p><label><input type="radio" name="level" value="custom" ${S.level === 'custom' ? 'checked' : ''}><span class="opt">Personalizado<small>Só os melhores lances, só os piores ou lances ao acaso</small></span></label>`;
+    + `<p class="group">Livre</p><label><input type="radio" name="level" value="custom" ${marcado === 'custom' ? 'checked' : ''}><span class="opt">Personalizado<small>Só os melhores lances, só os piores ou lances ao acaso</small></span></label>`;
   const optGroup = ([g, titulo]) => (g === 'stockfish' && !S.sf) || !levelsIn(g).length ? ''
     : `<optgroup label="${titulo}">${levelsIn(g).map(([id, l]) => `<option value="${id}">${l.nome}${eloText(l) ? ' (' + eloText(l) + ')' : ''}</option>`).join('')}</optgroup>`;
   const opts = GROUPS.map(optGroup).join('')
@@ -1588,11 +1914,103 @@ $('speed').onchange = () => { S.speed = +$('speed').value; };
 // Se quem rotula mudou, os lances já jogados são rotulados de novo pelo novo analisador.
 $('analysis-by').onchange = () => {
   const before = primaryAnalyzer(), gid = S.gid;
-  S.analyzer = $('analysis-by').value;
+  S.analyzer = $('analysis-by').value; S.analyzerChosen = true;
   if (primaryAnalyzer() !== before) for (const ply of S.plies) ply.label = null;
   render(); updateEval();
   if (primaryAnalyzer() !== before) for (const ply of S.plies) labelLater(ply, gid);
 };
+
+// ---------- analisar uma partida: PGN colado, Lichess ou Chess.com ----------
+// Carrega a partida no tabuleiro (sem jogador e sem motor: só revisão), rotula todos os lances em segundo plano e
+// mostra o resumo. Quem rotula é o analisador escolhido; no site, o Stockfish é o padrão, a menos que a pessoa já tenha escolhido.
+async function loadGame(sum, orientation = 'w') {
+  stopPlay();
+  S.gid++; const gid = S.gid;
+  S.mode = 'analise'; S.level = null; S.human = null; S.engines = {}; S.paused = false; S.game = { ...sum, erro: '' };
+  S.orientation = orientation; S.thinking = false; S.selected = null; S.drag = null; S.over = null; S.opening = ''; S.evalWhite = 0.5; S.evalText = '';
+  const fen0 = gameSetup({ tags: { FEN: sum.fen || '' } }).fen;
+  S.fens = [fen0]; S.plies = []; S.view = 0;
+  if (S.sf && !S.analyzerChosen) { S.analyzer = 'stockfish'; $('analysis-by').value = 'stockfish'; }
+  restartAnalysis();
+  $('promo').hidden = true;
+  setLegal([]); render();
+  const r = await replayGame({ fen: fen0, sans: sum.sans, legalFn: (f) => rules.legal(f), stepFn: (f, m) => rules.step(f, m) });
+  if (gid !== S.gid) return;
+  for (const ply of r.plies) {
+    Object.assign(ply, { inBook: keyOf(ply.fenAfter) in BOOK.names, label: null, loss: null });
+    S.plies.push(ply); S.fens.push(ply.fenAfter);
+    const name = BOOK.names[keyOf(ply.fenAfter)]; if (name) S.opening = name;
+  }
+  if (r.error) S.game.erro = `Parei porque ${r.error.text}.`;
+  else if (!r.plies.length) S.game.erro = 'Essa partida não tem lances.';
+  const last = S.plies[S.plies.length - 1];
+  S.over = last ? endOf(last) : null; S.endAt = performance.now();   // só mate e empates de regra: abandono e tempo não tombam o rei
+  render(); updateEval();
+  for (const ply of S.plies) labelLater(ply, gid);
+}
+
+let importList = [], importUser = '', importToken = 0;
+const importMsg = (text, bad = true) => { $('import-msg').textContent = text; $('import-msg').className = 'note' + (bad && text ? ' error' : ''); };
+function syncImport() {
+  const src = new FormData($('importform')).get('src');
+  $('src-pgn').hidden = src !== 'pgn'; $('src-user').hidden = src === 'pgn';
+  $('import-go').textContent = src === 'pgn' ? 'Analisar' : 'Buscar partidas';
+  $('user-note').textContent = `Os pedidos saem direto do seu navegador para o ${src === 'lichess' ? 'Lichess (lichess.org)' : 'Chess.com (api.chess.com)'}. Nada passa por nós. Só entram partidas de xadrez padrão.`;
+  importToken++; importUser = ''; $('import-go').disabled = false; importMsg(''); $('game-list').innerHTML = ''; importList = [];
+}
+function showGameList(list) {
+  importList = list;
+  const who = (j) => `${esc(j.nome)}${j.elo ? ` (${j.elo})` : ''}`;
+  $('game-list').innerHTML = list.map((g, i) => `<button type="button" class="game" data-i="${i}"><b>${who(g.brancas)} × ${who(g.pretas)}</b><small>${esc(g.resultado)}${g.termino ? ` · ${esc(g.termino)}` : ''}${g.controle ? ` · ${esc(g.controle)}` : ''}${g.ritmo ? ` ${esc(g.ritmo)}` : ''}${g.quando ? ` · ${new Date(g.quando).toLocaleDateString('pt-BR')}` : ''} · ${Math.ceil(g.sans.length / 2)} lances${g.abertura ? ` · ${esc(g.abertura)}` : ''}</small></button>`).join('');
+}
+function analyzePgn() {
+  importUser = '';   // partida de PGN não tem "usuário buscado": o tabuleiro não vira por causa de uma busca anterior
+  if (!$('pgn-text').value.trim()) return importMsg('Cole o PGN da partida (ou escolha um arquivo).');
+  const games = parsePgn($('pgn-text').value);
+  const usable = games.filter((g) => g.sans.length && !gameSetup(g).error);
+  if (!usable.length) {
+    const why = games.map((g) => gameSetup(g).error).find(Boolean);
+    return importMsg(why ? `Não dá para analisar essa partida: ${why}.` : 'Não achei nenhum lance nesse texto. Confira se é um PGN.');
+  }
+  const list = usable.map((g) => summaryFromPgn(g, 'PGN'));
+  if (list.length === 1) { $('dlg-import').close(); loadGame(list[0]); return; }
+  importMsg(`${list.length} partidas no texto${games.length > list.length ? ` (${games.length - list.length} ignorada(s): variante ou sem lances)` : ''}. Escolha uma:`, false);
+  showGameList(list);
+}
+async function fetchUserGames(src) {
+  const name = $('user-name').value, token = ++importToken;
+  importMsg('Buscando…', false); $('import-go').disabled = true; $('game-list').innerHTML = '';
+  try {
+    const r = await (src === 'lichess' ? fetchLichess : fetchChesscom)(name, { count: 20 });
+    if (token !== importToken) return;
+    importUser = name.trim().toLowerCase();
+    if (!r.games.length) importMsg(`Só achei partidas de variantes (${r.ignoradas}), que o app ainda não analisa.`);
+    else { importMsg(`As ${r.games.length} partidas mais recentes${r.ignoradas ? ` (${r.ignoradas} de variantes ficaram de fora)` : ''}. Escolha uma:`, false); showGameList(r.games); }
+  } catch (e) {
+    if (token === importToken) importMsg(e instanceof ImportError ? e.message : `Não deu certo: ${e.message}`);
+  } finally { if (token === importToken) $('import-go').disabled = false; }
+}
+$('btn-import').onclick = () => { syncImport(); $('dlg-import').showModal(); };
+$('importform').addEventListener('change', (e) => { if (e.target.name === 'src') syncImport(); });
+$('importform').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const src = new FormData($('importform')).get('src');
+  if (src === 'pgn') analyzePgn(); else fetchUserGames(src);
+});
+$('pgn-file').onchange = async () => {
+  const f = $('pgn-file').files[0];
+  if (!f) return;
+  if (f.size > 5e6) return importMsg('Arquivo grande demais (o limite é 5 MB).');
+  $('pgn-text').value = await f.text(); importMsg(`Arquivo "${f.name}" carregado. Clique em Analisar.`, false);
+};
+$('game-list').addEventListener('click', (e) => {
+  const b = e.target.closest('.game'); if (!b) return;
+  const g = importList[+b.dataset.i];
+  $('dlg-import').close();
+  loadGame(g, importUser && g.pretas.nome.toLowerCase() === importUser ? 'b' : 'w');   // a partida do usuário buscado fica por baixo
+});
+$('import-cancel').onclick = () => $('dlg-import').close();
+$('dlg-import').addEventListener('close', () => { importToken++; });
 
 newGame('w', S.level);
 </script>
