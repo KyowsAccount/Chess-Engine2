@@ -94,7 +94,49 @@ def conferir(posicoes, params):
     return ok
 
 
+def conferir_motor(posicoes, motor, params, n=30000):
+    """Conferência de ponta a ponta com os valores NOVOS: manda os FENs (posicoes.fens) a um motor compilado com `params` e compara o `eval` dele
+    com o modelo, em n posições espalhadas por todo o conjunto. Controles negativos: sem espelho, sinal do tempo e peso de um termo zerado."""
+    import subprocess
+    rec = carregar(posicoes)
+    fens = open(posicoes + '.fens', encoding='utf-8').read().split('\n')[:len(rec)]
+    idx = np.unique(np.linspace(0, len(rec) - 1, n).astype(int))
+    p = subprocess.Popen([motor], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+    obtido = []
+    for i in range(0, len(idx), 500):
+        lote = idx[i:i + 500]
+        p.stdin.write(''.join(f'position fen {fens[j]}\neval\n' for j in lote)); p.stdin.flush()
+        for _ in lote:
+            while True:
+                l = p.stdout.readline()
+                if l.startswith('eval '):
+                    obtido.append(int(l.split()[2])); break
+    p.stdin.write('quit\n'); p.stdin.flush(); p.wait()
+    obtido = np.array(obtido)
+    mg, eg, tempo, xmg, xeg = ler_params(params)
+    sub = rec[idx]
+    ok = True
+    d = np.abs(avaliar(sub, mg, eg, tempo, xmg, xeg) - obtido)
+    print(f'motor ({motor}) contra o modelo em {len(idx)} posições: diferença máxima {d.max()} cp, posições com diferença {(d > 0).sum()}')
+    ok &= bool(d.max() <= 1)
+    for nome, kw in (('sem o espelho das pretas', {'espelho': False}), ('sinal do tempo trocado', {'sinal_tempo': -1})):
+        if nome.startswith('sinal') and tempo == 0:
+            continue
+        dd = np.abs(avaliar(sub, mg, eg, tempo, xmg, xeg, **kw) - obtido)
+        print(f'controle negativo ({nome}): diferença máxima {dd.max()} cp em {(dd > 0).mean() * 100:.1f}% das posições (TEM de falhar)')
+        ok &= bool(dd.max() > 1)
+    if xmg.any() or xeg.any():
+        k = int(np.argmax(np.abs(xmg) + np.abs(xeg))); a = xmg.copy(); b = xeg.copy(); a[k] = 0; b[k] = 0
+        dd = np.abs(avaliar(sub, mg, eg, tempo, a, b) - obtido)
+        print(f'controle negativo (peso do termo {k} zerado): diferença máxima {dd.max()} cp em {(dd > 0).mean() * 100:.1f}% das posições (TEM de falhar)')
+        ok &= bool(dd.max() > 1)
+    print('CONFERÊNCIA DO MOTOR OK' if ok else 'CONFERÊNCIA DO MOTOR FALHOU')
+    return ok
+
+
 if __name__ == '__main__':
+    if len(sys.argv) >= 5 and sys.argv[1] == 'conferir-motor':
+        sys.exit(0 if conferir_motor(sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5]) if len(sys.argv) > 5 else 30000) else 1)
     if len(sys.argv) >= 3 and sys.argv[1] == 'conferir':
         header = sys.argv[3] if len(sys.argv) > 3 else 'engine/src/eval_params.h'
         sys.exit(0 if conferir(sys.argv[2], header) else 1)
