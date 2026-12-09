@@ -97,5 +97,12 @@ check "uci anuncia a opção Hash" "$(run 'uci')" '^option name Hash type spin d
 out="$(run $'setoption name Hash value 1\nposition startpos\ngo depth 6')"
 check "Hash de 1 MB: a busca ainda termina com um lance legal" "${out}" '^bestmove [a-h][1-8][a-h][1-8]'
 
+# ---- comando eval (depuração): avaliação estática e a da busca de capturas, de quem joga ----
+check "eval na posição inicial: os dois valores são 0" "$(run $'position startpos\neval')" '^eval static 0 qs 0$'
+check "eval com dama de vantagem: 900 estático e na busca de capturas (posição tranquila)" "$(run $'position fen 4k3/8/8/8/8/8/8/3QK3 w - - 0 1\neval')" '^eval static 900 qs 900$'
+check "eval com peão pendurado: a busca de capturas enxerga o que a avaliação estática não vê" \
+  "$(run $'position fen 8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1\neval')" '^eval static -16 qs 108$'
+check "eval vale para quem joga: a mesma posição com as pretas a jogar tem o sinal trocado" "$(run $'position fen 4k3/8/8/8/8/8/8/3QK3 b - - 0 1\neval')" '^eval static -900 qs -900$'
+
 echo "${fail} falha(s)."
 [[ "${fail}" -eq 0 ]]

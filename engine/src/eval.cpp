@@ -2,67 +2,41 @@
 
 #include <algorithm>
 
+#include "eval_params.h"
+
 namespace chess {
 
 namespace {
 
-constexpr int MATERIAL[7] = {0, 100, 320, 330, 500, 900, 0};
-
-// Valor posicional de cada peça em cada casa, do ponto de vista da própria cor.
-// Em vez de copiar tabelas publicadas, os valores saem de fórmulas simples:
-// "centralidade" (0 nos cantos até 6 no centro) e avanço do peão.
-int pst[2][7][64];
-int king_endgame[2][64];
+// Contribuição de cada tipo de peça para a fase do jogo: 24 = meio-jogo completo, 0 = só reis e peões.
+constexpr int PHASE[7] = {0, 0, 1, 1, 2, 4, 0};
 
 }  // namespace
 
-void init_eval() {
-  for (int c = 0; c < 2; ++c) {
-    for (Square s = 0; s < 64; ++s) {
-      const int f = file_of(s), r = rank_of(s);
-      const int rr = c == WHITE ? r : 7 - r;  // fileira vista da cor (0 = própria base)
-      const int cf = std::min(f, 7 - f);
-      const int centrality = cf + std::min(r, 7 - r);
-
-      pst[c][PAWN][s] = (rr - 1) * (4 + 2 * cf); // avançar vale, e mais ainda nas colunas centrais
-      pst[c][KNIGHT][s] = 8 * centrality - 24;   // cavalo na borda é ruim
-      pst[c][BISHOP][s] = 4 * centrality - 12;
-      pst[c][ROOK][s] = rr == 6 ? 15 : 0;        // torre na sétima fileira
-      pst[c][QUEEN][s] = 2 * centrality - 6;
-      pst[c][KING][s] = -12 * rr - 8 * cf;       // meio-jogo: rei em casa e fora do centro
-      king_endgame[c][s] = 8 * centrality;       // final: rei ativo, no centro
-    }
-  }
-}
-
 int evaluate(const Position& pos) {
-  int score = 0;       // do ponto de vista das brancas
-  int phase = 0;       // 24 = meio-jogo completo, 0 = só reis e peões
-  int king_mg = 0, king_eg = 0;
+  int mg = 0, eg = 0;  // do ponto de vista das brancas
+  int phase = 0;
 
   for (int c = 0; c < 2; ++c) {
     const Color color = Color(c);
     const int sign = color == WHITE ? 1 : -1;
-    int side = 0;
+    const int mirror = color == WHITE ? 0 : 56;  // as pretas leem a tabela espelhada
 
-    for (PieceType pt : {PAWN, KNIGHT, BISHOP, ROOK, QUEEN}) {
-      Bitboard pcs = pos.pieces(color, pt);
+    for (int pt = PAWN; pt <= KING; ++pt) {
+      Bitboard pcs = pos.pieces(color, PieceType(pt));
       while (pcs) {
-        const Square s = pop_lsb(pcs);
-        side += MATERIAL[pt] + pst[c][pt][s];
-        phase += pt == QUEEN ? 4 : pt == ROOK ? 2 : pt == PAWN ? 0 : 1;
+        const Square s = pop_lsb(pcs) ^ mirror;
+        mg += sign * EVAL_MG[pt - 1][s];
+        eg += sign * EVAL_EG[pt - 1][s];
+        phase += PHASE[pt];
       }
     }
-    const Square k = pos.king_square(color);
-    king_mg += sign * pst[c][KING][k];
-    king_eg += sign * king_endgame[c][k];
-    score += sign * side;
   }
 
   phase = std::min(phase, 24);
-  score += (king_mg * phase + king_eg * (24 - phase)) / 24;
+  const int score = (mg * phase + eg * (24 - phase)) / 24;
 
-  return pos.side_to_move() == WHITE ? score : -score;
+  return (pos.side_to_move() == WHITE ? score : -score) + EVAL_TEMPO;
 }
 
 }  // namespace chess

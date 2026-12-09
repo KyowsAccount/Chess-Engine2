@@ -59,7 +59,6 @@ uint32_t perft(Position& pos, int depth) {
 
 EXPORT(w_init) int w_init() {
   init_bitboards();
-  init_eval();
   return 1;
 }
 

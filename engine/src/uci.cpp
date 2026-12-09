@@ -13,6 +13,7 @@
 #include <thread>
 #include <vector>
 
+#include "eval.h"
 #include "movegen.h"
 #include "perft.h"
 #include "position.h"
@@ -325,6 +326,11 @@ void uci_loop() {
     } else if (cmd == "d") {
       session.stop_and_join();
       out_raw(pos.to_string());
+    } else if (cmd == "eval") {
+      // Depuração: avaliação estática e a da busca de capturas (iguais quando a posição está "tranquila"), de quem joga.
+      session.stop_and_join();
+      Position copy = pos;
+      out("eval static " + std::to_string(evaluate(copy)) + " qs " + std::to_string(quiescence_score(copy)));
     }
     // Comandos desconhecidos: ignorados, como manda o UCI.
   }
