@@ -1,0 +1,261 @@
+diff --git a/app/build.py b/app/build.py
+index 1b2db45..6500254 100644
+--- a/app/build.py
++++ b/app/build.py
+@@ -16,7 +16,7 @@ util, core = read("util.js"), read("core.js")
+ worker_source = json.dumps(util + "\n" + core).replace("</", "<\\/")
+ scripts = "\n".join([
+     f"const WORKER_SOURCE = {worker_source};",
+-    util, read("labels.js"), read("levels.js"), read("book-lines.js"), read("pgn.js"), read("import.js"), core, read("engine-client.js"), read("stockfish-client.js"), read("main.js"),
++    util, read("labels.js"), read("levels.js"), read("book-lines.js"), read("book-real.js"), read("pgn.js"), read("import.js"), core, read("engine-client.js"), read("stockfish-client.js"), read("main.js"),
+ ])
+ assert "</script" not in scripts.lower().replace("<\\/", ""), "texto </script> dentro do código"
+ 
+diff --git a/app/src/book-real.js b/app/src/book-real.js
+new file mode 100644
+index 0000000..c4acd0a
+--- /dev/null
++++ b/app/src/book-real.js
+@@ -0,0 +1,6 @@
++// Livro de partidas reais: lances e contagens por posição, tirados de partidas do Lichess entre jogadores com Elo >= 2300.
++// GERADO por tools/livro/construir.cjs (não edite à mão). Profundidade máxima: 12 meios-lances; um lance só entra com pelo menos
++// 8 jogadas e 3% das passagens pela posição. Formato: "lance:contagem" e, entre parênteses, os lances seguintes. Sem nomes nem ids.
++const BOOK_TREE = 'e2e4:7416(c7c5:2975(g1f3:2242(d7d6:951(d2d4:674(c5d4:659(f3d4:593(g8f6:589(b1c3:556(a7a6:418(c1e3:88(e7e5:63 e7e6:17) c1g5:76(e7e6:57 b8d7:17) h2h3:48(e7e5:38) f1e2:45(e7e5:36 e7e6:8) g2g3:29(e7e5:22) f1c4:27(e7e6:26) f2f3:23(e7e5:22) f2f4:23(e7e5:17) f1d3:15(e7e5:9)) b8c6:78(c1g5:52(e7e6:27 c8d7:16 g7g6:8) f1c4:21 f1e2:10(g7g6:8)) g7g6:70(c1e3:49(f8g7:34 b8c6:11))) f2f3:27(e7e5:16(d4b3:14(d6d5:9))))) d1d4:61(b8c6:30(f1b5:25(c8d7:22(b5c6:16(d7c6:15)))) g8f6:20(b1c3:11(b8c6:13(f1b5:8(c8d7:8)))) a7a6:11))) f1b5:136(c8d7:79(b5d7:54(d8d7:32(e1g1:23(b8c6:11 g8f6:9(f1e1:8(b8c6:8)))) b8d7:22(e1g1:21(g8f6:18(d1e2:12(e7e6:8))))) c2c4:15 a2a4:8) b8d7:49(e1g1:17(a7a6:14) d2d4:9(c5d4:8) b5a4:8(g8f6:8)) b8c6:8(e1g1:30(c8d7:28(f1e1:21(a7a6:11 g8f6:9))))) b1c3:48(g8f6:38(e4e5:18(d6e5:18(f3e5:18(a7a6:9))) d2d4:14(c5d4:24(f3d4:16 d1d4:8))) b8c6:14(d2d4:13(c5d4:13(f3d4:13(g8f6:13))))) f1c4:45(g8f6:30(d2d3:24(b8c6:12(e1g1:9) e7e6:8)) e7e6:11(e1g1:8)) c2c3:33(g8f6:32(h2h3:17(g7g6:8(f1d3:8(f8g7:8))) f1e2:9))) b8c6:582(f1b5:271(g7g6:119(e1g1:57(f8g7:56(c2c3:29(g8f6:21(f1e1:20(e8g8:19))) f1e1:16(e7e5:8) b5c6:8)) b5c6:53(d7c6:35(d2d3:27(f8g7:26(h2h3:16(g8f6:9)))) b7c6:18(e1g1:10(f8g7:10(f1e1:10)))) c2c3:9) g8f6:39(b1c3:19(d8c7:13(e1g1:13(c6d4:12(f1e1:9(a7a6:8))))) e4e5:11(f6d5:9)) e7e6:35(e1g1:18(g8e7:18(f1e1:12(a7a6:8))) b5c6:17(b7c6:16(d2d3:11))) d7d6:30 e7e5:28(e1g1:22(f8d6:18))) d2d4:245(c5d4:245(f3d4:242(g7g6:96(c2c4:55(g8f6:38(b1c3:35(d7d6:34)) f8g7:32(c1e3:38(g8f6:28 d8b6:9))) b1c3:41(f8g7:50(c1e3:44(g8f6:43)))) g8f6:70(b1c3:68(e7e5:52(d4b5:52(d7d6:52)) d7d6:12)) e7e5:48(d4b5:42(d7d6:34(b1c3:16(a7a6:15) c2c4:16))) d8b6:15(d4b3:15(g8f6:11(b1c3:8(e7e6:8)))) e7e6:11(b1c3:86(d8c7:67(c1e3:32(a7a6:32) g2g3:16(a7a6:14) f1e2:11) a7a6:19(d4c6:8(b7c6:8)) g8f6:17(d4b5:64(f8b4:27 f8c5:24 d7d6:13) d4c6:53(b7c6:53) a2a3:12(f8e7:10) f1e2:9) f8c5:9) d4c6:8)))) b1c3:26(g7g6:23(d2d4:12(c5d4:12(f3d4:12))) e7e6:9(d2d4:22(c5d4:22(f3d4:22)) f1b5:8) g8f6:8) c2c3:18(g8f6:9)) e7e6:574(d2d4:379(c5d4:381(f3d4:377(g8f6:179(b1c3:156(b8c6:134 d7d6:19(g2g4:9)) f1d3:21(b8c6:19(d4c6:17(b7c6:11)))) b8c6:96 a7a6:95(f1d3:48(f8c5:17(d4b3:17(c5a7:10)) g8f6:15(e1g1:9)) b1c3:18(d8c7:13 b7b5:8) c2c4:16(g8f6:13(b1c3:11(f8b4:8))))))) c2c3:72(d7d5:35(e4d5:25(d8d5:13(d2d4:13(g8f6:19(b1a3:18(b8c6:9) c1e3:8))) e6d5:12(d2d4:11)) e4e5:10(d5d4:11 b8c6:8)) g8f6:33(e4e5:28(f6d5:28(d2d4:31(c5d4:31(c3d4:36(d7d6:25 b7b6:12))) f1c4:9)))) b1c3:29(b8c6:27 a7a6:12) d2d3:24(b8c6:12(g2g3:11) d7d5:9(b1d2:8(b8c6:10(g2g3:9)))) b2b3:20 g2g3:20(b8c6:12(f1g2:12(g8f6:10))) c2c4:18(b8c6:15)) g7g6:77(d2d4:41(c5d4:40(d1d4:20(g8f6:20(b1c3:16(b8c6:17(d4a4:17(d7d6:15))))) f3d4:20(b8c6:10 f8g7:9))) c2c3:22(d7d5:13(e4d5:10(d8d5:10(d2d4:9(f8g7:8))))))) b1c3:308(b8c6:152(f1b5:68(c6d4:51(g1f3:42(a7a6:13(b5d3:12) e7e6:12(e1g1:13(a7a6:12(b5d3:11(d4c6:11)))) g7g6:9 d4b5:8(c3b5:8)) b5c4:8)) g1f3:25 f2f4:23(g7g6:18(g1f3:16(f8g7:17(f1b5:8)))) g2g3:22(g7g6:19(f1g2:18(f8g7:18(d2d3:15(d7d6:8(c1e3:10))))))) d7d6:70(f2f4:18(g7g6:10(g1f3:10(f8g7:10))) g2g3:14(b8c6:9(f1g2:8)) d2d4:12(c5d4:12(d1d4:12(b8c6:10(d4d2:9)))) f1b5:11 g1f3:9) e7e6:51(f2f4:13 g1f3:13 g2g3:11 g1e2:10(b8c6:9)) a7a6:22 g7g6:12) c2c3:186(g8f6:87(e4e5:87(f6d5:87(d2d4:42(c5d4:40(g1f3:33(b8c6:17(f1c4:15(d5b6:14) c3d4:10(d7d6:11)) d7d6:9(c3d4:10(b8c6:15))) c3d4:32(d7d6:15(g1f3:9) b8c6:9))) g1f3:35(e7e6:15 d7d6:14(d2d4:8(c5d4:9)))))) d7d5:66(e4d5:66(d8d5:56(d2d4:44(g8f6:22(g1f3:22(e7e6:16)) b8c6:10(g1f3:10)) g1f3:11(g8f6:8)) g8f6:10)) e7e6:14(d2d4:14(d7d5:10)) d7d6:8(d2d4:8)) d2d4:126(c5d4:118(c2c3:79(d4c3:31(b1c3:29(b8c6:14(g1f3:12) e7e6:10(g1f3:10))) g8f6:31(e4e5:30(f6d5:30))) d1d4:30(b8c6:28(d4d3:25(g8f6:11(b1c3:11))))))) e7e5:1751(g1f3:1588(b8c6:1248(f1b5:552(a7a6:376(b5a4:344(g8f6:270(e1g1:224(f8e7:140(f1e1:74(b7b5:73) d2d3:34(b7b5:29) a4c6:21(d7c6:21) b1c3:9) b7b5:40(a4b3:40(f8c5:24 f8e7:10)) f6e4:17(d2d4:13(b7b5:11)) d7d6:15(f1e1:9) f8c5:12(c2c3:9)) d2d3:25(b7b5:17(a4b3:17(f8e7:15))) b1c3:10) d7d6:20(e1g1:11) f7f5:15(d2d4:8) f8c5:12) b5c6:32(d7c6:32(e1g1:24(d8f6:9(d2d4:8(e5d4:8)))))) g8f6:125(e1g1:90(f6e4:70(d2d4:40(e4d6:37(b5c6:16(d7c6:14) d4e5:12(d6b5:12) b5a4:9)) f1e1:30(e4d6:29(f3e5:20(f8e7:18) a2a4:9(f8e7:8)))) f8c5:15) d2d3:32(f8c5:29(e1g1:12 c2c3:9))) g8e7:19(e1g1:9)) f1c4:288(g8f6:147(d2d3:88(f8e7:36(e1g1:28(e8g8:21(f1e1:11(d7d6:11)) d7d6:10)) f8c5:33(c2c3:18(d7d6:29(e1g1:14(a7a6:8) c4b3:8)) e1g1:17(d7d6:16(c2c3:12) e8g8:9) c1e3:11) h7h6:20(e1g1:11 c2c3:8)) f3g5:32(d7d5:32(e4d5:32(c6a5:26(c4b5:24(c7c6:17))))) d2d4:18(e5d4:16(e4e5:25(d7d5:20(c4b5:20(f6e4:16))) e1g1:9(f6e4:9)))) f8c5:128(c2c3:66(g8f6:63(d2d4:36(e5d4:36(c3d4:18(c5b4:18) e4e5:16(d7d5:16))) d2d3:27)) d2d3:31(g8f6:24) e1g1:21(g8f6:18(d2d3:15)))) b1c3:221(g8f6:218(d2d4:112(e5d4:102(f3d4:101(f8b4:93(d4c6:92(b7c6:92)) f6e4:8)) f8b4:11(f3e5:10)) f1b5:96(c6d4:36(f3d4:9(e5d4:9(e4e5:9(d4c3:9))) b5c4:8 e1g1:8) f8d6:28(d2d3:21(e8g8:11 a7a6:9)) f8b4:26(e1g1:23(e8g8:20(d2d3:11(b4c3:8))))) a2a3:25(d7d5:10(f1b5:9(f6e4:9))) h2h3:15(d7d5:8) g2g3:10)) d2d4:177(e5d4:173(f3d4:136(g8f6:90(d4c6:79(b7c6:75(e4e5:58(d8e7:48 f6d5:8) f1d3:10(d7d5:10)))) d8f6:21 f8c5:20(d4b3:14(c5b6:14(b1c3:12)))) f1c4:38(g8f6:25 f8c5:10)))) g8f6:215(f3e5:110(d7d6:93(e5f3:77(f6e4:77(d2d4:27(d6d5:27(f1d3:27(f8d6:11))) b1c3:21(e4c3:16(d2c3:16(f8e7:15))) d2d3:17(e4f6:16(d3d4:16(d6d5:11(f1d3:14)))) d1e2:8(d8e7:8(d2d3:8))))) f6e4:9) b1c3:56(b8c6:59) d2d4:36(f6e4:34(f1d3:25(d7d5:24(f3e5:22(b8d7:13 f8d6:10))) d4e5:9(d7d5:9))) f1c4:8(f6e4:8)) d7d5:82(e4d5:35(e5e4:32(d1e2:27(g8f6:27(d2d3:15(f8b4:13) b1c3:12(f8e7:12(c3e4:11(e8g8:9))))))) f3e5:27(f8d6:23(d2d4:23(d5e4:22(b1c3:12(d6e5:12(d4e5:12(d8d1:12))) f1c4:10(d6e5:10(d1h5:10(d8e7:10))) e5c4:8)))) d2d4:10(d5e4:10(f3e5:10(f8d6:9))))) b1c3:66(g8f6:41(f2f4:19(d7d5:19(f4e5:15(f6e4:15(d1f3:10)))) g1f3:11 f1c4:10 g2g3:8) b8c6:24(f1c4:12(g8f6:11(d2d3:15(f8b4:10 f8c5:8))) g2g3:8))) c7c6:972(d2d4:637(d7d5:631(e4e5:240(c8f5:191(h2h4:70(h7h5:39(f1d3:20(f5d3:17(d1d3:16(d8a5:8 e7e6:8))) c2c4:13(e7e6:13(b1c3:13))) h7h6:13(g2g4:11(f5d7:8))) g1f3:67(e7e6:68(f1e2:67(b8d7:26(e1g1:26(g8e7:12)) c6c5:17(c1e3:10) g8e7:16(e1g1:13)))) f1d3:20(f5d3:20(d1d3:20(e7e6:15(g1e2:14(c6c5:9))))) b1d2:9(e7e6:9(d2b3:9))) c6c5:46(d4c5:20(e7e6:13) g1f3:16(c5d4:10) c2c3:9)) e4d5:149(c6d5:150(f1d3:81(b8c6:58(c2c3:58(g8f6:33(c1f4:25(c8g4:17) h2h3:13(g7g6:9)) d8c7:16(g1e2:9))) g8f6:21(c2c3:17(b8c6:8))) c2c4:52(g8f6:50(b1c3:40(b8c6:19(g1f3:13(c8g4:10)) e7e6:10 g7g6:10) g1f3:8)) g1f3:14(b8c6:19))) b1c3:127(d5e4:133(c3e4:126(c8f5:87(e4g3:64(f5g6:63(h2h4:33(h7h6:32) g1f3:19(b8d7:15))) e4c5:13(b7b6:8(c5b3:8)) e4g5:9) g8f6:73(e4f6:58(e7f6:54(c2c3:35(f8d6:30) f1c4:10)) e4g5:10) b8d7:8))) f2f3:68(d8b6:25(b1c3:25(d5e4:12(f3e4:8(e7e5:8)) e7e6:9(a2a3:9))) e7e6:23(b1c3:21) d5e4:11(f3e4:11(e7e5:8)) g7g6:8(b1c3:8(f8g7:8))) b1d2:46(d5e4:42(d2e4:42)))) g1f3:197(d7d5:194(d2d3:73(d5e4:28(d3e4:26(d8d1:25(e1d1:25(g8f6:14(b1d2:10(g7g6:8)))))) d8c7:16(b1c3:10(d5e4:9(d3e4:9))) c8g4:15(h2h3:10) g7g6:9) b1c3:60(c8g4:52(h2h3:49(g4f3:46(d1f3:46(e7e6:34(g2g3:12 d2d4:10) g8f6:9)))) d5e4:39(c3e4:39(g8f6:38(d1e2:33(f6e4:24(e2e4:24(d8d5:9 b8d7:8))))))) e4d5:50(c6d5:50(f3e5:39(b8c6:19(d2d4:15) g8f6:12(d2d4:12(b8c6:9(c2c3:11)))) d2d4:10)) e4e5:11)) b1c3:67(d7d5:67(g1f3:40 d2d4:14 d1f3:10)) c2c4:46(d7d5:45(c4d5:32(c6d5:32(e4d5:31(g8f6:34(f1b5:24(b8d7:18(b1c3:18(g7g6:10 a7a6:8))))))) e4d5:13(c6d5:13(c4d5:9))))) e7e6:672(d2d4:566(d7d5:579(b1c3:239(g8f6:133(e4e5:78(f6d7:73(f2f4:61(c7c5:61(g1f3:59(b8c6:47))) c3e2:11(c7c5:11(c2c3:11(b8c6:9))))) c1g5:60(d5e4:22(c3e4:22(b8d7:12(g1f3:10(f8e7:12)) f8e7:9(g5f6:8))) f8e7:19(e4e5:19(f6d7:17(g5e7:9(d8e7:9) h2h4:8))) f8b4:18(e4e5:16(h7h6:16(g5d2:11(b4c3:11)))))) f8b4:61(e4e5:47(c7c5:39(a2a3:33(b4c3:29(b2c3:29(g8e7:13 b8c6:8 d8a5:8))))) g1e2:8) d5e4:40(c3e4:40(b8d7:32(g1f3:31(g8f6:29(e4f6:18(d7f6:18)))) c8d7:11(g1f3:10(d7c6:10(f1d3:8(b8d7:8)))))) b8c6:10) b1d2:127(c7c5:45(g1f3:26(c5d4:21(f3d4:11(b8c6:9) e4d5:10(d8d5:10(f1c4:20(d5d6:10 d5d7:9))))) e4d5:17(d8d5:11(g1f3:10(c5d4:10)))) g8f6:24(e4e5:22(f6d7:22(f1d3:17(c7c5:17(c2c3:17(b8c6:19)))))) d5e4:17(d2e4:17) f8e7:13(g1f3:8(g8f6:8)) h7h6:13(g1f3:8(g8f6:8)) a7a6:11(g1f3:11(c7c5:8(e4d5:8(e6d5:8))))) e4e5:113(c7c5:110(c2c3:108(b8c6:86(g1f3:84(c8d7:29(f1e2:20(g8e7:11)) d8b6:25(a2a3:13 f1e2:10) g8e7:22(b1a3:11))) d8b6:14(g1f3:14(c8d7:13(f1e2:8))) c8d7:10(g1f3:10)))) e4d5:72(e6d5:71(g1f3:39(b8c6:20(c2c3:8(f8d6:8(f1d3:8))) g8f6:17) f1d3:22)) f1d3:25(d5e4:15(d3e4:15(g8f6:15(e4f3:15(c7c5:11(g1e2:9)))))))) g1f3:41(d7d5:39(e4e5:18(c7c5:18(c2c3:15)) e4d5:16(e6d5:16(d2d4:16)))) d1e2:24(c7c5:11 d7d5:8(e4d5:8)) d2d3:23(d7d5:20(b1d2:15(g8f6:8)))) d7d6:287(d2d4:233(g8f6:236(b1c3:218(e7e5:136(g1f3:83(b8d7:88(f1c4:69(f8e7:63(e1g1:42(e8g8:39) a2a4:8(e8g8:8))))) d4e5:37(d6e5:37(d1d8:36(e8d8:36(f1c4:14(d8e8:9) g1f3:9(f8d6:9) c1g5:8)))) g1e2:13(f8e7:8)) c7c6:43(f2f4:17(d6d5:9(e4e5:9(f6g8:9)) d8a5:8) g1f3:10(c8g4:9)) g7g6:40(f2f4:10(f8g7:10(g1f3:10)) c1e3:9 g1f3:8(f8g7:12(c1e3:9))) b8d7:11) f1d3:12) g7g6:26(b1c3:24(f8g7:17(c1e3:36(a7a6:25(d1d2:17(b7b5:17))) g1f3:17(a7a6:21) f2f4:13(a7a6:10)))) e7e5:9(g1f3:9(e5d4:18(f3d4:14(g8f6:10(b1c3:10(f8e7:15))))))) b1c3:21(g8f6:16(f2f4:9)) g1f3:16(g8f6:14(b1c3:14(e7e5:14(d2d4:12))))) g7g6:234(d2d4:177(f8g7:210(b1c3:114(d7d6:67 c7c5:27(d4c5:11(d8a5:9) d4d5:8(d7d6:9)) a7a6:15 c7c6:11) g1f3:58(d7d6:64(b1c3:17 f1c4:16 c2c3:9(g8f6:8) f1d3:8 h2h3:8) c7c5:15) c2c4:15(d7d6:12(b1c3:11(e7e5:13))) c2c3:11(d7d6:8)) d7d6:8) b1c3:21(f8g7:20) h2h4:20 g1f3:8(f8g7:25(d2d4:24)))) d2d4:5218(g8f6:3167(c2c4:1939(e7e6:1110(g1f3:538(d7d5:320(b1c3:418(f8e7:138(c1f4:85(e8g8:80(e2e3:70(c7c5:28 b8d7:19 b7b6:15))) c1g5:38(e8g8:22(e2e3:22(h7h6:14 b7b6:8)) h7h6:15(g5h4:8)) g2g3:15(e8g8:11(f1g2:11(d5c4:14))) c4d5:12(e6d5:12(c1f4:9))) c7c6:89(e2e3:51(b8d7:52(d1c2:28(f8d6:18) f1d3:24(f8d6:12 d5c4:10)) f8d6:8) c1g5:36(h7h6:15(g5f6:12(d8f6:12)) b8d7:10(e2e3:14(d8a5:9))) c4d5:17(e6d5:17(d1c2:13 c1g5:8))) b8d7:78(c4d5:35(e6d5:33(c1g5:18(c7c6:10) d1c2:12(c7c6:8))) e2e3:14 c1g5:11 g2g3:10) f8b4:72(c4d5:34(e6d5:34(c1f4:11 c1g5:10)) c1g5:16(h7h6:9) d1a4:12(b8c6:12)) c7c5:53(c4d5:47(f6d5:22(e2e4:12(d5c3:12)) c5d4:17(d1d4:12(e6d5:12)) e6d5:8) e2e3:10) d5c4:43(e2e4:28(f8b4:15(f1c4:9(f6e4:9)) b7b5:13(e4e5:13(f6d5:13))) e2e3:13(a7a6:11))) g2g3:220(f8b4:79(c1d2:52(b4e7:37(f1g2:32(e8g8:33)) a7a5:11(f1g2:12(e8g8:10))) b1d2:26(e8g8:12(f1g2:12(b7b6:11)) d5c4:10(f1g2:9))) f8e7:74(f1g2:79(e8g8:102(e1g1:82(d5c4:91 c7c6:21) b1c3:17))) d5c4:50(f1g2:50(f8b4:25(c1d2:19(a7a5:18)) c7c5:9(e1g1:9(b8c6:9)))) f8d6:16(f1g2:15(e8g8:15(e1g1:13(b8c6:15 h7h6:13)))))) b7b6:174(g2g3:105(c8b7:63(f1g2:65(f8e7:38(e1g1:36(e8g8:44)) f8b4:21(c1d2:11 b1d2:10(e8g8:12)))) c8a6:35(b1d2:15 b2b3:8)) a2a3:55(c8b7:40(b1c3:31(d7d5:20(c4d5:15(f6d5:14)) f6e4:14(c3e4:14(b7e4:14))) c1f4:12) c8a6:14(d1c2:10)) b1c3:13(c8b7:13(a2a3:14))) f8b4:103(c1d2:57(d8e7:23(g2g3:10 b1c3:8) a7a5:13 b4d2:11(d1d2:10(e8g8:10(b1c3:10(d7d5:10))))) b1d2:42(b7b6:17(a2a3:9(b4d2:9) g2g3:8) e8g8:13(a2a3:9))) c7c5:54(d4d5:40(b7b5:24(d5e6:17(f7e6:17(c4b5:17(d7d5:12)))) e6d5:17(c4d5:17(d7d6:17(b1c3:14(g7g6:17))))))) b1c3:501(f8b4:371(e2e3:212(e8g8:123(f1d3:60(d7d5:35(a2a3:12(b4c3:8) g1e2:10(d5c4:8) g1f3:8) c7c5:13(g1e2:9)) c1d2:38(d7d5:17(g1f3:14(b7b6:11)) b7b6:14(f1d3:9)) g1e2:13 a2a3:9(b4c3:9(b2c3:9))) b7b6:39(g1e2:21(c8a6:8) f1d3:14(c8b7:13(g1f3:9))) c7c5:26(g1e2:13) d7d5:18(a2a3:15(b4e7:8))) d1c2:74(e8g8:28(a2a3:13(b4c3:13(c2c3:13(b7b6:11))) e2e4:9) d7d5:22(c4d5:10 a2a3:9(b4c3:9(c2c3:9))) c7c5:16(d4c5:16)) f2f3:22(c7c5:10(d4d5:9) d7d5:8(a2a3:8)) a2a3:21(b4c3:21(b2c3:21)) g1f3:15(b7b6:8)) d7d5:121(c4d5:166(e6d5:152(c1g5:148(c7c6:77(e2e3:68(h7h6:23 f8e7:12 c8f5:9) d1c2:9) f8e7:51(e2e3:51(e8g8:26 h7h6:16)) c8e6:11(e2e3:11))) f6d5:14(e2e4:11(d5c3:11(b2c3:11(c7c5:11))))) c1g5:74(f8e7:42(e2e3:31(e8g8:17(g1f3:11) h7h6:12(g5h4:8))) b8d7:10(e2e3:8) d5c4:8) g1f3:69)) g2g3:87(d7d5:48(f1g2:44(f8e7:26(g1f3:27) f8b4:10) g1f3:9) f8b4:24(c1d2:15 b1d2:9) c7c5:12(d4d5:11(e6d5:11(c4d5:11(d7d6:11(b1c3:9(g7g6:13)))))))) g7g6:514(b1c3:368(f8g7:241(e2e4:215(d7d6:167(g1f3:47(e8g8:130(f1e2:147(e7e5:96 b8a6:16 c7c5:15 b8d7:12 b8c6:9 c8g4:9) h2h3:36(e7e5:16 b8c6:10) f1d3:16)) f1e2:44(e8g8:43(c1e3:17 c1g5:12 g1f3:12 h2h4:11)) h2h3:43(e8g8:35(c1e3:33(e7e5:15 c7c5:9))) f1d3:20(e8g8:18(g1e2:19(b8c6:12))) f2f3:18(e8g8:21(c1e3:17(c7c5:10))) g2g3:8) e8g8:48(g1f3:16(d7d6:75) f1e2:12(d7d6:11) h2h3:8)) g2g3:14(e8g8:9(f1g2:8(d7d6:26(g1f3:29(b8d7:26 b8c6:22 c7c6:9 c7c5:8 c8f5:8)))))) d7d5:126(c4d5:62(f6d5:64(e2e4:51(d5c3:51(b2c3:51(f8g7:48))))) g1f3:32(f8g7:33(c4d5:17(f6d5:17(e2e4:13(d5c3:13))) c1g5:14(f6e4:10(g5f4:9)) d1b3:14(d5c4:13(b3c4:13(e8g8:11))))) c1g5:12)) g1f3:78(f8g7:178(b1c3:100(e8g8:63(e2e4:48 c1g5:8) d7d5:28 d7d6:23(e2e4:36 g2g3:12(e8g8:13(f1g2:19)))) g2g3:80(e8g8:67(f1g2:67(d7d6:51(e1g1:38(b8d7:16 c7c5:14 c7c6:12 b8c6:11) b1c3:30) d7d5:11(c4d5:9(f6d5:10)) c7c6:9(e1g1:8(d7d5:10)))))) c7c5:8) g2g3:42(f8g7:32(f1g2:33(e8g8:29(b1c3:20 g1f3:8))) c7c6:8) f2f3:22(f8g7:10(e2e4:10))) c7c5:139(d4d5:117(b7b5:79(c4b5:57(a7a6:57(b5a6:28(g7g6:19(b1c3:19(c8a6:14)) c8a6:9(b1c3:9)) e2e3:22(g7g6:14(b1c3:14(f8g7:14))))) d1c2:9) e7e6:17(b1c3:17(e6d5:22(c4d5:22(d7d6:20(e2e4:16(g7g6:16)))))) g7g6:14(b1c3:14(f8g7:13(e2e4:11))) f6e4:11 e7e5:10(b1c3:10(d7d6:10(e2e4:11(h7h5:9))))) g1f3:13(c5d4:15(f3d4:15))) b7b6:94(b1c3:58(c8b7:58(d1c2:24(d7d5:11(c4d5:11(f6d5:11(e2e4:10(d5c3:10)))) e7e6:11(e2e4:9(f8b4:9(f1d3:8)))) d4d5:12(e7e6:11) g1f3:8(e7e6:13 g7g6:11))) g1f3:23(c8b7:46(b1c3:19 g2g3:17(g7g6:12(f1g2:12(f8g7:15(e1g1:12(e8g8:27))))))) f2f3:11(b8c6:8))) g1f3:701(g7g6:263(c2c4:108 g2g3:41(f8g7:38(f1g2:38(e8g8:39(e1g1:38(d7d6:32(b2b3:14 c2c4:12) d7d5:28(c2c4:35(c7c6:17 d5c4:13))))))) c1f4:33(f8g7:33(e2e3:22(e8g8:17(h2h3:10(d7d6:13(f1e2:14))) d7d6:10(h2h3:8)))) c1g5:33(f8g7:30(b1d2:23(e8g8:9))) b1d2:28(f8g7:13(e2e4:13(d7d6:8)) d7d5:12) b1c3:10) e7e6:217(c2c4:126 c1f4:37(d7d5:12(e2e3:28(f8d6:23(f4g3:10) c7c5:9(c2c3:8))) b7b6:11(e2e3:10(c8b7:11)) c7c5:11(e2e3:10)) g2g3:20(d7d5:8(f1g2:12(f8e7:9(e1g1:8(e8g8:20(c2c4:14)))))) c1g5:18 e2e3:16(b7b6:9(f1d3:8(c8b7:8)))) d7d5:165(c2c4:235(e7e6:164 c7c6:47(e2e3:52(c8f5:22(b1c3:20(e7e6:27(f3h4:19(f5e4:11 f5g6:8)))) e7e6:13(b1c3:11) g7g6:11(b1c3:9(f8g7:11(f1e2:8(e8g8:8)))) a7a6:8) b1c3:46(d5c4:37(a2a4:31(c8f5:29(e2e3:16(e7e6:16) f3e5:13(b8d7:9)))) e7e6:21 a7a6:16) c4d5:25(c6d5:25(b1c3:27(b8c6:31(c1f4:28(c8f5:14 a7a6:10))))) g2g3:24(c8f5:12) b1d2:19(c8f5:9(f3h4:9)) d1c2:13) d5c4:20(e2e3:52(e7e6:29(f1c4:29(c7c5:26(e1g1:26(b8c6:12 a7a6:9)) a7a6:8(e1g1:13(c7c5:12)))) c8g4:14(f1c4:10(e7e6:10))))) c1f4:86(c7c5:72(e2e3:64(b8c6:61(b1d2:35(f6h5:10 c5d4:9(e3d4:9) d8b6:8(d4c5:8)) c2c3:19(d8b6:23(d1b3:14(c5c4:14) d1c2:8))))) e7e6:11 c8f5:10(e2e3:8)) g2g3:26(c7c5:9(f1g2:8(c5d4:10))) c2c3:23(c7c5:10 c8f5:8) e2e3:23(c7c5:13(f1e2:9(b8c6:9(e1g1:9)))) c1g5:17(f6e4:9(g5f4:8))) b7b6:85(c2c4:26 g2g3:22(c8b7:22(f1g2:21(g7g6:10(e1g1:8(f8g7:11(c2c4:10))) c7c5:8))) c1f4:19(c8b7:20(e2e3:17(g7g6:13))) c1g5:11(c8b7:11)) c7c5:25(d4d5:11)) b1c3:166(d7d5:121(c1f4:122(a7a6:50(e2e3:43(e7e6:13 c7c5:11(d4c5:8) h7h6:10)) c7c5:27(e2e4:20(f6e4:13(c3e4:13(d5e4:13(d4c5:13(d8a5:10))))) e2e3:10(c5d4:11(e3d4:11))) e7e6:25(c3b5:19(b8a6:15(e2e3:14(c7c6:9(b5c3:9)))) e2e3:9) g7g6:11(e2e3:18(f8g7:16(h2h4:10(h7h5:9)))) c7c6:10(e2e3:11(c8f5:8)) c8f5:9) c1g5:21 e2e4:16(f6e4:14(c3e4:14(d5e4:14(c1e3:8))))) e7e6:19(e2e4:8(d7d5:9)) c7c5:10(d4d5:9(d8a5:11(c1d2:8(b7b5:8)))) g7g6:10(e2e4:9)) c1g5:161(d7d5:51(e2e3:27(c7c5:19(g5f6:9(g7f6:9) c2c3:8)) g5f6:18(e7f6:10(e2e3:9) g7f6:8)) f6e4:33(g5f4:20(d7d5:10) h2h4:12) e7e6:31(e2e4:19(h7h6:11(g5f6:11(d8f6:11(b1c3:8))))) c7c5:21(g5f6:11(g7f6:10) d4d5:9) g7g6:17(g5f6:16(e7f6:16(e2e3:8)))) c1f4:138(d7d5:44(e2e3:61(c7c5:42(c2c3:24(b8c6:18(b1d2:19(c8f5:8))) g1f3:12) e7e6:12(g1f3:8)) b1c3:14 g1f3:12) g7g6:35(b1c3:17(d7d5:12) e2e3:12(f8g7:12)) e7e6:22(e2e3:14) c7c5:15(e2e3:9) d7d6:9 b7b6:8)) d7d5:1307(c2c4:812(e7e6:454(b1c3:256(g8f6:191 c7c6:33(e2e3:11 g1f3:11(d5c4:12(a2a4:8(f8b4:8))) e2e4:8) f8e7:28(g1f3:15(g8f6:16) c4d5:11(e6d5:11(c1f4:11(c7c6:10(e2e3:10(c8f5:8)))))) c7c5:17(c4d5:16(c5d4:9)) a7a6:14(c4d5:12(e6d5:12))) g1f3:207(g8f6:185 c7c6:24(e2e3:14) a7a6:15(c4d5:10(e6d5:10(b1c3:10(c7c6:8)))))) c7c6:167(g1f3:108(g8f6:117) b1c3:43(g8f6:38(g1f3:32 c4d5:12(c6d5:14(c1f4:8)))) c4d5:24(c6d5:23(c1f4:13(b8c6:9(e2e3:8))))) d5c4:104(g1f3:54(g8f6:42 a7a6:8) e2e3:25(e7e5:11(f1c4:11) g8f6:10(f1c4:8)) e2e4:22(e7e5:13(g1f3:13(e5d4:10(f1c4:10(b8c6:9)))))) e7e5:52(d4e5:42(d5d4:31(g1f3:28(b8c6:28(a2a3:11(g8e7:11) g2g3:11(g8e7:10(f1g2:10(e7g6:10)))))) g8e7:9))) g1f3:278(g8f6:247 e7e6:28(c2c4:18) b8c6:25(c2c4:13(e7e5:10 c8g4:8) c1f4:10) c7c6:20(c2c4:17) c7c5:19) c1f4:99(c7c5:43(e2e3:28(c5d4:15(e3d4:15(b8c6:15(c2c3:14(c8f5:9)))) b8c6:9) b1c3:11(b8c6:9)) g8f6:43) b1c3:56(g8f6:43) c1g5:40(h7h6:13(g5h4:12) f7f6:8 g8f6:8)) e7e6:178(c2c4:92(g8f6:26 d7d5:25 f8b4:20(c1d2:14(d8e7:9)) b7b6:15(g1f3:8(c8b7:9))) g1f3:39(g8f6:14 c7c5:8) e2e4:29)) g1f3:1892(g8f6:818(c2c4:362(g7g6:155(b1c3:104(f8g7:83(e2e4:73(d7d6:53(d2d4:55) e8g8:19(d2d4:19)) d2d4:8) d7d5:15(c4d5:13(f6d5:13(h2h4:10)))) g2g3:25(f8g7:25(f1g2:24(e8g8:26(e1g1:20(d7d6:24(d2d4:14 b1c3:11(e7e5:9))))))) b2b3:12(f8g7:12(c1b2:12(e8g8:14(g2g3:12)))) d2d4:12) e7e6:128(g2g3:81(d7d5:67(f1g2:99(f8e7:76(e1g1:73(e8g8:85(d2d4:42 b2b3:33(b7b6:12 c7c5:8 d5d4:8)))) d5c4:27(d1a4:18(b8d7:10(a4c4:9(a7a6:8))) e1g1:11) f8d6:25(e1g1:22(e8g8:29(d2d4:15 b2b3:13))) d5d4:18(e1g1:12)) d2d4:11) b7b6:10(f1g2:10(c8b7:9(e1g1:13(f8e7:12))))) b1c3:35(d7d5:29(e2e3:14(f8e7:18(b2b3:18(e8g8:15(c1b2:15(b7b6:9)))) f8d6:14(b2b3:13(e8g8:11(c1b2:11(f8e8:10)))) b7b6:9(b2b3:8) c7c5:9(c4d5:10(e6d5:8))) d2d4:12)) b2b3:11(d7d5:9(c1b2:9))) c7c5:57(b1c3:59(b8c6:33(e2e3:15(e7e6:8) g2g3:15(d7d5:8) d2d4:11(c5d4:11(f3d4:11(e7e6:9)))) e7e6:13 d7d5:11(c4d5:11(f6d5:11)) g7g6:8) g2g3:20) b7b6:34(g2g3:22(c8b7:17(f1g2:17(g7g6:11)))) c7c6:18(b1c3:9(d7d5:9(e2e3:8(e7e6:17(b2b3:17(b8d7:10(c1b2:8))) a7a6:10 c8g4:8))))) g2g3:274(g7g6:101(f1g2:80(f8g7:79(e1g1:75(e8g8:72(d2d4:30 c2c4:20 d2d3:15(d7d5:8(b1d2:11)))))) b2b3:19(f8g7:18(c1b2:18(e8g8:26(f1g2:24(c7c5:11(e1g1:8(b8c6:9)) d7d6:10(d2d4:8))))))) d7d5:78(f1g2:176(e7e6:60(e1g1:69(f8e7:51(d2d3:18(e8g8:17(b1d2:13(c7c5:10))) c2c4:17 d2d4:13) f8d6:14(c2c4:8))) c7c5:40(e1g1:45(b8c6:20(d2d4:13(e7e6:9(c2c4:19(d5c4:14)))) e7e6:10(c2c4:8))) c7c6:25(e1g1:24(c8g4:15)) g7g6:21(e1g1:15(f8g7:14(d2d4:9(e8g8:21)))) c8f5:17(e1g1:13(e7e6:9)) c8g4:9)) b7b6:32(f1g2:30(c8b7:30(e1g1:34(e7e6:14(d2d3:8) g7g6:14)))) e7e6:25(f1g2:26(d7d5:15)) b7b5:20(f1g2:20(c8b7:20(e1g1:17(e7e6:11(d2d3:10))))) c7c5:11(f1g2:11(b8c6:8))) d2d4:73 b2b3:70(g7g6:32(c1b2:32(f8g7:40(g2g3:15 e2e3:11(e8g8:15(d2d4:10(d7d6:9(f1e2:12))))))) d7d5:20(c1b2:53(c8f5:20(g2g3:12(e7e6:8(f1g2:10))) c7c5:14(e2e3:11(b8c6:8(f1b5:9))) e7e6:12(g2g3:10 e2e3:8))) b7b6:8)) d7d5:610(g2g3:233(g8f6:102 c7c5:33(f1g2:33(b8c6:19(d2d4:18(e7e6:10(e1g1:10(g8f6:9)))))) g7g6:31(f1g2:27(f8g7:28(e1g1:24(e7e5:18(d2d3:14(g8e7:9)))))) c8g4:25(f1g2:25(b8d7:10)) c7c6:18(f1g2:19) b8c6:16(d2d4:12)) c2c4:132(e7e6:46(g2g3:64(g8f6:42 d5c4:12) e2e3:25(g8f6:27(b1c3:39 b2b3:26(f8e7:10(c1b2:10(e8g8:10))))) d2d4:16) c7c6:36(e2e3:30(g8f6:33(b1c3:40)) g2g3:21(g8f6:21(f1g2:23(c8f5:10)))) d5d4:30(b2b4:16 e2e3:9) d5c4:12) e2e3:89(g8f6:65(c2c4:50(e7e6:33 c7c6:14) b2b3:15) c7c5:9 c7c6:8(c2c4:8)) b2b3:71(g8f6:34 c7c5:11) d2d4:69) c7c5:200(c2c4:86(b8c6:49(b1c3:18(g7g6:10 g8f6:9) d2d4:13(c5d4:12(f3d4:12)) g2g3:12(g7g6:11(f1g2:11(f8g7:13(e1g1:12(e7e6:10(b1c3:10(g8e7:11))) b1c3:8(d7d6:10)))))) g8f6:27 g7g6:26(d2d4:12(c5d4:8(f3d4:8))) b7b6:8) g2g3:49(b8c6:32(f1g2:26(g7g6:16(e1g1:13(f8g7:12(c2c4:13))) e7e5:9))) e2e4:25 b2b3:21(b8c6:11(c1b2:10(d7d6:10))) e2e3:12) g7g6:70(d2d4:20(f8g7:45(c2c4:19(d7d6:25(b1c3:19(g8f6:8))) e2e4:11)) e2e4:19 g2g3:17(f8g7:17(f1g2:15)) c2c4:8(f8g7:14(b1c3:9)))) c2c4:799(e7e6:221(g2g3:75(d7d5:68(f1g2:61(g8f6:45(g1f3:56)))) g1f3:68(d7d5:65 g8f6:10) b1c3:66(d7d5:55(d2d4:43)) d2d4:8) g8f6:195(b1c3:95(g7g6:30(e2e4:11(d7d6:10(d2d4:9(f8g7:18))) g2g3:10(f8g7:10(f1g2:11(e8g8:26(d2d4:8 g1f3:8(d7d6:13(e1g1:15))))))) e7e6:26(e2e4:17(d7d5:11) d2d4:8) c7c5:17(g1f3:11 g2g3:9) e7e5:15(g1f3:44(b8c6:32(g2g3:16 e2e4:10 d2d3:8) e5e4:10(f3g5:9)) g2g3:11)) g2g3:52(g7g6:29(f1g2:28(f8g7:28(b1c3:17))) e7e6:13(f1g2:18(d7d5:17))) g1f3:40) e7e5:174(b1c3:107(g8f6:43 f8b4:36(c3d5:23(b4e7:16(g1f3:12(d7d6:12)))) b8c6:20(g1f3:17)) g2g3:48(g8f6:24(f1g2:25(c7c6:9)) b8c6:13(f1g2:13) c7c6:10) d2d3:8 g1f3:8) c7c5:75(g2g3:34(b8c6:16(f1g2:16(g7g6:16(b1c3:13(f8g7:15(a2a3:9))))) g7g6:12(f1g2:12(f8g7:12(b1c3:11(b8c6:14))))) g1f3:28 b1c3:12) c7c6:40(g1f3:23(d7d5:23) d2d4:9(d7d5:17)) g7g6:36(b1c3:11(f8g7:11) d2d4:9(f8g7:46(b1c3:24(d7d6:19(e2e4:16)) g1f3:13))) b7b6:26(b1c3:12(c8b7:12)))';
++
++if (typeof module !== 'undefined') module.exports = { BOOK_TREE };
+diff --git a/app/src/core.js b/app/src/core.js
+index ba77f0e..63ee5e9 100644
+--- a/app/src/core.js
++++ b/app/src/core.js
+@@ -81,8 +81,8 @@ function makeCore(b64) {
+ 
+   // Constrói o livro: posição (chave) -> lances seguintes; posição depois de um lance de livro -> nome.
+   // Linhas gerais vêm antes das específicas; cada ponto de ramificação tem uma linha curta com o nome certo.
+-  function buildBook(lines, startFen) {
+-    const next = {}, names = {}, errors = [];
++  function buildBook(lines, startFen, tree = '') {
++    const next = {}, names = {}, errors = [], weights = {};
+     for (const [name, text] of lines) {
+       let fen = startFen;
+       const tokens = text.split(' ');
+@@ -100,7 +100,32 @@ function makeCore(b64) {
+         if (i === tokens.length - 1 || !(keyOf(fen) in names)) names[keyOf(fen)] = name;
+       }
+     }
+-    return { next, names, errors };
++    if (tree) addTree(tree, startFen, next, weights, errors);
++    return { next, names, weights, errors };
++  }
++
++  // Livro de partidas reais (book-real.js): árvore "lance:contagem(lances seguintes)". Entra por cima do livro à mão. Nas posições
++  // com dados, o peso de cada lance é a contagem; um lance que só o livro à mão tem fica com o menor peso dali (continua possível,
++  // mas raro). Fora dos dados, o livro à mão vale como antes: weights[chave] não existe e todos os lances pesam igual.
++  function addTree(tree, startFen, next, weights, errors) {
++    const toks = tree.match(/[a-h][1-8][a-h][1-8][qrbn]?:\d+|\(|\)/g) || [];
++    let i = 0;
++    const skip = () => { let d = 0; do { if (toks[i] === '(') d++; else if (toks[i] === ')') d--; i++; } while (d > 0 && i < toks.length); };
++    const visit = (fen) => {
++      const key = keyOf(fen), real = [];
++      while (i < toks.length && toks[i] !== ')') {
++        const [uci, n] = toks[i++].split(':');
++        const info = step(fen, uci);
++        if (!info) { errors.push(`livro real: lance ilegal ${uci} em ${fen}`); if (toks[i] === '(') skip(); continue; }
++        real.push([uci, +n]);
++        if (toks[i] === '(') { i++; visit(info.fen); i++; }
++      }
++      if (!real.length) return;
++      const list = real.map((r) => r[0]), w = real.map((r) => r[1]), min = Math.min(...w);
++      for (const u of next[key] || []) if (!list.includes(u)) { list.push(u); w.push(min); }
++      next[key] = list; weights[key] = w;
++    };
++    visit(startFen);
+   }
+ 
+   return { legal, step, material, analyze, perft, buildBook };
+diff --git a/app/src/engine-client.js b/app/src/engine-client.js
+index a7057d5..e2e8226 100644
+--- a/app/src/engine-client.js
++++ b/app/src/engine-client.js
+@@ -108,7 +108,7 @@ class EngineClient {
+   async legal(fen) { await this.ready; return this.call('legal', [fen], 2); }
+   async step(fen, uci) { await this.ready; return this.call('step', [fen, uci], 2); }
+   async material(fen) { await this.ready; return this.call('material', [fen], 2); }
+-  async buildBook(lines, startFen) { await this.ready; return this.call('buildBook', [lines, startFen], 2); }
++  async buildBook(lines, startFen, tree = '') { await this.ready; return this.call('buildBook', [lines, startFen, tree], 2); }
+   async analyze(fen, depth, movetime, multipv, priority = 0) {
+     await this.ready;
+     return this.call('analyze', [fen, depth, movetime, multipv], priority);
+diff --git a/app/src/levels.js b/app/src/levels.js
+index 965c20a..c3cd19a 100644
+--- a/app/src/levels.js
++++ b/app/src/levels.js
+@@ -70,19 +70,27 @@ function pickMove(lines, cfg, rng = Math.random) {
+   return ok[Math.floor(rng() * ok.length)].pv[0];
+ }
+ 
++// Escolhe um lance do livro; weights (paralelo a moves, ou null) dá o peso de cada um, e sem pesos todos valem o mesmo.
++function pickBook(moves, weights, rng = Math.random) {
++  if (!weights || weights.length !== moves.length) return moves[Math.floor(rng() * moves.length)];
++  let r = rng() * weights.reduce((a, b) => a + b, 0);
++  for (let i = 0; i < moves.length; i++) { r -= weights[i]; if (r < 0) return moves[i]; }
++  return moves[moves.length - 1];
++}
++
+ // analyze(fen, depth, movetime, multipv) -> linhas; legal: lances legais em UCI; bookMoves: lances do livro nesta posição.
+ // stockfishMove(fen, cfg) -> lance em UCI; só é chamado nos níveis com motor 'stockfish'.
+-async function chooseEngineMove({ fen, cfg, analyze, legal, bookMoves = [], rng = Math.random, stockfishMove }) {
++async function chooseEngineMove({ fen, cfg, analyze, legal, bookMoves = [], bookWeights = null, rng = Math.random, stockfishMove }) {
+   if (!legal.length) return null;
+   const pick = (list) => list[Math.floor(rng() * list.length)];
+   if (cfg.motor === 'stockfish') return stockfishMove ? stockfishMove(fen, cfg) : null;
+   if (cfg.estilo === 'aleatorio') return pick(legal);
+   if (cfg.erro && rng() < cfg.erro) return pick(legal);
+-  if (cfg.book !== false && cfg.estilo !== 'pior' && bookMoves.length) return pick(bookMoves);
++  if (cfg.book !== false && cfg.estilo !== 'pior' && bookMoves.length) return pickBook(bookMoves, bookWeights, rng);
+   const multipv = cfg.estilo === 'pior' ? Math.min(legal.length, 256) : (cfg.multipv || 1);
+   const lines = await analyze(fen, cfg.depth, cfg.movetime || 0, multipv);
+   if (!lines || !lines.length) return null;
+   return pickMove(lines, cfg, rng);
+ }
+ 
+-if (typeof module !== 'undefined') module.exports = { LEVELS, CUSTOM_STYLES, CUSTOM_DEPTH, customConfig, eloText, pickMove, chooseEngineMove };
++if (typeof module !== 'undefined') module.exports = { LEVELS, CUSTOM_STYLES, CUSTOM_DEPTH, customConfig, eloText, pickMove, pickBook, chooseEngineMove };
+diff --git a/app/src/main.js b/app/src/main.js
+index b72ee55..2db006a 100644
+--- a/app/src/main.js
++++ b/app/src/main.js
+@@ -16,8 +16,8 @@ const analysis = new EngineClient(b64);
+ const sfAnalysis = new StockfishClient();
+ let sfPlay = null;
+ const SF_LABEL_DEPTH = 12;  // fixo, como o LABEL_DEPTH: o mesmo lance tem o mesmo rótulo em qualquer máquina
+-let BOOK = { next: {}, names: {}, errors: [] };
+-rules.buildBook(BOOK_LINES, START_FEN).then((b) => { BOOK = b; render(); });
++let BOOK = { next: {}, names: {}, weights: {}, errors: [] };
++rules.buildBook(BOOK_LINES, START_FEN, BOOK_TREE).then((b) => { BOOK = b; render(); });
+ 
+ const S = {
+   gid: 0, human: 'w', level: 'int2', lastLevel: 'int2', orientation: 'w',   // lastLevel: o último nível jogado (o diálogo abre com ele marcado, mesmo depois de uma análise ou de motor contra motor)
+@@ -158,7 +158,7 @@ async function engineTurn() {
+   S.thinking = true; render();
+   const t0 = performance.now(), fen = curFen();
+   const uci = await chooseEngineMove({
+-    fen, cfg, legal: S.legalList, bookMoves: BOOK.next[keyOf(fen)] || [],
++    fen, cfg, legal: S.legalList, bookMoves: BOOK.next[keyOf(fen)] || [], bookWeights: BOOK.weights[keyOf(fen)] || null,
+     analyze: (f, d, t, n) => analysis.analyze(f, d, t, n, 1),
+     stockfishMove: (f, c) => (sfPlay = sfPlay || new StockfishClient()).play(f, c),
+   });
+diff --git a/app/test/book.test.cjs b/app/test/book.test.cjs
+index 0e7bbb3..f8e5692 100644
+--- a/app/test/book.test.cjs
++++ b/app/test/book.test.cjs
+@@ -1,6 +1,7 @@
+ // Confere o livro de aberturas: toda linha precisa ser legal e os nomes não podem se repetir.
+ const { loadCore, check, finish } = require('./helpers.cjs');
+ const { BOOK_LINES } = require('../src/book-lines.js');
++const { BOOK_TREE } = require('../src/book-real.js');
+ const { keyOf } = require('../src/util.js');
+ 
+ const core = loadCore();
+@@ -20,4 +21,25 @@ check('nome após 1.e4 e5 2.Nf3', nameAfter('rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPP
+ check('nome após 3.Bb5 (Ruy Lopez)', nameAfter('r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3') === 'Ruy Lopez');
+ check('nome após 1.e4 c5', nameAfter('rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq c6 0 2') === 'Defesa siciliana');
+ check('posição fora do livro não tem nome', book.names[keyOf('rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 1')] === undefined);
++
++// ---------- livro de partidas reais (árvore de lances e contagens, por cima do livro à mão) ----------
++const E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1';
++const mini = core.buildBook(BOOK_LINES, START, 'e2e4:10(e7e5:6 c7c5:4) d2d4:6');
++check('árvore pequena: pesos = contagens, e os lances só do livro à mão ficam com o menor peso da posição',
++  JSON.stringify(mini.next[keyOf(START)].slice(0, 2)) === '["e2e4","d2d4"]' && mini.weights[keyOf(START)].slice(0, 2).join() === '10,6'
++  && mini.next[keyOf(START)].includes('c2c4') && mini.weights[keyOf(START)][mini.next[keyOf(START)].indexOf('c2c4')] === 6, [mini.next[keyOf(START)], mini.weights[keyOf(START)]]);
++check('árvore pequena: segue a posição depois de 1.e4 (e5 pesa 6, c5 pesa 4, os outros do livro à mão pesam 4)',
++  mini.next[keyOf(E4)].slice(0, 2).join() === 'e7e5,c7c5' && mini.weights[keyOf(E4)].slice(0, 2).join() === '6,4' && mini.weights[keyOf(E4)].slice(2).every((w) => w === 4), [mini.next[keyOf(E4)], mini.weights[keyOf(E4)]]);
++const semArvore = core.buildBook(BOOK_LINES, START);
++check('sem árvore o livro é o de sempre: sem pesos, todos os lances valem o mesmo', Object.keys(semArvore.weights).length === 0 && JSON.stringify(semArvore.next) === JSON.stringify(book.next));
++check('a árvore não muda nomes de aberturas nem o rótulo "livro" (que vêm só das linhas à mão)', JSON.stringify(mini.names) === JSON.stringify(semArvore.names));
++const ruim = core.buildBook(BOOK_LINES, START, 'e2e4:5(e2e4:3(a1a8:2) e7e5:2) h7h5:1');
++check('lance ilegal na árvore vira erro e é ignorado (com os filhos dele); os vizinhos legais ficam', ruim.errors.length === 2 && ruim.errors.every((e) => /ilegal/.test(e)) && ruim.next[keyOf(E4)][0] === 'e7e5' && ruim.weights[keyOf(START)].length === ruim.next[keyOf(START)].length, [ruim.errors, ruim.next[keyOf(E4)]]);
++const real = core.buildBook(BOOK_LINES, START, BOOK_TREE);
++const nPesos = Object.keys(real.weights).length;
++check(`o livro real do repositório monta sem erro (${nPesos} posições com contagens)`, real.errors.length === 0 && nPesos > 500, real.errors.slice(0, 3));
++check('em toda posição com contagens, a lista de pesos acompanha a de lances e os pesos são positivos',
++  Object.keys(real.weights).every((k) => real.weights[k].length === real.next[k].length && real.weights[k].every((w) => w > 0)));
++check('o livro real é bem mais largo que o à mão e tem 1.e4 com peso maior que 1.d4 e 1.c4', (() => { const n = real.next[keyOf(START)], w = real.weights[keyOf(START)]; const p = (u) => w[n.indexOf(u)]; return p('e2e4') > p('d2d4') && p('d2d4') > p('c2c4'); })());
++check('os lances do livro à mão continuam disponíveis onde o livro real tem dados', Object.keys(real.weights).every((k) => (book.next[k] || []).every((u) => real.next[k].includes(u))));
+ finish();
+diff --git a/app/test/levels.test.cjs b/app/test/levels.test.cjs
+index 356f32e..cd054f2 100644
+--- a/app/test/levels.test.cjs
++++ b/app/test/levels.test.cjs
+@@ -2,7 +2,7 @@
+ const { spawn } = require('node:child_process');
+ const path = require('node:path');
+ const { loadCore, check, finish } = require('./helpers.cjs');
+-const { LEVELS, customConfig, eloText, pickMove, chooseEngineMove } = require('../src/levels.js');
++const { LEVELS, customConfig, eloText, pickMove, pickBook, chooseEngineMove } = require('../src/levels.js');
+ 
+ const cp = (v) => ({ type: 'cp', value: v });
+ const line = (v, uci) => ({ score: cp(v), pv: [uci, 'x'] });
+@@ -95,6 +95,19 @@ const spy = () => { const calls = []; return { calls, analyze: async (...a) => {
+   check('adaptador anuncia as opções Level e Seed', /option name Level type combo/.test(o1) && /option name Seed/.test(o1) && /uciok/.test(o1));
+   check('adaptador joga um lance legal', core.legal(fen).moves.includes(moveOf(o1)), o1);
+   check('mesma semente, mesmo lance (reprodutível)', moveOf(o1) === moveOf(o2), [moveOf(o1), moveOf(o2)]);
++  // escolha ponderada no livro: o sorteio cai na faixa de cada lance, e sem pesos (ou com a lista errada) todos valem o mesmo
++  const L = ['a', 'b', 'c'];
++  check('livro com pesos: o sorteio cai na faixa de cada lance (pesos 1, 3, 6)',
++    pickBook(L, [1, 3, 6], () => 0.05) === 'a' && pickBook(L, [1, 3, 6], () => 0.15) === 'b' && pickBook(L, [1, 3, 6], () => 0.39) === 'b' && pickBook(L, [1, 3, 6], () => 0.41) === 'c' && pickBook(L, [1, 3, 6], () => 0.999) === 'c');
++  check('livro sem pesos, ou com lista de pesos de outro tamanho: todos os lances valem o mesmo',
++    pickBook(L, null, () => 0.1) === 'a' && pickBook(L, null, () => 0.5) === 'b' && pickBook(L, null, () => 0.9) === 'c' && pickBook(L, [5, 1], () => 0.9) === 'c');
++  const contagem = { a: 0, b: 0, c: 0 };
++  let seedW = 11; const rndW = () => { seedW = (seedW * 1664525 + 1013904223) >>> 0; return seedW / 4294967296; };
++  for (let k = 0; k < 20000; k++) contagem[pickBook(L, [1, 3, 6], rndW)]++;
++  check('livro com pesos: em 20000 sorteios a frequência segue os pesos (10%, 30%, 60%, com folga de 2 pontos)',
++    Math.abs(contagem.a / 200 - 10) < 2 && Math.abs(contagem.b / 200 - 30) < 2 && Math.abs(contagem.c / 200 - 60) < 2, contagem);
++  const viaNivel = await chooseEngineMove({ fen: 'x', cfg: LEVELS.medio, analyze: async () => { throw new Error('não devia analisar'); }, legal: ['a', 'b', 'c'], bookMoves: L, bookWeights: [1, 3, 6], rng: () => 0.95 });
++  check('o nível escolhe do livro pelos pesos (sem analisar) quando a posição está no livro', viaNivel === 'c', viaNivel);
+   const o3 = await ask('uci\nposition fen 7k/5Q2/6K1/8/8/8/8/8 b - - 0 1\ngo\n');
+   check('sem lance legal (afogado): bestmove 0000', moveOf(o3) === '0000', o3);
+   finish();
+diff --git a/app/test/levels_uci.cjs b/app/test/levels_uci.cjs
+index d05461d..2a3261a 100644
+--- a/app/test/levels_uci.cjs
++++ b/app/test/levels_uci.cjs
+@@ -8,11 +8,14 @@ const readline = require('node:readline');
+ const { loadCore } = require('./helpers.cjs');
+ const { LEVELS, chooseEngineMove } = require('../src/levels.js');
+ const { BOOK_LINES } = require('../src/book-lines.js');
++const { BOOK_TREE } = require(process.env.LIVRO_ARVORE || '../src/book-real.js');   // LIVRO_ARVORE: só nos testes de variantes do livro
+ const { keyOf } = require('../src/util.js');
+ 
+ const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+ const core = loadCore();
+-const book = core.buildBook(BOOK_LINES, START);
++// Book=real (padrão): o livro como o app usa (à mão + partidas reais). Book=escrito: só o à mão, para medir o que o livro real muda.
++const books = { real: core.buildBook(BOOK_LINES, START, BOOK_TREE), escrito: core.buildBook(BOOK_LINES, START) };
++let book = books.real;
+ let level = 'medio', fen = START, rng = Math.random, override = {};
+ const OWN = Object.keys(LEVELS).filter((k) => LEVELS[k].motor !== 'stockfish');  // os níveis do Stockfish não passam por aqui
+ 
+@@ -33,7 +36,7 @@ function setPosition(tokens) {
+ async function go() {
+   const legal = core.legal(fen).moves;
+   const uci = await chooseEngineMove({
+-    fen, cfg: { ...LEVELS[level], ...override }, legal, bookMoves: book.next[keyOf(fen)] || [], rng,
++    fen, cfg: { ...LEVELS[level], ...override }, legal, bookMoves: book.next[keyOf(fen)] || [], bookWeights: book.weights[keyOf(fen)] || null, rng,
+     analyze: async (f, d, t, n) => core.analyze(f, d, t, n),
+   });
+   send(`bestmove ${uci || '0000'}`);
+@@ -49,12 +52,14 @@ rl.on('line', (line) => {
+       send(`option name Level type combo default medio ${OWN.map((k) => `var ${k}`).join(' ')}`);
+       send('option name Seed type spin default 0 min 0 max 2147483647');
+       send('option name Config type string default {}');
++      send('option name Book type combo default real var real var escrito');
+       send('uciok');
+     } else if (cmd === 'isready') send('readyok');
+     else if (cmd === 'setoption') {
+       const name = t[2], value = t.slice(4).join(' ');
+       if (name.toLowerCase() === 'level' && OWN.includes(value)) level = value;
+       else if (name.toLowerCase() === 'config') override = JSON.parse(value);
++      else if (name.toLowerCase() === 'book' && books[value]) book = books[value];
+       else if (name.toLowerCase() === 'seed') rng = +value ? seeded(+value) : Math.random;
+     } else if (cmd === 'position') setPosition(t);
+     else if (cmd === 'go') await go();

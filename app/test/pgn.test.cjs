@@ -1,6 +1,6 @@
 // Testes do leitor de PGN e da conversão SAN -> UCI, com o motor WebAssembly de verdade.
 const { loadCore, check, finish } = require('./helpers.cjs');
-const { normalizeSan, sanToUci, parseMovetext, parsePgn, gameSetup, replayGame } = require('../src/pgn.js');
+const { normalizeSan, sanToUci, parseMovetext, parsePgn, gameSetup, replayGame, buildPgn } = require('../src/pgn.js');
 const { toSan } = require('../src/util.js');
 
 const core = loadCore();
@@ -62,11 +62,18 @@ const at = (fen, san) => sanToUci(fen, core.legal(fen).moves, san);
   const depoisDoMate = await replayGame({ fen: START, sans: ['f3', 'e5', 'g4', 'Qh4#', 'Nc3'], legalFn, stepFn });
   check('lances depois do xeque-mate são recusados', depoisDoMate.plies.length === 4 && /depois do fim/.test(depoisDoMate.error.text), depoisDoMate.error);
 
+  // ---------- escrever PGN (exportar) ----------
+  const esc = parsePgn(buildPgn({ tags: [['Event', 'Ele disse "oi" \\ fim\nsegunda linha'], ['Result', '1/2-1/2']], sans: ['e4', 'e5'], result: '1/2-1/2' }))[0];
+  check('exportar: aspas, barra invertida e quebra de linha nos valores das tags não quebram o PGN', esc.tags.Event === 'Ele disse "oi" \\ fim segunda linha' && esc.sans.join(' ') === 'e4 e5' && esc.result === '1/2-1/2', esc.tags);
+  const preto = parsePgn(buildPgn({ tags: [['Result', '*']], sans: ['e5', 'Nf3'], result: '*', startFen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1' }))[0];
+  check('exportar: partida que começa com as pretas numera "1... e5" e lê de volta', preto.sans.join(' ') === 'e5 Nf3', preto);
+  check('exportar: o texto termina com o resultado e uma quebra de linha', /\n1\. e4 e5 1-0\n$/.test(buildPgn({ tags: [['Result', '1-0']], sans: ['e4', 'e5'], result: '1-0' })));
+
   // ---------- ida e volta: partidas aleatórias do próprio motor ----------
   let seed = 7;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   const cobertura = { promocao: 0, roque: 0, enPassant: 0, desambiguado: 0, captura: 0, mate: 0 };
-  let partidas = 0, lancesTotal = 0, divergencias = 0, exemplo = null;
+  let partidas = 0, lancesTotal = 0, divergencias = 0, exemplo = null, divExport = 0, exemploExport = null;
   for (let g = 0; g < 150; g++) {
     let fen = START, legal = core.legal(fen).moves;
     const ucis = [], sans = [];
@@ -91,9 +98,15 @@ const at = (fen, san) => sanToUci(fen, core.legal(fen).moves, san);
     const r = await replayGame({ fen: START, sans: back.sans, legalFn, stepFn });
     partidas++; lancesTotal += sans.length;
     if (r.error || r.plies.map((p) => p.uci).join(' ') !== ucis.join(' ')) { divergencias++; exemplo = exemplo || { g, erro: r.error, n: sans.length }; }
+    // o PGN que o app exporta, lido de volta pelo mesmo leitor, dá os mesmos lances, com linhas de até 80 colunas
+    const out = buildPgn({ tags: [['Event', `aleatória ${g}`], ['Result', '*']], sans, result: '*' });
+    const [back2] = parsePgn(out);
+    const r2 = await replayGame({ fen: START, sans: back2.sans, legalFn, stepFn });
+    if (r2.error || r2.plies.map((p) => p.uci).join(' ') !== ucis.join(' ') || out.split('\n').some((l) => l.length > 80)) { divExport++; exemploExport = exemploExport || { g, erro: r2.error, n: sans.length }; }
   }
   console.log(`      (ida e volta: ${partidas} partidas, ${lancesTotal} lances; cobertura: ${JSON.stringify(cobertura)})`);
   check('ida e volta: SAN escrito pelo app, lido de volta, dá exatamente os mesmos lances em todas as partidas', divergencias === 0, exemplo);
+  check('exportar: o PGN escrito pelo app (buildPgn), lido de volta, dá os mesmos lances nas mesmas partidas, sem linha acima de 80 colunas', divExport === 0, exemploExport);
   check('a ida e volta cobriu promoção, roque, en passant, desambiguação, captura e mate', Object.values(cobertura).every((v) => v > 0), cobertura);
   finish();
 })();

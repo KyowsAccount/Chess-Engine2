@@ -26,6 +26,7 @@ const S = {
   evalWhite: 0.5, evalText: '', opening: '', endAt: 0,
   mode: 'jogo', engines: {}, custom: null, paused: false, speed: 1000,  // modo 'jogo' (você contra o motor) ou 'motores'; engines[cor] = nível de cada lado
   sf: false, analyzer: 'mapinguari', analyzerChosen: false,   // analyzerChosen: a pessoa mexeu no seletor (aí o app não troca para o Stockfish sozinho)
+  draw: { arrows: [], marks: [], preview: null }, showBest: true,   // draw: o que a pessoa desenhou com o botão direito; showBest: setas do melhor lance na revisão
   game: null,                                                    // modo 'analise': o resumo da partida carregada (nomes, fonte, resultado…)                                      // sf: o Stockfish do site está disponível; analyzer: quem avalia ('mapinguari', 'stockfish' ou 'ambos')
 };
 // Um nível do Stockfish salvo não vale ao abrir a página: o Stockfish ainda está carregando.
@@ -134,7 +135,7 @@ async function applyMove(uci) {
     uci, san: info.san, white: turnOf(fenBefore) === 'w', fenBefore, fenAfter: info.fen, status: info.status,
     legalCount: S.legalList.length, inBook: keyOf(info.fen) in BOOK.names, label: null, loss: null,
   };
-  S.plies.push(ply); S.fens.push(info.fen);
+  S.plies.push(ply); S.fens.push(info.fen); clearDraw();
   if (wasLive || S.mode !== 'motores') S.view = S.plies.length;
   S.selected = null; S.animate = true;
   setLegal(info.legal);
@@ -181,7 +182,7 @@ async function newGame(color, level, opts = {}) {
     S.engines = { [S.human === 'w' ? 'b' : 'w']: levelCfg(level) };
     S.orientation = S.human;
   }
-  S.fens = [START_FEN]; S.plies = []; S.view = 0; S.selected = null; S.drag = null;
+  S.fens = [START_FEN]; S.plies = []; S.view = 0; S.selected = null; S.drag = null; clearDraw();
   S.thinking = false; S.over = null; S.opening = ''; S.evalWhite = 0.5; S.evalText = '';
   restartAnalysis();
   $('promo').hidden = true;
@@ -195,7 +196,7 @@ async function newGame(color, level, opts = {}) {
 async function undo() {
   if (!S.plies.length || S.mode !== 'jogo') return;
   stopPlay();
-  S.gid++; S.thinking = false; S.over = null; S.selected = null;
+  S.gid++; S.thinking = false; S.over = null; S.selected = null; clearDraw();
   do { S.plies.pop(); S.fens.pop(); } while (S.plies.length && turnOf(curFen()) !== S.human);
   S.view = S.plies.length;
   restartAnalysis();
@@ -275,6 +276,40 @@ function renderBoard() {
   }
 }
 
+// ---------- setas ----------
+// Uma camada SVG sobre o tabuleiro (viewBox 8x8, uma unidade por casa). Nela ficam as setas e marcas que a pessoa desenha com o
+// botão direito (S.draw) e, na revisão, as setas do melhor lance: verde = o que o motor preferia, azul = o lance que foi jogado.
+const ARROW_COR = { amarela: '#f0a020', verde: '#1f9d55', azul: '#2f7de1' };
+const clearDraw = () => { S.draw = { arrows: [], marks: [], preview: null }; };
+const cellXY = (name) => { const i = sq(name), f = i & 7, r = i >> 3, b = S.orientation === 'b'; return [b ? 7 - f : f, b ? r : 7 - r]; };
+function arrowSvg(from, to, cor, extra = '') {
+  const [fx, fy] = cellXY(from), [tx, ty] = cellXY(to);
+  const x1 = fx + 0.5, y1 = fy + 0.5, x2 = tx + 0.5, y2 = ty + 0.5, len = Math.hypot(x2 - x1, y2 - y1);
+  if (!len) return '';
+  const ux = (x2 - x1) / len, uy = (y2 - y1) / len, hl = 0.34, hw = 0.26;
+  const bx = x2 - ux * hl, by = y2 - uy * hl;   // base da ponta
+  return `<g class="arrow ${extra}" style="--c:${ARROW_COR[cor]}"><line x1="${x1 + ux * 0.1}" y1="${y1 + uy * 0.1}" x2="${bx}" y2="${by}" stroke-width="0.15" stroke-linecap="round"/>` +
+    `<polygon points="${x2},${y2} ${bx - uy * hw},${by + ux * hw} ${bx + uy * hw},${by - ux * hw}"/></g>`;
+}
+// Na revisão (partida acabada, análise ou lance antigo), as setas do lance que está na tela: o melhor lance da posição ANTES dele
+// (ply.best, do analisador escolhido) e, se for outro, o que foi jogado. Em partida em andamento não aparecem.
+const reviewing = () => S.mode === 'analise' || !!S.over || !live();
+function bestArrows() {
+  const ply = S.view > 0 ? S.plies[S.view - 1] : null;
+  if (!S.showBest || !reviewing() || !ply || !ply.best) return [];
+  const out = [{ from: ply.best.slice(0, 2), to: ply.best.slice(2, 4), cor: 'verde' }];
+  if (ply.best !== ply.uci) out.push({ from: ply.uci.slice(0, 2), to: ply.uci.slice(2, 4), cor: 'azul' });
+  return out;
+}
+function renderArrows() {
+  const d = S.draw, parts = [];
+  $('marks').innerHTML = d.marks.map((n) => { const [x, y] = cellXY(n); return `<rect class="mark" x="${x}" y="${y}" width="1" height="1"/>`; }).join('');
+  for (const [a, b] of d.arrows) parts.push(arrowSvg(a, b, 'amarela'));
+  if (d.preview) parts.push(arrowSvg(d.preview[0], d.preview[1], 'amarela', 'previa'));
+  for (const a of bestArrows()) parts.push(arrowSvg(a.from, a.to, a.cor));
+  $('arrows').innerHTML = parts.join('');
+}
+
 function renderMoves() {
   if (!S.plies.length) { $('moves').innerHTML = '<li class="empty">Os lances aparecem aqui.</li>'; return; }
   let html = '';
@@ -339,6 +374,7 @@ function renderStatus() {
   $('status').innerHTML = text;
   const live2 = $('btn-live'); if (live2) live2.onclick = () => { S.view = S.plies.length; render(); updateEval(); };
   $('btn-undo').disabled = !S.plies.length || eve || ana;
+  $('btn-pgn').hidden = $('btn-pgn-copy').hidden = !S.plies.length || ana;   // análise já veio de um PGN
   $('btn-pause').hidden = !eve || !!S.over; $('speed-row').hidden = !eve;
   $('btn-pause').textContent = S.paused ? 'Continuar' : 'Pausar';
 }
@@ -372,6 +408,12 @@ function renderWhy() {
   const named = p.label && p.label !== 'nenhum';
   box.innerHTML = `<div class="why-head">${named ? badge(p.label) : ''}<b>${p.san}</b>${named ? `<span>${LABELS[p.label].nome}</span>` : ''}</div><p></p>`;
   box.querySelector('p').textContent = p.reason || 'Calculando o rótulo…';
+  const setas = bestArrows();
+  if (setas.length) {
+    const nota = document.createElement('p'); nota.className = 'note';
+    nota.textContent = setas.length === 2 ? 'No tabuleiro: seta verde = o melhor lance do motor; seta azul = o lance jogado.' : 'No tabuleiro: a seta verde é o lance jogado, que é o melhor do motor.';
+    box.appendChild(nota);
+  }
 }
 
 // Faixa de fim de partida, no centro do tabuleiro: aparece uma vez por final e some sozinha (a animação está no CSS).
@@ -394,7 +436,7 @@ function renderNav() {
   $('nav-play').disabled = n === 0;
 }
 
-function render() { renderBoard(); renderMoves(); renderStrip(); renderEval(); renderStatus(); renderSummary(); renderWhy(); renderNav(); renderEnd(); }
+function render() { renderBoard(); renderArrows(); renderMoves(); renderStrip(); renderEval(); renderStatus(); renderSummary(); renderWhy(); renderNav(); renderEnd(); }
 
 // ---------- entrada: clicar, arrastar, teclado ----------
 function tryMove(from, to) {
@@ -418,7 +460,33 @@ function showPromo(moves) {
   };
 }
 
+// Botão direito: arrastar de uma casa a outra desenha uma seta, clicar numa casa a marca em vermelho; repetir apaga. Só com mouse.
+let rightFrom = null;
+const squareAt = (e) => { const t = document.elementFromPoint(e.clientX, e.clientY), el = t && t.closest && t.closest('#board .sq'); return el ? el.dataset.sq : null; };
+$('board').addEventListener('contextmenu', (e) => e.preventDefault());
 $('board').addEventListener('pointerdown', (e) => {
+  if (e.button !== 2) return;
+  const el = e.target.closest('.sq'); if (el) rightFrom = el.dataset.sq;
+});
+window.addEventListener('pointermove', (e) => {
+  if (!rightFrom) return;
+  const to = squareAt(e);
+  S.draw.preview = to && to !== rightFrom ? [rightFrom, to] : null; renderArrows();
+});
+window.addEventListener('pointerup', (e) => {
+  if (e.button !== 2 || !rightFrom) return;
+  const from = rightFrom, to = squareAt(e); rightFrom = null; S.draw.preview = null;
+  const d = S.draw;
+  if (to === from) { const i = d.marks.indexOf(from); if (i >= 0) d.marks.splice(i, 1); else d.marks.push(from); }
+  else if (to) { const i = d.arrows.findIndex(([a, b]) => a === from && b === to); if (i >= 0) d.arrows.splice(i, 1); else d.arrows.push([from, to]); }
+  renderArrows();
+});
+window.addEventListener('pointercancel', () => { if (rightFrom) { rightFrom = null; S.draw.preview = null; renderArrows(); } });
+$('show-best').onchange = () => { S.showBest = $('show-best').checked; renderArrows(); renderWhy(); };
+
+$('board').addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;   // o botão direito é das setas
+  if (S.draw.arrows.length || S.draw.marks.length) { clearDraw(); renderArrows(); }
   if (!humansTurn()) return;
   const el = e.target.closest('.sq'); if (!el) return;
   const name = el.dataset.sq, p = parseFen(curFen()), ch = p.board[sq(name)];
@@ -445,7 +513,7 @@ window.addEventListener('pointerup', (e) => {
 });
 
 function go(i) {
-  S.view = Math.max(0, Math.min(S.plies.length, i)); S.selected = null;
+  S.view = Math.max(0, Math.min(S.plies.length, i)); S.selected = null; clearDraw();
   render(); updateEval();
 }
 // Reprodução automática da partida: um lance a cada 0,9 s, até o último. Qualquer navegação manual para.
@@ -546,6 +614,37 @@ $('analysis-by').onchange = () => {
   if (primaryAnalyzer() !== before) for (const ply of S.plies) labelLater(ply, gid);
 };
 
+// ---------- exportar a partida (PGN) ----------
+const pad2 = (n) => String(n).padStart(2, '0');
+function currentPgn() {
+  const eve = S.mode === 'motores', d = new Date();
+  const result = S.over ? (S.over.winner === 'w' ? '1-0' : S.over.winner === 'b' ? '0-1' : '1/2-1/2') : '*';
+  const name = (c) => (!eve && c === S.human ? 'Você' : engineName(c));
+  const tags = [['Event', eve ? 'Motor contra motor' : 'Partida contra o motor'], ['Site', 'Mapinguari'],
+    ['Date', `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`], ['Round', '-'], ['White', name('w')], ['Black', name('b')], ['Result', result]];
+  if (S.fens[0] !== START_FEN) tags.push(['SetUp', '1'], ['FEN', S.fens[0]]);
+  return buildPgn({ tags, sans: S.plies.map((p) => p.san), result, startFen: S.fens[0] });
+}
+let pgnTimer = null;
+function pgnSay(msg) { $('pgn-msg').textContent = msg; clearTimeout(pgnTimer); pgnTimer = setTimeout(() => { $('pgn-msg').textContent = ''; }, 6000); }
+$('btn-pgn').onclick = () => {
+  const d = new Date(), a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([currentPgn()], { type: 'application/x-chess-pgn;charset=utf-8' }));
+  a.download = `partida-${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}.pgn`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  pgnSay('PGN baixado. Em "Analisar partida", escolha o arquivo ou cole o texto.');
+};
+$('btn-pgn-copy').onclick = async () => {
+  const text = currentPgn();
+  try { await navigator.clipboard.writeText(text); pgnSay('PGN copiado. Cole em "Analisar partida".'); return; } catch (e) { /* file:// ou sem permissão: tenta o jeito antigo */ }
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* sem cópia */ }
+  ta.remove();
+  pgnSay(ok ? 'PGN copiado. Cole em "Analisar partida".' : 'Não deu para copiar aqui. Use "Baixar PGN".');
+};
+
 // ---------- analisar uma partida: PGN colado, Lichess ou Chess.com ----------
 // Carrega a partida no tabuleiro (sem jogador e sem motor: só revisão), rotula todos os lances em segundo plano e
 // mostra o resumo. Quem rotula é o analisador escolhido; no site, o Stockfish é o padrão, a menos que a pessoa já tenha escolhido.
@@ -555,7 +654,7 @@ async function loadGame(sum, orientation = 'w') {
   S.mode = 'analise'; S.level = null; S.human = null; S.engines = {}; S.paused = false; S.game = { ...sum, erro: '' };
   S.orientation = orientation; S.thinking = false; S.selected = null; S.drag = null; S.over = null; S.opening = ''; S.evalWhite = 0.5; S.evalText = '';
   const fen0 = gameSetup({ tags: { FEN: sum.fen || '' } }).fen;
-  S.fens = [fen0]; S.plies = []; S.view = 0;
+  S.fens = [fen0]; S.plies = []; S.view = 0; clearDraw();
   if (S.sf && !S.analyzerChosen) { S.analyzer = 'stockfish'; $('analysis-by').value = 'stockfish'; }
   restartAnalysis();
   $('promo').hidden = true;
