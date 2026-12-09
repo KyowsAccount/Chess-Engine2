@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Modelo em Python da avaliação estática do motor (engine/src/eval.cpp), para o ajuste da Fase 7 (tools/medicoes/fase7.md).
+
+O ajuste só vale se este modelo calcular EXATAMENTE o que o motor calcula. Por isso:
+  python3 modelo.py conferir POSICOES.bin [eval_params.h]
+compara o modelo com a avaliação que o próprio motor gravou em cada posição (campo `est`) e faz controles negativos: tirar o espelho das pretas
+ou trocar o sinal do bônus de tempo TEM de fazer a conferência falhar.
+"""
+import re
+import sys
+
+import numpy as np
+
+DTYPE = np.dtype([('game', '<u4'), ('res', 'u1'), ('stm', 'u1'), ('fase', 'u1'), ('n', 'u1'), ('p', '<u2', 32), ('est', '<i4')])
+assert DTYPE.itemsize == 76
+
+
+def carregar(caminho):
+    return np.fromfile(caminho, dtype=DTYPE)
+
+
+def ler_params(caminho):
+    """Lê EVAL_MG, EVAL_EG (6x64) e EVAL_TEMPO de eval_params.h."""
+    t = open(caminho, encoding='utf-8').read()
+    out = {}
+    for nome in ('EVAL_MG', 'EVAL_EG'):
+        corpo = re.search(r'constexpr int %s\[6\]\[64\] = \{(.*?)\n\};' % nome, t, re.S).group(1)
+        nums = [int(x) for x in re.findall(r'-?\d+', re.sub(r'//[^\n]*', '', corpo))]
+        assert len(nums) == 384, (nome, len(nums))
+        out[nome] = np.array(nums, dtype=np.int64)
+    out['EVAL_TEMPO'] = int(re.search(r'EVAL_TEMPO\s*=\s*(-?\d+)', t).group(1))
+    return out['EVAL_MG'], out['EVAL_EG'], out['EVAL_TEMPO']
+
+
+def decompor(rec, espelho=True):
+    """Índices e sinais das peças de cada registro (matrizes N x 32); `valido` marca as casas ocupadas.
+
+    Cada peça vem gravada como (tipo-1)*64 + casa-vista-das-brancas, com 0x8000 nas pretas (a casa das pretas já vem espelhada, ^56).
+    espelho=False é o CONTROLE NEGATIVO: lê a tabela das pretas na casa de verdade, sem espelhar."""
+    p = rec['p'].astype(np.int64)
+    valido = p != 0xFFFF
+    preta = (p & 0x8000) != 0
+    idx = p & 0x7FFF
+    if not espelho:
+        idx = np.where(preta, (idx & ~63) | ((idx & 63) ^ 56), idx)
+    idx = np.where(valido, idx, 0)
+    sinal = np.where(preta, -1, 1) * valido
+    return idx, sinal
+
+
+def avaliar(rec, mg, eg, tempo, espelho=True, sinal_tempo=1):
+    """Avaliação estática do motor, de quem joga, para todos os registros. Divisão inteira truncando para zero, como no C++."""
+    idx, sinal = decompor(rec, espelho)
+    smg = (mg[idx] * sinal).sum(axis=1)
+    seg = (eg[idx] * sinal).sum(axis=1)
+    fase = np.minimum(rec['fase'].astype(np.int64), 24)
+    bruto = smg * fase + seg * (24 - fase)
+    brancas = np.sign(bruto) * (np.abs(bruto) // 24)
+    return np.where(rec['stm'] == 0, brancas, -brancas) + sinal_tempo * tempo
+
+
+def conferir(posicoes, params):
+    rec = carregar(posicoes)
+    mg, eg, tempo = ler_params(params)
+    ok = True
+    d = np.abs(avaliar(rec, mg, eg, tempo) - rec['est'])
+    print(f'modelo contra o motor em {len(rec)} posições: diferença máxima {d.max()} cp, posições com diferença {(d > 0).sum()}')
+    ok &= bool(d.max() <= 1)
+    if tempo == 0:
+        mg2 = mg.copy(); eg2 = eg.copy()
+        sem_tempo = 'sem efeito com EVAL_TEMPO = 0 (pulado)'
+    else:
+        d3 = np.abs(avaliar(rec, mg, eg, tempo, sinal_tempo=-1) - rec['est'])
+        sem_tempo = f'sinal do tempo trocado: máx {d3.max()} cp em {(d3 > 0).mean() * 100:.1f}% das posições'
+        ok &= bool(d3.max() > 1)
+    d2 = np.abs(avaliar(rec, mg, eg, tempo, espelho=False) - rec['est'])
+    print(f'controle negativo (sem o espelho das pretas): diferença máxima {d2.max()} cp em {(d2 > 0).mean() * 100:.1f}% das posições (TEM de falhar)')
+    print(f'controle negativo ({sem_tempo})')
+    ok &= bool(d2.max() > 1 and (d2 > 0).mean() > 0.5)
+    print('CONFERÊNCIA OK' if ok else 'CONFERÊNCIA FALHOU')
+    return ok
+
+
+if __name__ == '__main__':
+    if len(sys.argv) >= 3 and sys.argv[1] == 'conferir':
+        header = sys.argv[3] if len(sys.argv) > 3 else 'engine/src/eval_params.h'
+        sys.exit(0 if conferir(sys.argv[2], header) else 1)
+    print(__doc__)
+    sys.exit(2)

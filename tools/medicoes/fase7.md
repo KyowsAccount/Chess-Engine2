@@ -108,3 +108,21 @@ avaliação de hoje. O fator e os valores de material aprendidos (antes e depois
 ## Práticas
 
 `free -m` antes de montar a matriz esparsa (números em float32). O conjunto de posições é extraído **primeiro** e copiado para fora do diretório temporário, e os PGN brutos também ganham uma cópia fora do repositório (baixá-los de novo levou ~3 horas).
+
+---
+
+# Emenda 5: três correções feitas depois do primeiro ajuste de teste, ANTES de qualquer partida do motor
+
+Primeiro ajuste de teste (só erro de validação; nenhuma partida jogada): erro da avaliação atual no conjunto de teste 0,6368, ajustada 0,6228 (sem sobreajuste: validação 0,6256 < treino 0,6264).
+Três problemas apareceram, e as correções saem **dessas observações e da teoria**, não de resultado de partida:
+
+1. **Convergência.** O otimizador parou em 9 iterações com os parâmetros em centipeões. Passa a otimizar em unidades de 100 cp e com tolerâncias apertadas; a grade da regularização é refeita nessa unidade.
+2. **Filtro de tranquilidade de um lado só.** O bônus de tempo aprendido deu **−6 cp** (quem joga ficaria pior), sinal de viés: `static == qs` olhava só as capturas de quem joga, e
+   deixava passar posições em que **o adversário** ameaça algo. O filtro passa a exigir os **dois lados** tranquilos: a posição também é avaliada com o lado de jogar trocado
+   (sem en passant), e as duas avaliações estáticas têm de coincidir com as respectivas buscas de capturas. O conjunto é extraído de novo com esse filtro.
+3. **Âncora de escala.** A âncora pelo valor médio do peão (colunas c a f, fileiras 2 a 5) deu fator 1,141 e levaria a dama a 1028 cp. Isso aconteceu porque o peão da avaliação
+   ANTIGA tem bônus de avanço (média 113,5), enquanto o ajustado ficou em 99,5; já cavalo, bispo, torre e dama ajustados batem com os antigos (314/318, 335/330, 499/502, 901/901 contra 320, 330, 502, 900).
+   A âncora passa a ser o **valor médio das peças maiores** (cavalo, bispo, torre e dama; média das 64 casas e das duas fases) igual ao da avaliação atual. O fator e os valores antes e depois continuam registrados,
+   e se o fator sair de 0,9 a 1,1 não há o que explicar; fora disso, é dito.
+
+O resto do protocolo não muda (seleção só por validação, no máximo duas versões por passo, mesma regra de aceitação em partidas).
