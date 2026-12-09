@@ -133,3 +133,18 @@ Como vou fazer, e o que não consigo:
    acima de uns 30 Elo", não "não ajuda".
 8. As partidas dos *broadcasts* oficiais do Lichess (torneios de mesa) têm licença CC BY-SA 4.0 (a base do Lichess diz isso),
    diferente da CC0 do resto. **Não uso broadcasts** nesta fase, para não misturar licenças.
+
+## Resultados das variantes por Elo (104 jogadores) e a regra da confirmação (escrita ANTES da rodada de confirmação)
+
+| Variante (dados dos 104 jogadores) | Partidas usadas | Lances no livro | Resultado (400 partidas) | Diferença de Elo (95%) |
+|---|---|---|---|---|
+| Elo ≥ 2300 (decisiva) | 15 842 | 2 395 | +128 =136 −136 | −7 (−35 a +21) |
+| Elo ≥ 2500 | 9 907 | 1 606 | +126 =149 −125 | +1 (−26 a +28) |
+| Elo ≥ 2700 | 3 918 | 701 | +146 =132 −122 | +21 (−7 a +49) |
+
+Logs: `logs/livro-real-contra-escrito-…`, `logs/livro-elo2500-…`, `logs/livro-elo2700-…`. Todas com 400 partidas distintas e zero falhas.
+Só o Elo ≥ 2700 ficou na faixa de confirmação do protocolo (limite inferior entre −25 e 0).
+
+**Regra da confirmação, fixada agora:** mais 400 partidas novas, mesmo teste, mesmo livro (`logs/…-confirmacao-…`). A variante só entra se,
+somadas as duas rodadas (800 partidas, intervalo calculado pela mesma fórmula da ferramenta, que conferi reproduzindo os três intervalos
+acima), o **limite inferior ficar acima de 0** e a **rodada de confirmação sozinha** tiver diferença de Elo positiva. Caso contrário, não entra.
