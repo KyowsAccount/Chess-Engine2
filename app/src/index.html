@@ -15,6 +15,8 @@
       <div class="who" id="who-top"></div>
       <div class="board-wrap">
         <div class="board" id="board" role="application" aria-label="Tabuleiro de xadrez"></div>
+        <svg class="arrows marks" id="marks" viewBox="0 0 8 8" aria-hidden="true"></svg>
+        <svg class="arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
         <div class="promo" id="promo" hidden></div>
         <div class="endband" id="endband" role="status" hidden></div>
       </div>
@@ -52,6 +54,7 @@
           <option value="300">Rápida</option><option value="1000">Normal</option><option value="2200">Lenta</option>
         </select>
       </label>
+      <label class="speed" id="best-row" title="Na revisão: seta verde no melhor lance do motor, seta azul no lance jogado"><input type="checkbox" id="show-best" checked> Setas do melhor lance</label>
       <label class="speed" id="analysis-row" hidden>Análise por
         <select id="analysis-by" aria-label="Quem avalia a posição e rotula os lances">
           <option value="mapinguari">Mapinguari</option><option value="stockfish">Stockfish 19</option><option value="ambos">Os dois</option>

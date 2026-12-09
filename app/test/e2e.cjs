@@ -62,6 +62,45 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
   await page.click('#nav-play'); await page.click('#nav-last');
   check('navegar à mão durante a reprodução a interrompe', (await playLabel()) === 'Reproduzir partida');
 
+  // 1d) setas e marcas do botão direito (não podem atrapalhar o jogo)
+  const centroDe = async (s) => { const b = await page.locator(`[data-sq="${s}"]`).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  const direito = async (de, para) => {
+    const [x1, y1] = await centroDe(de), [x2, y2] = await centroDe(para);
+    await page.mouse.move(x1, y1); await page.mouse.down({ button: 'right' });
+    if (de !== para) await page.mouse.move(x2, y2, { steps: 6 });
+    await page.mouse.up({ button: 'right' });
+  };
+  const nSetas = () => page.locator('#arrows .arrow').count(), nMarcas = () => page.locator('#marks .mark').count();
+  const ponta = async () => (await page.locator('#arrows .arrow polygon').first().getAttribute('points')).split(' ')[0].split(',').map(Number);
+  check('a camada de setas existe, sobre o tabuleiro, e não captura cliques', await page.evaluate(() => { const a = document.getElementById('arrows'); return !!a && getComputedStyle(a).pointerEvents === 'none' && a.viewBox.baseVal.width === 8; }));
+  const nAntes = await page.evaluate(() => S.plies.length);
+  await direito('a1', 'a8');
+  check('botão direito, arrastando de uma casa a outra, desenha uma seta amarela', (await nSetas()) === 1 && /f0a020/.test(await page.locator('#arrows .arrow').first().getAttribute('style')));
+  const tip = await ponta();
+  check('a ponta da seta fica no centro da casa de destino (a8 com as brancas embaixo)', Math.abs(tip[0] - 0.5) < 1e-6 && Math.abs(tip[1] - 0.5) < 1e-6, tip);
+  await page.click('#btn-flip');
+  const tipFlip = await ponta();
+  check('virar o tabuleiro vira a seta junto (a8 passa para o canto de baixo à direita)', Math.abs(tipFlip[0] - 7.5) < 1e-6 && Math.abs(tipFlip[1] - 7.5) < 1e-6, tipFlip);
+  await page.click('#btn-flip');
+  await direito('a1', 'a8');
+  check('repetir a mesma seta apaga', (await nSetas()) === 0);
+  await direito('d5', 'd5');
+  check('botão direito numa casa a marca em vermelho', (await nMarcas()) === 1);
+  await direito('d5', 'd5');
+  check('e de novo desmarca', (await nMarcas()) === 0);
+  await direito('e4', 'e5');
+  check('botão direito numa peça sua não seleciona nem joga nada', await page.evaluate((n) => S.plies.length === n && S.selected === null && !document.querySelector('.sq.sel') && !document.querySelector('.piece.dragging'), nAntes));
+  await direito('h1', 'h5'); await direito('c4', 'c4');
+  check('várias setas e marcas ao mesmo tempo', (await nSetas()) === 2 && (await nMarcas()) === 1);
+  await page.click('[data-sq="a3"]');
+  check('clique esquerdo no tabuleiro limpa setas e marcas', (await nSetas()) === 0 && (await nMarcas()) === 0);
+  check('o menu do botão direito não abre sobre o tabuleiro', await page.evaluate(() => { const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); document.querySelector('#board .sq').dispatchEvent(ev); return ev.defaultPrevented; }));
+  await direito('h1', 'h5');
+  await page.click('#nav-prev');
+  check('navegar pelos lances limpa as setas desenhadas (as do melhor lance seguem o lance revisto)', (await page.locator('#arrows .arrow[style*="f0a020"]').count()) === 0);
+  await page.click('#nav-last');
+  check('numa partida em andamento, sem seta do melhor lance (só aparecem na revisão)', (await nSetas()) === 0);
+
   // 2) desfazer volta ao começo
   await page.click('#btn-undo');
   // S.plies esvazia na hora, mas o tabuleiro só é redesenhado depois da resposta do worker; o botão Desfazer
@@ -119,9 +158,30 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
   check('motivo da capivarada (g4): joga fora a partida e cita o mate', /Joga fora a partida/.test(whyG4) && /mate em 1/.test(whyG4), whyG4);
   await page.click('#moves .mv[data-i="4"]');
   check('motivo do xeque-mate (Qh4#): "Dá xeque-mate."', /Dá xeque-mate\./.test(await text('#why')), await text('#why'));
+  // 7b) setas do melhor lance na revisão: verde no que o motor preferia, azul no lance jogado (só se for outro)
+  const centroSq = (s) => ['abcdefgh'.indexOf(s[0]) + 0.5, 8 - Number(s[1]) + 0.5];
+  const pontas = () => page.evaluate(() => [...document.querySelectorAll('#arrows .arrow')].map((a) => ({ estilo: a.getAttribute('style'), ponta: a.querySelector('polygon').getAttribute('points').split(' ')[0].split(',').map(Number) })));
+  const perto = (a, b) => Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
+  await page.click('#moves .mv[data-i="3"]');
+  const best3 = await page.evaluate(() => S.plies[2].best), seg = await pontas();
+  check('g4 (capivarada): seta verde no melhor lance do motor e seta azul no g4 jogado',
+    seg.length === 2 && /1f9d55/.test(seg[0].estilo) && perto(seg[0].ponta, centroSq(best3.slice(2, 4))) && /2f7de1/.test(seg[1].estilo) && perto(seg[1].ponta, centroSq('g4')) && best3 !== 'g2g4', { seg, best3 });
+  check('o painel explica as cores das setas', /seta verde = o melhor lance do motor; seta azul = o lance jogado/.test(await text('#why')), await text('#why'));
+  await page.click('#moves .mv[data-i="4"]');
+  const seg4 = await pontas(), best4 = await page.evaluate(() => S.plies[3].best);
+  check('Qh4# é o melhor lance: só a seta verde, no próprio lance jogado', best4 === 'd8h4' && seg4.length === 1 && /1f9d55/.test(seg4[0].estilo) && perto(seg4[0].ponta, centroSq('h4')), { seg4, best4 });
+  await page.uncheck('#show-best');
+  check('desligar "Setas do melhor lance" tira as setas', (await nSetas()) === 0);
+  await page.check('#show-best');
+  check('e ligar de novo as traz de volta', (await nSetas()) === 1);
+  await direito('a1', 'a2');
+  check('na revisão (partida acabada) dá para desenhar por cima das setas do motor', (await nSetas()) === 2);
   await page.click('#nav-first'); await page.click('#nav-play');
   await page.evaluate(async () => { await newGame('w', 'medio'); });
   check('nova partida interrompe a reprodução', (await playLabel()) === 'Reproduzir partida');
+  await direito('a1', 'a2');
+  await page.evaluate(async () => { await newGame('w', 'medio'); });
+  check('começar outra partida limpa as setas desenhadas', (await nSetas()) === 0 && (await nMarcas()) === 0);
   check('nova partida esconde a faixa de fim', await page.evaluate(() => document.getElementById('endband').hidden));
 
   // empate por afogamento: os dois reis se inclinam e a faixa diz o motivo

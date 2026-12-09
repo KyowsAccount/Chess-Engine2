@@ -99,6 +99,13 @@ const ignorarRede = (e) => /Failed to load resource|ERR_FAILED/.test(e);   // o 
   // revisão: botões, motivo, barra
   await page.click('#nav-last');
   check('último lance: Rd8# é xeque-mate, com a faixa de fim de partida e o rei tombado', await page.evaluate(() => S.view === 33 && S.over && S.over.winner === 'w' && !!document.querySelector('.piece.mated')) && /Xeque-mate/.test(await text('#endband')));
+  // setas do melhor lance no modo análise: num lance em que o motor preferia outro, verde no melhor e azul no jogado
+  const iMelhor = await page.evaluate(() => S.plies.findIndex((p) => p.best && p.best !== p.uci));
+  if (iMelhor >= 0) {
+    await page.click(`#moves .mv[data-i="${iMelhor + 1}"]`);
+    const seg = await page.evaluate(() => [...document.querySelectorAll('#arrows .arrow')].map((a) => a.getAttribute('style')));
+    check('análise: no lance em que o motor preferia outro aparecem a seta verde (melhor) e a azul (jogado)', seg.length === 2 && /1f9d55/.test(seg[0]) && /2f7de1/.test(seg[1]), seg);
+  } else check('análise: há ao menos um lance em que o motor preferia outro (para testar as setas)', false, 'nenhum');
   await page.click('#moves .mv[data-i="1"]');
   check('o motivo do rótulo aparece ao clicar num lance', /abertura conhecido/i.test(await text('#why')), await text('#why'));
   await page.keyboard.press('ArrowRight');
