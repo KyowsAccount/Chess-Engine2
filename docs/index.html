@@ -458,12 +458,12 @@ tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --
         <caption class="vh">Resultados contra o Stockfish com força limitada</caption>
         <thead><tr><th scope="col">Adversário</th><th scope="col" class="num">Vitórias</th><th scope="col" class="num">Empates</th><th scope="col" class="num">Derrotas</th><th scope="col" class="num">Placar</th><th scope="col" class="num">Diferença de Elo (95%)</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Stockfish 19, nível 1750</th><td class="num">38</td><td class="num">16</td><td class="num">46</td><td class="num">46,0%</td><td class="num">−28 (de −92 a +34)</td></tr>
-          <tr><th scope="row">Stockfish 16, nível 1800</th><td class="num">45</td><td class="num">8</td><td class="num">47</td><td class="num">49,0%</td><td class="num">−7 (de −73 a +59)</td></tr>
+          <tr><th scope="row">Stockfish 19, nível 1900</th><td class="num">53</td><td class="num">3</td><td class="num">44</td><td class="num">54,5%</td><td class="num">+31 (de −36 a +101)</td></tr>
+          <tr><th scope="row">Stockfish 19, nível 2000</th><td class="num">38</td><td class="num">6</td><td class="num">56</td><td class="num">41,0%</td><td class="num">−63 (de −134 a +2)</td></tr>
         </tbody>
       </table>
     </div>
-    <p>Em resumo, o motor joga mais ou menos no nível 1750 do Stockfish 19 limitado, com incerteza de uns 60 Elo. Esse Elo é a escala do próprio Stockfish, aproximada, e não uma nota oficial.</p>
+    <p>Em resumo, o motor (versão 0.4) joga mais ou menos no nível 1930 do Stockfish 19 limitado, com incerteza de uns 50 Elo. Esse Elo é a escala do próprio Stockfish, aproximada, e não uma nota oficial. Medido do mesmo jeito, a versão anterior (0.3) estava em 1750, com incerteza de uns 60: a tabela de transposição, a busca de variação principal e a detecção de repetição somaram uns 180 Elo, o que combina com os +164 (de +135 a +196) de uma comparação direta de 400 partidas entre as duas versões. A comparação com o Stockfish 16 que existia antes não foi repetida.</p>
     <p>Duas rodadas foram descartadas. Numa, o Stockfish estourou o tempo. Noutra, a configuração <code>Move Overhead=50</code> com relógio de 1 s fez o Stockfish jogar quase sem pensar, na profundidade 1. O motivo medido está no <a href="https://github.com/KyowsAccount/Chess-Engine2/blob/main/HANDOFF.md">HANDOFF.md</a>.</p>
   </section>
 
