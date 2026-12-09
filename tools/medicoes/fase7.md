@@ -214,3 +214,37 @@ Avançado contra o SF 1800 (40 partidas, 20000+200): +19 =3 −18, 51,2%, **+9 (
 
 Casual contra o SF 1500 (40 partidas): +13 =1 −26, 33,8%, **−117 (−249 a −13) → ≈ 1383 ±115**. O esperado pela sonda era ≈ 1490 (1365 + 127), e a diferença está dentro das margens, mas **a cadeia dos degraus fracos pendura no Casual**, então
 ancorar tudo em 40 partidas seria frágil. **Decisão, antes de ver o resultado:** uma segunda rodada do Casual contra o SF 1500 com **100 partidas** (semente 4000), e o Elo do Casual será o das **140 partidas somadas**, qualquer que seja o resultado.
+
+## Resultados da bateria (Forte, Máximo e Casual com 140 partidas) e recalibração da escada, registrada ANTES de rodar
+
+Todas as rodadas: zero lances ilegais, estouros de tempo ou travadas, nos dois lados. Elo calculado com a fórmula trinomial (reproduzida em Python e conferida contra a ferramenta: o Casual de 100 partidas dá −196 (−283 a −126) nas duas).
+
+| Nível | Contra | Partidas | Placar | Diferença (95%) | Elo publicado |
+|---|---|---|---|---|---|
+| Forte (prof. 14 + 900 ms) | SF 2200 | +18 =2 −20 | 47,5% | −17 (−128 a +89) | **≈ 2183 ±108** (era 2060) |
+| Máximo (prof. 20 + 2800 ms) | SF 2200 | +20 =0 −20 | 50,0% | 0 (−111 a +111) | **≈ 2200 ±111** (era 2080) |
+| Casual, 2ª rodada (100 p.) | SF 1500 | +22 =5 −73 | 24,5% | −196 (−283 a −126) | (rodada isolada; 0,5 ponto abaixo da faixa) |
+| Casual, **140 partidas somadas** (decisão pré-registrada) | SF 1500 | +35 =6 −99 | 27,1% | −172 (−241 a −113) | **≈ 1328 ±64** (era 1370) |
+
+Logs: `logs/forte-sf2200-40p-tc30000+3000-s3000.log`, `logs/maximo-sf2200-40p-tc30000+3000-s3000.log`, `logs/casual-sf1500-100p-tc20000+200-s4000.log` (+ o de 40 partidas, semente 3000).
+
+Duas coisas que ficam ditas:
+
+- **A rodada de 100 partidas ficou em 24,5%, um pouco abaixo da faixa de 25%.** Eu tinha decidido antes de ver o resultado que valia a soma das 140 (27,1%, dentro da faixa), e é isso que vale; nenhuma rodada foi descartada.
+- **Tensão entre as medidas do Casual.** A sonda (novo × antigo, 200 partidas) deu +127, o que sobre os 1370 antigos esperaria ≈ 1497. A medida contra o Stockfish deu 1328 ±64, uns 170 abaixo. A medida antiga do Casual (Fase 5, 40 partidas, ±120) pode ter saído otimista, ou é ruído (uns 2 desvios).
+  O Avançado, que não tem essa tensão (esperado 1808, medido 1809), mostra que a sonda funciona. O que vale e é publicado é a medida direta contra o Stockfish (1328), não "antigo + 127". Como a escada dos degraus fracos pende no Casual, ela desce junto.
+- **O Forte e o Máximo continuam sem se distinguir** (2183 e 2200, margens de ±110): pensar 2,8 s em vez de 0,9 s não aparece como ganho mensurável, como já estava dito.
+
+### Escada dos degraus fracos: recalibrar o `erro`
+
+A cadeia da semente 7000 (distância ao Casual, somando os elos: amador −246, int3 −408, int2 −495, int1 −723, ini2 −919, ini1 −1185), ancorada no Casual novo de 1328, dá **amador ≈ 1082, int3 ≈ 920, int2 ≈ 833, int1 ≈ 605, ini2 ≈ 409, ini1 ≈ 143**.
+Contra as metas do usuário (uns 250, 500, 700, 900 e 1000) todos os degraus ficam de 67 a 107 Elo abaixo: a escada desceu junto com o Casual (a parte aleatória não ganhou com a avaliação nova; o Casual ganhou). Pela regra já escrita acima, o `erro` é **recalibrado**, não só o número publicado.
+
+**Regras, escritas agora, antes de rodar:**
+
+1. Tolerância: um degrau está **na meta** se a estimativa ficar a **±50 Elo** da meta (a escada antiga ficou entre 10 e 50 dos alvos). O Amador não tem meta (fica acima de 1000, no 5,5% de sempre).
+2. Novos `erro` por interpolação linear nos pontos (erro, distância ao Casual) da cadeia atual — (0,055; 246), (0,11; 408), (0,15; 495), (0,27; 723), (0,37; 919), (0,52; 1185) — para as distâncias-alvo 1328 − meta = 328, 428, 628, 828 e 1078:
+   **int3 0,085 · int2 0,12 · int1 0,22 · ini2 0,32 · ini1 0,46** (arredondados).
+3. Nova cadeia, **semente 8000**, 200 partidas, só `Level` (sem `Config`), faixa 15–85%: int3×amador, int2×int3, int1×int2, ini2×int1, ini1×ini2. O elo amador×casual não muda (o Amador não mudou) e vale o da semente 7000.
+4. **No máximo duas tentativas.** A segunda refaz só os degraus que ficaram fora de ±50, reinterpolando com todos os pontos medidos. O que ainda ficar fora é publicado com o valor medido, e é dito.
+5. A margem publicada é a de sempre: raiz da soma dos quadrados da margem do Casual (±64) e da de cada elo até o degrau. Continuam marcados "(estimado)".
