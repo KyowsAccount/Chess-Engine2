@@ -18,11 +18,11 @@ const levelScoreCp = typeof scoreCp === 'function' ? scoreCp : require('./labels
 const CASUAL = { depth: 3, multipv: 3, margin: 90 };
 
 const LEVELS = {
-  ini1: { nome: 'Iniciante I', desc: 'Joga ao acaso em 52% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.52, elo: { valor: 240, margem: 170, estimado: true } },
-  ini2: { nome: 'Iniciante II', desc: 'Joga ao acaso em 37% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.37, elo: { valor: 470, margem: 170, estimado: true } },
-  int1: { nome: 'Intermediário I', desc: 'Joga ao acaso em 27% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.27, elo: { valor: 650, margem: 160, estimado: true } },
-  int2: { nome: 'Intermediário II', desc: 'Joga ao acaso em 15% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.15, elo: { valor: 920, margem: 150, estimado: true } },
-  int3: { nome: 'Intermediário III', desc: 'Joga ao acaso em 11% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.11, elo: { valor: 970, margem: 140, estimado: true } },
+  ini1: { nome: 'Iniciante I', desc: 'Joga ao acaso em 46% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.46, elo: { valor: 240, margem: 170, estimado: true } },
+  ini2: { nome: 'Iniciante II', desc: 'Joga ao acaso em 32% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.32, elo: { valor: 470, margem: 170, estimado: true } },
+  int1: { nome: 'Intermediário I', desc: 'Joga ao acaso em 22% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.22, elo: { valor: 650, margem: 160, estimado: true } },
+  int2: { nome: 'Intermediário II', desc: 'Joga ao acaso em 12% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.12, elo: { valor: 920, margem: 150, estimado: true } },
+  int3: { nome: 'Intermediário III', desc: 'Joga ao acaso em 8,5% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.085, elo: { valor: 970, margem: 140, estimado: true } },
   amador: { nome: 'Amador', desc: 'Joga ao acaso em 5,5% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.055, elo: { valor: 1120, margem: 130, estimado: true } },
   casual: { nome: 'Casual', desc: 'Vê as ameaças simples', ...CASUAL, elo: { valor: 1370, margem: 120 } },
   medio: { nome: 'Avançado', desc: 'Joga com cuidado', depth: 5, multipv: 1, elo: { valor: 1700, margem: 110 } },
