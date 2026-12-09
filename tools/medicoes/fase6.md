@@ -183,8 +183,8 @@ Todas as rodadas: 400 partidas distintas, zero lances ilegais, estouros de tempo
 | 2500 | 3 963 | +14 (−12 a +40) | +14 (−14 a +42) | **+14 (−5 a +33)** | não |
 | 2700 | 1 735 | +12 (−16 a +40) | +17 (−10 a +45) | **+15 (−5 a +34)** | não |
 
-Logs: `logs/livro-completo-elo{2300,2500,2700}-contra-escrito-…` e `…-confirmacao-…`. Dos seis livros testados (três com 104 jogadores e três
-com os dados completos), **nenhum** passou na regra. Os dois de Elo mais alto, com os dados completos, apontam para um ganho pequeno, de uns
+Logs: `logs/livro-completo-elo{2300,2500,2700}-contra-escrito-…` e `…-confirmacao-…`. Dos seis livros testados nesta tabela e nas anteriores (três com 104 jogadores e três
+com os dados completos), **nenhum** passou na regra; o sétimo (torneios abertos, emenda 4, logo abaixo) também não. Os dois de Elo mais alto, com os dados completos, apontam para um ganho pequeno, de uns
 **+15 Elo**, mas o intervalo de 95% ainda inclui o zero (limite inferior −5), então a medida não o estabelece. Esses dois são os melhores de seis variantes
 testadas, então **o número tende a estar inflado pela escolha**.
 
@@ -219,3 +219,11 @@ só entra com o limite inferior das 800 acima de 0 e a confirmação positiva). 
 Meu palpite, registrado antes: não vai ganhar dos livros de jogadores fortes, porque os lances mais jogados por jogadores comuns incluem aberturas fracas
 (a frequência não mede se o lance é bom). Se der diferente, vale como resultado.
 Os PGN e os nomes ficam fora do repositório; as contagens vão para `tools/livro/dados/`.
+
+## Resultado da emenda 4: torneios abertos (jogadores de todos os níveis): não entra
+
+12 arenas (a lista que a API deu, dentro do "até 20" registrado): 8 305 partidas, 7 445 usadas (Elo ≥ 1200 dos dois), livro de 721 lances em 656 posições (6,4 KB);
+primeiros lances: e4 54%, d4 24%, Cf3 5%, c4 3%, e3 3%, g3 3%. Rodada de 400 partidas, mesmo teste: **+130 =142 −128, +2 (de −26 a +29)**, 400 distintas, zero falhas.
+O limite inferior (−26) ficou um ponto abaixo da faixa de confirmação (−25 a 0): **não entra e não tem confirmação**. Log: `logs/livro-torneios-contra-escrito-400p-tc20000+200.log`
+(a rodada usou o código de `tools/livro/integracao.patch` aplicado só na árvore de trabalho, sem commit; o cabeçalho do log diz isso). Contagens guardadas em
+`tools/livro/dados/contagens-torneios-elo1200.js.gz`. Sete variantes testadas no total; nenhuma passou. Palpite registrado antes (não ganha): confirmado, dentro da margem.

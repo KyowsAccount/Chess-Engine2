@@ -54,7 +54,7 @@ for (const f of fs.readdirSync(dir).filter((n) => /^[pet]\d+\.pgn$/.test(n)).sor
 // Árvore compacta: "uci:contagem" e, entre parênteses, o que vem depois. Cada posição é escrita uma vez (as transposições
 // são juntadas na hora de carregar, pela chave da posição).
 const emitidas = new Set();
-let nos = 0;
+let nos = 0, ignorados = 0;
 function emite(key) {
   const m = stats.get(key);
   if (!m || emitidas.has(key)) return '';
@@ -62,10 +62,13 @@ function emite(key) {
   const total = [...m.values()].reduce((a, b) => a + b, 0);
   const itens = [...m].filter(([, n]) => n >= MIN_COUNT && n >= MIN_SHARE * total).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   return itens.map(([uci, n]) => {
+    // A chave da posição não leva a casa de en passant; um lance dessa captura pode não valer no FEN que guardei para a chave. Ignora e conta.
+    const info = core.step(fenOf.get(key), uci);
+    if (!info) { ignorados++; return ''; }
     nos++;
-    const filho = keyOf(core.step(fenOf.get(key), uci).fen), sub = emite(filho);
+    const sub = emite(keyOf(info.fen));
     return `${uci}:${n}${sub ? `(${sub})` : ''}`;
-  }).join(' ');
+  }).filter(Boolean).join(' ');
 }
 const tree = emite(keyOf(START));
 const raiz = [...(stats.get(keyOf(START)) || [])].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([u, n]) => `${u} ${(100 * n / conta.usadas).toFixed(0)}%`).join(', ');
