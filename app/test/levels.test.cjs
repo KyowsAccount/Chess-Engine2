@@ -2,7 +2,7 @@
 const { spawn } = require('node:child_process');
 const path = require('node:path');
 const { loadCore, check, finish } = require('./helpers.cjs');
-const { LEVELS, customConfig, eloText, pickMove, pickBook, chooseEngineMove } = require('../src/levels.js');
+const { LEVELS, customConfig, eloText, pickMove, chooseEngineMove } = require('../src/levels.js');
 
 const cp = (v) => ({ type: 'cp', value: v });
 const line = (v, uci) => ({ score: cp(v), pv: [uci, 'x'] });
@@ -95,19 +95,6 @@ const spy = () => { const calls = []; return { calls, analyze: async (...a) => {
   check('adaptador anuncia as opções Level e Seed', /option name Level type combo/.test(o1) && /option name Seed/.test(o1) && /uciok/.test(o1));
   check('adaptador joga um lance legal', core.legal(fen).moves.includes(moveOf(o1)), o1);
   check('mesma semente, mesmo lance (reprodutível)', moveOf(o1) === moveOf(o2), [moveOf(o1), moveOf(o2)]);
-  // escolha ponderada no livro: o sorteio cai na faixa de cada lance, e sem pesos (ou com a lista errada) todos valem o mesmo
-  const L = ['a', 'b', 'c'];
-  check('livro com pesos: o sorteio cai na faixa de cada lance (pesos 1, 3, 6)',
-    pickBook(L, [1, 3, 6], () => 0.05) === 'a' && pickBook(L, [1, 3, 6], () => 0.15) === 'b' && pickBook(L, [1, 3, 6], () => 0.39) === 'b' && pickBook(L, [1, 3, 6], () => 0.41) === 'c' && pickBook(L, [1, 3, 6], () => 0.999) === 'c');
-  check('livro sem pesos, ou com lista de pesos de outro tamanho: todos os lances valem o mesmo',
-    pickBook(L, null, () => 0.1) === 'a' && pickBook(L, null, () => 0.5) === 'b' && pickBook(L, null, () => 0.9) === 'c' && pickBook(L, [5, 1], () => 0.9) === 'c');
-  const contagem = { a: 0, b: 0, c: 0 };
-  let seedW = 11; const rndW = () => { seedW = (seedW * 1664525 + 1013904223) >>> 0; return seedW / 4294967296; };
-  for (let k = 0; k < 20000; k++) contagem[pickBook(L, [1, 3, 6], rndW)]++;
-  check('livro com pesos: em 20000 sorteios a frequência segue os pesos (10%, 30%, 60%, com folga de 2 pontos)',
-    Math.abs(contagem.a / 200 - 10) < 2 && Math.abs(contagem.b / 200 - 30) < 2 && Math.abs(contagem.c / 200 - 60) < 2, contagem);
-  const viaNivel = await chooseEngineMove({ fen: 'x', cfg: LEVELS.medio, analyze: async () => { throw new Error('não devia analisar'); }, legal: ['a', 'b', 'c'], bookMoves: L, bookWeights: [1, 3, 6], rng: () => 0.95 });
-  check('o nível escolhe do livro pelos pesos (sem analisar) quando a posição está no livro', viaNivel === 'c', viaNivel);
   const o3 = await ask('uci\nposition fen 7k/5Q2/6K1/8/8/8/8/8 b - - 0 1\ngo\n');
   check('sem lance legal (afogado): bestmove 0000', moveOf(o3) === '0000', o3);
   finish();

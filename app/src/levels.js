@@ -70,27 +70,19 @@ function pickMove(lines, cfg, rng = Math.random) {
   return ok[Math.floor(rng() * ok.length)].pv[0];
 }
 
-// Escolhe um lance do livro; weights (paralelo a moves, ou null) dá o peso de cada um, e sem pesos todos valem o mesmo.
-function pickBook(moves, weights, rng = Math.random) {
-  if (!weights || weights.length !== moves.length) return moves[Math.floor(rng() * moves.length)];
-  let r = rng() * weights.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < moves.length; i++) { r -= weights[i]; if (r < 0) return moves[i]; }
-  return moves[moves.length - 1];
-}
-
 // analyze(fen, depth, movetime, multipv) -> linhas; legal: lances legais em UCI; bookMoves: lances do livro nesta posição.
 // stockfishMove(fen, cfg) -> lance em UCI; só é chamado nos níveis com motor 'stockfish'.
-async function chooseEngineMove({ fen, cfg, analyze, legal, bookMoves = [], bookWeights = null, rng = Math.random, stockfishMove }) {
+async function chooseEngineMove({ fen, cfg, analyze, legal, bookMoves = [], rng = Math.random, stockfishMove }) {
   if (!legal.length) return null;
   const pick = (list) => list[Math.floor(rng() * list.length)];
   if (cfg.motor === 'stockfish') return stockfishMove ? stockfishMove(fen, cfg) : null;
   if (cfg.estilo === 'aleatorio') return pick(legal);
   if (cfg.erro && rng() < cfg.erro) return pick(legal);
-  if (cfg.book !== false && cfg.estilo !== 'pior' && bookMoves.length) return pickBook(bookMoves, bookWeights, rng);
+  if (cfg.book !== false && cfg.estilo !== 'pior' && bookMoves.length) return pick(bookMoves);
   const multipv = cfg.estilo === 'pior' ? Math.min(legal.length, 256) : (cfg.multipv || 1);
   const lines = await analyze(fen, cfg.depth, cfg.movetime || 0, multipv);
   if (!lines || !lines.length) return null;
   return pickMove(lines, cfg, rng);
 }
 
-if (typeof module !== 'undefined') module.exports = { LEVELS, CUSTOM_STYLES, CUSTOM_DEPTH, customConfig, eloText, pickMove, pickBook, chooseEngineMove };
+if (typeof module !== 'undefined') module.exports = { LEVELS, CUSTOM_STYLES, CUSTOM_DEPTH, customConfig, eloText, pickMove, chooseEngineMove };

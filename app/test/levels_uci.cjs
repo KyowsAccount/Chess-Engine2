@@ -8,14 +8,11 @@ const readline = require('node:readline');
 const { loadCore } = require('./helpers.cjs');
 const { LEVELS, chooseEngineMove } = require('../src/levels.js');
 const { BOOK_LINES } = require('../src/book-lines.js');
-const { BOOK_TREE } = require(process.env.LIVRO_ARVORE || '../src/book-real.js');   // LIVRO_ARVORE: só nos testes de variantes do livro
 const { keyOf } = require('../src/util.js');
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const core = loadCore();
-// Book=real (padrão): o livro como o app usa (à mão + partidas reais). Book=escrito: só o à mão, para medir o que o livro real muda.
-const books = { real: core.buildBook(BOOK_LINES, START, BOOK_TREE), escrito: core.buildBook(BOOK_LINES, START) };
-let book = books.real;
+const book = core.buildBook(BOOK_LINES, START);
 let level = 'medio', fen = START, rng = Math.random, override = {};
 const OWN = Object.keys(LEVELS).filter((k) => LEVELS[k].motor !== 'stockfish');  // os níveis do Stockfish não passam por aqui
 
@@ -36,7 +33,7 @@ function setPosition(tokens) {
 async function go() {
   const legal = core.legal(fen).moves;
   const uci = await chooseEngineMove({
-    fen, cfg: { ...LEVELS[level], ...override }, legal, bookMoves: book.next[keyOf(fen)] || [], bookWeights: book.weights[keyOf(fen)] || null, rng,
+    fen, cfg: { ...LEVELS[level], ...override }, legal, bookMoves: book.next[keyOf(fen)] || [], rng,
     analyze: async (f, d, t, n) => core.analyze(f, d, t, n),
   });
   send(`bestmove ${uci || '0000'}`);
@@ -52,14 +49,12 @@ rl.on('line', (line) => {
       send(`option name Level type combo default medio ${OWN.map((k) => `var ${k}`).join(' ')}`);
       send('option name Seed type spin default 0 min 0 max 2147483647');
       send('option name Config type string default {}');
-      send('option name Book type combo default real var real var escrito');
       send('uciok');
     } else if (cmd === 'isready') send('readyok');
     else if (cmd === 'setoption') {
       const name = t[2], value = t.slice(4).join(' ');
       if (name.toLowerCase() === 'level' && OWN.includes(value)) level = value;
       else if (name.toLowerCase() === 'config') override = JSON.parse(value);
-      else if (name.toLowerCase() === 'book' && books[value]) book = books[value];
       else if (name.toLowerCase() === 'seed') rng = +value ? seeded(+value) : Math.random;
     } else if (cmd === 'position') setPosition(t);
     else if (cmd === 'go') await go();

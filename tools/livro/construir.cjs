@@ -9,7 +9,8 @@ const { loadCore } = require('../../app/test/helpers.cjs');
 const { parsePgn, sanToUci } = require('../../app/src/pgn.js');
 const { keyOf } = require('../../app/src/util.js');
 
-const MAX_PLIES = 12, MIN_COUNT = 8, MIN_SHARE = 0.03, MIN_GAME_PLIES = 12;
+const MAX_PLIES = 12, MIN_GAME_PLIES = 12;
+const MIN_COUNT = +(process.env.MIN_COUNT || 8), MIN_SHARE = +(process.env.MIN_SHARE ?? 0.03);   // 8 e 3% são os do protocolo; os dados guardados usam 2 e 0 (para refazer livros com outros limites)
 const MIN_ELO = +(process.env.MIN_ELO || 2300);   // 2300 é o do protocolo; as outras variantes (2500, 2700) vêm da emenda 2
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 

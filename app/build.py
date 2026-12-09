@@ -16,7 +16,7 @@ util, core = read("util.js"), read("core.js")
 worker_source = json.dumps(util + "\n" + core).replace("</", "<\\/")
 scripts = "\n".join([
     f"const WORKER_SOURCE = {worker_source};",
-    util, read("labels.js"), read("levels.js"), read("book-lines.js"), read("book-real.js"), read("pgn.js"), read("import.js"), core, read("engine-client.js"), read("stockfish-client.js"), read("main.js"),
+    util, read("labels.js"), read("levels.js"), read("book-lines.js"), read("pgn.js"), read("import.js"), core, read("engine-client.js"), read("stockfish-client.js"), read("main.js"),
 ])
 assert "</script" not in scripts.lower().replace("<\\/", ""), "texto </script> dentro do código"
 

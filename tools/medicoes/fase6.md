@@ -171,3 +171,34 @@ Cada um roda **uma rodada de 400 partidas, o mesmo teste**, contra o livro à m�
 limite inferior > 0 na primeira rodada ou na faixa de −25 a 0 leva a **uma** rodada de confirmação, e só entra se o limite inferior das duas
 rodadas somadas ficar acima de 0 e a confirmação sozinha for positiva. Com seis variantes testadas no total (as três de 104 jogadores e estas
 três), a chance de uma passar só por sorte não é pequena; é por isso que a confirmação é obrigatória. Orçamento de tamanho: só 150 KB a mais no app.
+
+## Resultado final do livro: nenhuma variante entra
+
+Dados completos (301 arquivos, 70 978 partidas), mesmo teste de 400 partidas por rodada, contra o livro à mão, regra da emenda 3.
+Todas as rodadas: 400 partidas distintas, zero lances ilegais, estouros de tempo ou travadas.
+
+| Elo mínimo | Lances no livro | Rodada 1 | Confirmação | Somadas (800 partidas) | Entra? |
+|---|---|---|---|---|---|
+| 2300 | 5 650 | +8 (−19 a +35) | +2 (−26 a +29) | **+5 (−14 a +24)** | não |
+| 2500 | 3 963 | +14 (−12 a +40) | +14 (−14 a +42) | **+14 (−5 a +33)** | não |
+| 2700 | 1 735 | +12 (−16 a +40) | +17 (−10 a +45) | **+15 (−5 a +34)** | não |
+
+Logs: `logs/livro-completo-elo{2300,2500,2700}-contra-escrito-…` e `…-confirmacao-…`. Dos seis livros testados (três com 104 jogadores e três
+com os dados completos), **nenhum** passou na regra. Os dois de Elo mais alto, com os dados completos, apontam para um ganho pequeno, de uns
+**+15 Elo**, mas o intervalo de 95% ainda inclui o zero (limite inferior −5), então a medida não o estabelece.
+
+**O que isso quer dizer, sem exagero:** não achamos ganho acima de uns 30 Elo; um ganho real de 10 a 15 Elo não aparece com 800 partidas (margem de
+±20). Para decidir se esses +15 existem seriam necessárias cerca de 3 000 partidas novas por livro, uns 100 minutos de máquina, com a hipótese
+já escolhida de antemão (o livro de Elo ≥ 2700, o menor, 15 KB). Não fiz isso: por decisão do usuário, só entra no motor o que ganhar de forma clara.
+
+**O que ficou no repositório:**
+- `tools/livro/baixar.sh` e `tools/livro/construir.cjs`: baixam as partidas (só pela API do Lichess, uma por vez) e montam o livro. Os PGN brutos **não** ficam
+  no repositório (têm nomes e ids da FIDE), nem a lista de jogadores.
+- `tools/livro/dados/contagens-elo{2300,2500,2700}.js.gz` (134 KB no total): lances e contagens por posição, até 12 meios-lances, com limites
+  permissivos (≥ 2 jogadas), sem nomes, ids de partida nem PGN. Servem para refazer livros com outros limites sem baixar tudo de novo.
+- Os logs das rodadas. O app entregue **não usa** o livro real: o código de integração (pesos no sorteio, montagem da árvore no worker, a opção
+  `Book` do adaptador de níveis) foi retirado do app; ele está no histórico desta branch, no commit `da230c4`, e `tools/livro/LEIAME.md` diz como religá-lo.
+
+**O que não foi feito:** partidas de Fischer (fora do alcance deste ambiente e das licenças que li); partidas de jogadores fracos (decisão explicada na
+emenda 2, item 4); partidas de *broadcasts* (licença CC BY-SA); o teste em nível por tempo (Forte e Máximo), onde o livro poderia pesar mais; mais de
+800 partidas por variante.

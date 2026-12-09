@@ -16,8 +16,8 @@ const analysis = new EngineClient(b64);
 const sfAnalysis = new StockfishClient();
 let sfPlay = null;
 const SF_LABEL_DEPTH = 12;  // fixo, como o LABEL_DEPTH: o mesmo lance tem o mesmo rótulo em qualquer máquina
-let BOOK = { next: {}, names: {}, weights: {}, errors: [] };
-rules.buildBook(BOOK_LINES, START_FEN, BOOK_TREE).then((b) => { BOOK = b; render(); });
+let BOOK = { next: {}, names: {}, errors: [] };
+rules.buildBook(BOOK_LINES, START_FEN).then((b) => { BOOK = b; render(); });
 
 const S = {
   gid: 0, human: 'w', level: 'int2', lastLevel: 'int2', orientation: 'w',   // lastLevel: o último nível jogado (o diálogo abre com ele marcado, mesmo depois de uma análise ou de motor contra motor)
@@ -158,7 +158,7 @@ async function engineTurn() {
   S.thinking = true; render();
   const t0 = performance.now(), fen = curFen();
   const uci = await chooseEngineMove({
-    fen, cfg, legal: S.legalList, bookMoves: BOOK.next[keyOf(fen)] || [], bookWeights: BOOK.weights[keyOf(fen)] || null,
+    fen, cfg, legal: S.legalList, bookMoves: BOOK.next[keyOf(fen)] || [],
     analyze: (f, d, t, n) => analysis.analyze(f, d, t, n, 1),
     stockfishMove: (f, c) => (sfPlay = sfPlay || new StockfishClient()).play(f, c),
   });
