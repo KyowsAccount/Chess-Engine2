@@ -148,3 +148,26 @@ Só o Elo ≥ 2700 ficou na faixa de confirmação do protocolo (limite inferior
 **Regra da confirmação, fixada agora:** mais 400 partidas novas, mesmo teste, mesmo livro (`logs/…-confirmacao-…`). A variante só entra se,
 somadas as duas rodadas (800 partidas, intervalo calculado pela mesma fórmula da ferramenta, que conferi reproduzindo os três intervalos
 acima), o **limite inferior ficar acima de 0** e a **rodada de confirmação sozinha** tiver diferença de Elo positiva. Caso contrário, não entra.
+
+## Confirmação do Elo ≥ 2700 (104 jogadores): não entra
+
+Confirmação (400 partidas novas): +129 =137 −134, **−4 (de −32 a +23)**. Somadas as duas rodadas (800 partidas): +275 =269 −256, **+8 (de −11 a +28)**.
+Pela regra fixada antes, a variante **não entra** (confirmação negativa e limite inferior das 800 abaixo de 0). O +21 da primeira rodada era
+variação do acaso. Log: `logs/livro-elo2700-confirmacao-contra-escrito-400p-tc20000+200.log`.
+
+## Emenda 3: dados completos (registrada ANTES das rodadas)
+
+O download terminou: **70 978 partidas em 301 arquivos** (294 jogadores do ranking de 2026-12-09 mais 7 contas de super-GMs com título GM,
+escolhidas pela API; as contas não ficam no repositório). Com os mesmos filtros e limites do protocolo (profundidade 12, ≥ 8 jogadas e ≥ 3%),
+três livros novos, um por Elo mínimo dos dois jogadores:
+
+| Elo mínimo | Partidas usadas | Lances no livro | Posições | Tamanho |
+|---|---|---|---|---|
+| 2300 | 44 679 | 5 650 | 4 522 | 47,8 KB |
+| 2500 | 27 572 | 3 963 | 3 262 | 33,6 KB |
+| 2700 | 10 755 | 1 735 | 1 491 | 15,0 KB |
+
+Cada um roda **uma rodada de 400 partidas, o mesmo teste**, contra o livro à mão. A regra é a da confirmação acima, para todos:
+limite inferior > 0 na primeira rodada ou na faixa de −25 a 0 leva a **uma** rodada de confirmação, e só entra se o limite inferior das duas
+rodadas somadas ficar acima de 0 e a confirmação sozinha for positiva. Com seis variantes testadas no total (as três de 104 jogadores e estas
+três), a chance de uma passar só por sorte não é pequena; é por isso que a confirmação é obrigatória. Orçamento de tamanho: só 150 KB a mais no app.
