@@ -82,3 +82,54 @@ Os pilotos abaixo serviram só para ver se o teste é válido. Vi os placares de
    8 425 fora dos filtros (Elo, variante, robô), 46 curtas, **15 842 usadas**. Resultado: 2 395 lances em 2 031 posições, 20,5 KB.
    Os primeiros lances mais comuns: e4 47%, d4 33%, Cf3 12%, c4 5%.
 5. A rodada decisiva (400 partidas) é uma rodada **nova**, depois destas emendas, com o livro acima.
+
+---
+
+# Resultado da rodada decisiva (400 partidas) e emenda 2 (decisão do usuário), escritas ANTES de qualquer dado ou rodada nova
+
+## Resultado
+
+Livro à mão + real (104 jogadores, Elo ≥ 2300, 15 842 partidas) contra o livro à mão, Avançado com margem 30, 20000+200, sem `Seed`:
+**+128 =136 −136, 49,0%, diferença de Elo −7 (de −35 a +21)**, 400 partidas distintas, zero lances ilegais, estouros de tempo ou travadas.
+Log: `logs/livro-real-contra-escrito-400p-tc20000+200.log`. O limite inferior (−35) ficou abaixo de 0 e abaixo até da faixa de
+confirmação (−25 a 0): **pelo protocolo, esse livro não entra.**
+
+Diagnóstico (200 sorteios por livro; Stockfish 19, profundidade 12, nas posições em que o livro termina; não decide nada):
+
+| Livro | Sequências distintas | Prefixos distintos de 8 meios-lances | Comprimento médio | Avaliação média (brancas) | Com \|avaliação\| > 100 |
+|---|---|---|---|---|---|
+| à mão | 32 | 32 | 7,5 | +11 cp | 2 (1%) |
+| à mão + real | 161 | 146 | 9,2 | +25 cp | 4 (2%) |
+
+O livro real joga aberturas bem mais variadas e as saídas continuam equilibradas. Isso não é ganho de força.
+
+## Emenda 2: o que o usuário decidiu
+
+"Baixar mais partidas e testar mais; incluir jogadores muito bons (Carlsen, Fischer) e também mais fracos; se não ficar claramente
+melhor, deixar o motor como está e **guardar** o que foi achado para usar quando for bom; implementar só quando ajudar o motor."
+Como vou fazer, e o que não consigo:
+
+1. **Mais dados.** Retomo o download do ranking (pula o que já baixou) e acrescento contas de super-GMs do Lichess (Carlsen e outros
+   que existirem e tiverem título GM, conferidos pela API). Limite de tempo: cerca de 90 minutos de download; uso o que estiver
+   completo, como antes, e registro os números.
+2. **Fischer não está ao meu alcance.** O Lichess só tem partidas jogadas nele; as partidas históricas (Fischer e outros) vivem em
+   outras fontes que este ambiente não alcança, e cujas licenças eu não li. Os "jogadores muito bons" aqui são os do Lichess,
+   inclusive super-GMs.
+3. **Variantes por nível de Elo, sobre os mesmos dados** (sem novo download): Elo mínimo 2300 (já medido: −7), **2500** e **2700**
+   dos dois lados. Com os dados maiores, a variante de 2300 se repete.
+4. **Jogadores fracos.** Não há como sortear "jogadores aleatórios" no Lichess sem listar contas de pessoas comuns, e eu não
+   guardo nomes. Além disso, partidas fracas trazem lances ruins de abertura, que o livro copiaria (a frequência de um lance
+   não mede se ele é bom). Por isso **não** incluo partidas fracas nos livros testados. Se o usuário quiser mesmo assim, a
+   variante é "Elo ≥ 1800", que também dá para fazer com os dados que já baixei se eu relaxar o filtro (preciso baixar de
+   novo com outro critério de jogadores). Fica registrado como não testado.
+5. **Mesmo teste e mesma regra:** 400 partidas, Avançado com margem 30, 20000+200, sem `Seed`, contra o livro à mão. Como vou
+   testar várias variantes, **uma variante só entra se passar duas vezes**: limite inferior > 0 na primeira rodada **e** em
+   uma rodada de confirmação com partidas novas (mesmo teste, outro sorteio). Isso evita escolher a sorte.
+6. **Guardar o que foi achado, fora do motor.** Mesmo que nenhuma variante entre, o repositório guarda as **contagens de lances
+   por posição** (sem nome, sem id de partida, sem PGN), em `tools/livro/dados/`, para refazer livros com outros limites sem
+   baixar tudo de novo, e os scripts de download e de montagem. O app entregue não usa o livro real enquanto nenhuma variante passar.
+7. **Aviso sobre o poder do teste.** Com 400 partidas a margem é de uns ±28 Elo. Um livro que ajude 10 a 20 Elo, o que seria
+   um bom resultado para o motor, **não aparece** nessa medida. Um resultado "sem ganho" quer dizer "não achamos ganho
+   acima de uns 30 Elo", não "não ajuda".
+8. As partidas dos *broadcasts* oficiais do Lichess (torneios de mesa) têm licença CC BY-SA 4.0 (a base do Lichess diz isso),
+   diferente da CC0 do resto. **Não uso broadcasts** nesta fase, para não misturar licenças.
