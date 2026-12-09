@@ -23,7 +23,7 @@ const stats = new Map();   // chave da posição -> Map(uci -> contagem)
 const fenOf = new Map();   // chave da posição -> um FEN dela
 const vistos = new Set(), conta = { arquivos: 0, lidas: 0, repetidas: 0, filtradas: 0, curtas: 0, sanRuim: 0, usadas: 0 };
 
-for (const f of fs.readdirSync(dir).filter((n) => /^[pe]\d+\.pgn$/.test(n)).sort()) {
+for (const f of fs.readdirSync(dir).filter((n) => /^[pet]\d+\.pgn$/.test(n)).sort()) {
   conta.arquivos++;
   for (const g of parsePgn(fs.readFileSync(path.join(dir, f), 'utf8'))) {
     conta.lidas++;

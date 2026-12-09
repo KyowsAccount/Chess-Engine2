@@ -185,7 +185,8 @@ Todas as rodadas: 400 partidas distintas, zero lances ilegais, estouros de tempo
 
 Logs: `logs/livro-completo-elo{2300,2500,2700}-contra-escrito-…` e `…-confirmacao-…`. Dos seis livros testados (três com 104 jogadores e três
 com os dados completos), **nenhum** passou na regra. Os dois de Elo mais alto, com os dados completos, apontam para um ganho pequeno, de uns
-**+15 Elo**, mas o intervalo de 95% ainda inclui o zero (limite inferior −5), então a medida não o estabelece.
+**+15 Elo**, mas o intervalo de 95% ainda inclui o zero (limite inferior −5), então a medida não o estabelece. Esses dois são os melhores de seis variantes
+testadas, então **o número tende a estar inflado pela escolha**.
 
 **O que isso quer dizer, sem exagero:** não achamos ganho acima de uns 30 Elo; um ganho real de 10 a 15 Elo não aparece com 800 partidas (margem de
 ±20). Para decidir se esses +15 existem seriam necessárias cerca de 3 000 partidas novas por livro, uns 100 minutos de máquina, com a hipótese
@@ -197,8 +198,24 @@ já escolhida de antemão (o livro de Elo ≥ 2700, o menor, 15 KB). Não fiz is
 - `tools/livro/dados/contagens-elo{2300,2500,2700}.js.gz` (134 KB no total): lances e contagens por posição, até 12 meios-lances, com limites
   permissivos (≥ 2 jogadas), sem nomes, ids de partida nem PGN. Servem para refazer livros com outros limites sem baixar tudo de novo.
 - Os logs das rodadas. O app entregue **não usa** o livro real: o código de integração (pesos no sorteio, montagem da árvore no worker, a opção
-  `Book` do adaptador de níveis) foi retirado do app; ele está no histórico desta branch, no commit `da230c4`, e `tools/livro/LEIAME.md` diz como religá-lo.
+  `Book` do adaptador de níveis) foi retirado do app; ele está em `tools/livro/integracao.patch` (e, enquanto a branch existir, até o commit `377fae8`), e `tools/livro/LEIAME.md` diz como religá-lo.
 
 **O que não foi feito:** partidas de Fischer (fora do alcance deste ambiente e das licenças que li); partidas de jogadores fracos (decisão explicada na
 emenda 2, item 4); partidas de *broadcasts* (licença CC BY-SA); o teste em nível por tempo (Forte e Máximo), onde o livro poderia pesar mais; mais de
 800 partidas por variante.
+
+---
+
+# Emenda 4: jogadores de todos os níveis ("bons e ruins"), registrada ANTES de baixar
+
+**Correção.** Na emenda 2 (item 4) escrevi que não havia como sortear "jogadores aleatórios" sem listar contas de pessoas comuns. Estava errado:
+a API de torneios do Lichess (`/api/tournament/{id}/games`) devolve as partidas de uma arena aberta, com jogadores de todos os níveis, sem eu escolher
+ninguém (teste: uma arena de bullet trouxe 1 186 partidas, Elo de 776 a 2 567, mediana 1 912). Como o usuário pediu esse teste, faço.
+
+**Variante única, "torneios abertos":** partidas de até 20 arenas finalizadas (a lista que a API dá), padrão, valendo Elo, ritmos bullet, blitz e rapid
+(sem ultrabullet), os dois jogadores com Elo ≥ 1200 (corta contas novas e lixo), sem robôs, mesmos limites (12 meios-lances, ≥ 8 jogadas, ≥ 3%).
+**Mesmo teste** (400 partidas, Avançado com margem 30, 20000+200, sem `Seed`, contra o livro à mão) e **mesma regra** (confirmação na faixa de −25 a 0;
+só entra com o limite inferior das 800 acima de 0 e a confirmação positiva). É uma variante só, para não aumentar mais o número de testes (sete no total).
+Meu palpite, registrado antes: não vai ganhar dos livros de jogadores fortes, porque os lances mais jogados por jogadores comuns incluem aberturas fracas
+(a frequência não mede se o lance é bom). Se der diferente, vale como resultado.
+Os PGN e os nomes ficam fora do repositório; as contagens vão para `tools/livro/dados/`.

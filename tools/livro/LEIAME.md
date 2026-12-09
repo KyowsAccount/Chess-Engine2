@@ -22,7 +22,7 @@ Partidas de *broadcasts* têm outra licença (CC BY-SA 4.0) e não foram usadas.
 
 ## Como religar o livro no app (se um dia passar na medida)
 
-O código de integração foi retirado do app e está no commit `da230c4` desta branch (`git show da230c4 -- app/`): `addTree` em `app/src/core.js`
+O código de integração foi retirado do app. Está em **`tools/livro/integracao.patch`** (`git apply tools/livro/integracao.patch`, conferido: aplica limpo no estado atual; é a diferença entre o app das setas e o último commit com a integração, `377fae8`) e, enquanto a branch existir, nesses commits. O patch inclui: `addTree` em `app/src/core.js`
 (monta a árvore por cima do livro à mão, com pesos), `pickBook` em `app/src/levels.js` (sorteio ponderado), o terceiro argumento de `buildBook` no worker,
 `bookWeights` em `main.js`, a opção `Book` do adaptador `app/test/levels_uci.cjs` e os testes de `book.test.cjs`/`levels.test.cjs`. O teste que decide é o de
 `fase6.md`: 400 partidas, Avançado com `margin` 30 em 3 linhas, 20000+200, sem `Seed`, `--random-plies 0`, contra o livro à mão, com confirmação.
