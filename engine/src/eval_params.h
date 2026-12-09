@@ -136,4 +136,8 @@ constexpr int EVAL_EG[6][64] = {
     },
 };
 
+// Pesos dos termos de EvalTerm (eval.h), no meio-jogo e no final. Zeros = só as tabelas de casas.
+constexpr int EVAL_EXTRA_MG[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+constexpr int EVAL_EXTRA_EG[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+
 }  // namespace chess

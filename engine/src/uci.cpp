@@ -331,6 +331,14 @@ void uci_loop() {
       session.stop_and_join();
       Position copy = pos;
       out("eval static " + std::to_string(evaluate(copy)) + " qs " + std::to_string(quiescence_score(copy)));
+    } else if (cmd == "evalfeat") {
+      // Depuração: contagem de cada termo de EvalTerm (brancas menos pretas), usada pelo ajuste da avaliação (tools/avaliacao).
+      session.stop_and_join();
+      int counts[EVAL_TERMS];
+      eval_term_counts(pos, counts);
+      std::string line = "evalfeat";
+      for (int i = 0; i < EVAL_TERMS; ++i) line += " " + std::to_string(counts[i]);
+      out(line);
     }
     // Comandos desconhecidos: ignorados, como manda o UCI.
   }

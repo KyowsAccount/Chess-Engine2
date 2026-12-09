@@ -7,8 +7,9 @@
 // posição depois do meio-lance 12, sem xeque, último lance sem captura nem promoção, e avaliação estática IGUAL à da busca de capturas
 // (comando `eval` do motor) para quem joga E para o lado trocado (tranquila dos dois lados; emenda 5). No máximo 10 posições por partida, sorteadas com semente fixa.
 //
-// Registro de 76 bytes: partida u32 | resultado u8 (0 pretas, 1 empate, 2 brancas) | quem joga u8 (0 brancas) | fase u8 | n u8 |
-//   32 x u16 (casa-índice da peça: (tipo-1)*64 + casa vista das brancas, com 0x8000 se for peça preta; 0xFFFF = vazio) | avaliação do motor i32 (de quem joga).
+// Registro de 92 bytes: partida u32 | resultado u8 (0 pretas, 1 empate, 2 brancas) | quem joga u8 (0 brancas) | fase u8 | n u8 |
+//   32 x u16 (casa-índice da peça: (tipo-1)*64 + casa vista das brancas, com 0x8000 se for peça preta; 0xFFFF = vazio) | avaliação do motor i32 (de quem joga) |
+//   16 x i8: contagem de cada termo de EvalTerm (brancas menos pretas), pedida ao motor (comando `evalfeat`). Também escreve SAIDA.bin.fens (um FEN por registro, na mesma ordem; fora do repositório).
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
@@ -16,7 +17,7 @@ const readline = require('node:readline');
 const { loadCore } = require('../../app/test/helpers.cjs');
 const { parsePgn, sanToUci } = require('../../app/src/pgn.js');
 
-const MIN_ELO = 2300, MIN_PLIES = 14, FIRST_PLY = 12, MAX_PER_GAME = 10, RECORD = 76;
+const MIN_ELO = 2300, MIN_PLIES = 14, FIRST_PLY = 12, MAX_PER_GAME = 10, RECORD = 92, NTERMS = 16;
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const [dir, out, motor = path.join(__dirname, '../../build/chess_engine')] = process.argv.slice(2);
 if (!dir || !out) { console.error('Uso: node tools/avaliacao/extrair.cjs PASTA_COM_OS_PGN SAIDA.bin [MOTOR]'); process.exit(2); }
@@ -28,8 +29,21 @@ const rng = (() => { let a = 20261209; return () => { a = (a + 0x6D2B79F5) >>> 0
 // motor em segundo plano: manda "position fen" + "eval" de um lote e lê as respostas
 const eng = spawn(motor, [], { stdio: ['pipe', 'pipe', 'inherit'] });
 const lines = readline.createInterface({ input: eng.stdout });
-const waiting = [];
-lines.on('line', (l) => { if (l.startsWith('eval ') && waiting.length) waiting.shift()(l); });
+const waiting = [], waitingFeat = [];
+lines.on('line', (l) => {
+  if (l.startsWith('evalfeat ') && waitingFeat.length) waitingFeat.shift()(l);
+  else if (l.startsWith('eval ') && waiting.length) waiting.shift()(l);
+});
+async function feats(fens) {   // contagens dos termos de EvalTerm para cada FEN
+  const res = [];
+  for (let i = 0; i < fens.length; i += 200) {
+    const lote = fens.slice(i, i + 200);
+    const ps = lote.map(() => new Promise((ok) => waitingFeat.push(ok)));
+    eng.stdin.write(lote.map((f) => `position fen ${f}\nevalfeat\n`).join(''));
+    for (let k = 0; k < lote.length; k++) res.push((await ps[k]).split(' ').slice(1).map(Number));
+  }
+  return res;
+}
 async function evals(fens) {
   const res = [];
   for (let i = 0; i < fens.length; i += 200) {
@@ -45,7 +59,7 @@ async function evals(fens) {
   return res;
 }
 
-function registro(buf, off, game, result, fen, estatica) {
+function registro(buf, off, game, result, fen, estatica, termos) {
   const [placement, stm] = fen.split(' ');
   buf.writeUInt32LE(game, off); buf.writeUInt8(result, off + 4); buf.writeUInt8(stm === 'w' ? 0 : 1, off + 5);
   let fase = 0, n = 0, rank = 7, file = 0;
@@ -61,12 +75,13 @@ function registro(buf, off, game, result, fen, estatica) {
   buf.writeUInt8(Math.min(fase, 24), off + 6); buf.writeUInt8(n, off + 7);
   for (let i = 0; i < 32; i++) buf.writeUInt16LE(slots[i], off + 8 + 2 * i);
   buf.writeInt32LE(estatica, off + 72);
+  for (let i = 0; i < NTERMS; i++) buf.writeInt8(termos[i], off + 76 + i);
 }
 
 (async () => {
   const files = fs.readdirSync(dir).filter((n) => /^[pe]\d+\.pgn$/.test(n)).sort();
   const seen = new Set(), cont = { arquivos: files.length, lidas: 0, filtradas: 0, usadas: 0, candidatas: 0, tranquilas: 0, gravadas: 0, sanRuim: 0 };
-  const chunks = []; let gameNo = 0;
+  const chunks = [], fenLines = []; let gameNo = 0;
   for (const f of files) {
     for (const g of parsePgn(fs.readFileSync(path.join(dir, f), 'utf8'))) {
       cont.lidas++;
@@ -96,8 +111,9 @@ function registro(buf, off, game, result, fen, estatica) {
       for (let i = quiet.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [quiet[i], quiet[j]] = [quiet[j], quiet[i]]; }   // sorteio com semente fixa
       const pick = quiet.slice(0, MAX_PER_GAME);
       if (pick.length) {
+        const tf = await feats(pick.map((i) => cand[i]));
         const buf = Buffer.alloc(RECORD * pick.length);
-        pick.forEach((i, n) => registro(buf, n * RECORD, gameNo, res, cand[i], ev[i][0]));
+        pick.forEach((i, n) => { registro(buf, n * RECORD, gameNo, res, cand[i], ev[i][0], tf[n]); fenLines.push(cand[i]); });
         chunks.push(buf); cont.gravadas += pick.length;
       }
       gameNo++;
@@ -106,6 +122,7 @@ function registro(buf, off, game, result, fen, estatica) {
   eng.stdin.end(); eng.kill();
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, Buffer.concat(chunks));
+  fs.writeFileSync(out + '.fens', fenLines.join('\n') + '\n');
   fs.writeFileSync(out + '.json', JSON.stringify({ ...cont, partidas: gameNo, registro: RECORD, minElo: MIN_ELO, primeiroLance: FIRST_PLY, maxPorPartida: MAX_PER_GAME }, null, 2));
   console.log(JSON.stringify(cont), `\n${(fs.statSync(out).size / 1e6).toFixed(1)} MB em ${out}`);
 })().catch((e) => { console.error(e); process.exit(1); });

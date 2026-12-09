@@ -11,8 +11,8 @@ import sys
 
 import numpy as np
 
-DTYPE = np.dtype([('game', '<u4'), ('res', 'u1'), ('stm', 'u1'), ('fase', 'u1'), ('n', 'u1'), ('p', '<u2', 32), ('est', '<i4')])
-assert DTYPE.itemsize == 76
+DTYPE = np.dtype([('game', '<u4'), ('res', 'u1'), ('stm', 'u1'), ('fase', 'u1'), ('n', 'u1'), ('p', '<u2', 32), ('est', '<i4'), ('ex', 'i1', 16)])
+assert DTYPE.itemsize == 92
 
 
 def carregar(caminho):
@@ -29,7 +29,10 @@ def ler_params(caminho):
         assert len(nums) == 384, (nome, len(nums))
         out[nome] = np.array(nums, dtype=np.int64)
     out['EVAL_TEMPO'] = int(re.search(r'EVAL_TEMPO\s*=\s*(-?\d+)', t).group(1))
-    return out['EVAL_MG'], out['EVAL_EG'], out['EVAL_TEMPO']
+    for nome in ('EVAL_EXTRA_MG', 'EVAL_EXTRA_EG'):
+        m = re.search(r'constexpr int %s\[16\] = \{(.*?)\};' % nome, t, re.S)
+        out[nome] = np.array([int(x) for x in re.findall(r'-?\d+', m.group(1))] if m else [0] * 16, dtype=np.int64)
+    return out['EVAL_MG'], out['EVAL_EG'], out['EVAL_TEMPO'], out['EVAL_EXTRA_MG'], out['EVAL_EXTRA_EG']
 
 
 def decompor(rec, espelho=True):
@@ -48,11 +51,16 @@ def decompor(rec, espelho=True):
     return idx, sinal
 
 
-def avaliar(rec, mg, eg, tempo, espelho=True, sinal_tempo=1):
-    """Avaliação estática do motor, de quem joga, para todos os registros. Divisão inteira truncando para zero, como no C++."""
+def avaliar(rec, mg, eg, tempo, xmg=None, xeg=None, espelho=True, sinal_tempo=1):
+    """Avaliação estática do motor, de quem joga, para todos os registros. Divisão inteira truncando para zero, como no C++.
+    xmg/xeg: pesos dos 16 termos de EvalTerm (contagens em rec['ex'])."""
     idx, sinal = decompor(rec, espelho)
     smg = (mg[idx] * sinal).sum(axis=1)
     seg = (eg[idx] * sinal).sum(axis=1)
+    if xmg is not None:
+        ex = rec['ex'].astype(np.int64)
+        smg = smg + ex @ np.asarray(xmg, dtype=np.int64)
+        seg = seg + ex @ np.asarray(xeg, dtype=np.int64)
     fase = np.minimum(rec['fase'].astype(np.int64), 24)
     bruto = smg * fase + seg * (24 - fase)
     brancas = np.sign(bruto) * (np.abs(bruto) // 24)
@@ -61,22 +69,27 @@ def avaliar(rec, mg, eg, tempo, espelho=True, sinal_tempo=1):
 
 def conferir(posicoes, params):
     rec = carregar(posicoes)
-    mg, eg, tempo = ler_params(params)
+    mg, eg, tempo, xmg, xeg = ler_params(params)
     ok = True
-    d = np.abs(avaliar(rec, mg, eg, tempo) - rec['est'])
+    d = np.abs(avaliar(rec, mg, eg, tempo, xmg, xeg) - rec['est'])
     print(f'modelo contra o motor em {len(rec)} posições: diferença máxima {d.max()} cp, posições com diferença {(d > 0).sum()}')
     ok &= bool(d.max() <= 1)
     if tempo == 0:
         mg2 = mg.copy(); eg2 = eg.copy()
         sem_tempo = 'sem efeito com EVAL_TEMPO = 0 (pulado)'
     else:
-        d3 = np.abs(avaliar(rec, mg, eg, tempo, sinal_tempo=-1) - rec['est'])
+        d3 = np.abs(avaliar(rec, mg, eg, tempo, xmg, xeg, sinal_tempo=-1) - rec['est'])
         sem_tempo = f'sinal do tempo trocado: máx {d3.max()} cp em {(d3 > 0).mean() * 100:.1f}% das posições'
         ok &= bool(d3.max() > 1)
-    d2 = np.abs(avaliar(rec, mg, eg, tempo, espelho=False) - rec['est'])
+    d2 = np.abs(avaliar(rec, mg, eg, tempo, xmg, xeg, espelho=False) - rec['est'])
     print(f'controle negativo (sem o espelho das pretas): diferença máxima {d2.max()} cp em {(d2 > 0).mean() * 100:.1f}% das posições (TEM de falhar)')
     print(f'controle negativo ({sem_tempo})')
     ok &= bool(d2.max() > 1 and (d2 > 0).mean() > 0.5)
+    if xmg.any() or xeg.any():   # controle negativo dos termos novos: zerar um peso tem de falhar a conferência
+        xmg2 = xmg.copy(); xeg2 = xeg.copy(); k = int(np.argmax(np.abs(xmg) + np.abs(xeg))); xmg2[k] = 0; xeg2[k] = 0
+        d4 = np.abs(avaliar(rec, mg, eg, tempo, xmg2, xeg2) - rec['est'])
+        print(f'controle negativo (peso do termo {k} zerado): diferença máxima {d4.max()} cp em {(d4 > 0).mean() * 100:.1f}% das posições (TEM de falhar)')
+        ok &= bool(d4.max() > 1)
     print('CONFERÊNCIA OK' if ok else 'CONFERÊNCIA FALHOU')
     return ok
 

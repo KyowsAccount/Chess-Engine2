@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Ajusta a avaliação do motor com partidas reais (ajuste de Texel). Protocolo: tools/medicoes/fase7.md.
 
-Uso: python3 ajustar.py POSICOES.bin SAIDA_eval_params.h [RESULTADOS.json] [--eval-params engine/src/eval_params.h]
+Uso: python3 ajustar.py POSICOES.bin SAIDA_eval_params.h [RESULTADOS.json] [--eval-params engine/src/eval_params.h] [--so-tabelas]
+  --so-tabelas: não ajusta os termos novos (só tabelas de casas e tempo), para comparar com a v1 no mesmo conjunto de posições.
 
-- Modelo (igual ao do motor): 6 x 64 valores de meio-jogo e 6 x 64 de final (material embutido), misturados pela fase (0 a 24), mais um bônus de tempo.
+- Modelo (igual ao do motor): 6 x 64 valores de meio-jogo e 6 x 64 de final (material embutido), misturados pela fase (0 a 24), mais um bônus de tempo e os 16 termos de EvalTerm
+  (cada um com peso de meio-jogo e de final). Parâmetros: [MG 384][EG 384][tempo][extra MG 16][extra EG 16] = 801.
 - Rótulo: resultado pelo lado das brancas (1, 0,5, 0). Perda: entropia cruzada com sigmoide(a * avaliação), a = K * ln(10) / 400.
 - Âncora/regularização: puxa cada número para o valor da avaliação ATUAL (L2). A força (lam) e o K são escolhidos na VALIDAÇÃO.
 - Partidas separadas em treino (80%), validação (10%) e teste (10%) por número da partida; o teste só é lido no fim, para relatar.
@@ -23,7 +25,8 @@ LN10_400 = np.log(10) / 400
 
 
 def matriz(rec):
-    """Matriz esparsa N x 769 em que score_brancas = X @ w (sem o truncamento inteiro). Colunas: 0..383 meio-jogo, 384..767 final, 768 tempo."""
+    """Matriz esparsa N x 801 em que score_brancas = X @ w (sem o truncamento inteiro). Colunas: 0..383 meio-jogo, 384..767 final, 768 tempo,
+    769..784 termos novos no meio-jogo, 785..800 termos novos no final."""
     n = len(rec)
     idx, sinal = modelo.decompor(rec)
     fase = np.minimum(rec['fase'].astype(np.float64), 24)
@@ -34,7 +37,9 @@ def matriz(rec):
     r = np.concatenate([linhas[ocupado], linhas[ocupado], np.arange(n)])
     c = np.concatenate([idx[ocupado], 384 + idx[ocupado], np.full(n, 768)])
     v = np.concatenate([a_mg[ocupado], a_eg[ocupado], np.where(rec['stm'] == 0, 1.0, -1.0)])
-    return sparse.csr_matrix((v, (r, c)), shape=(n, 769))
+    base = sparse.csr_matrix((v, (r, c)), shape=(n, 769))
+    ex = rec['ex'].astype(np.float64)
+    return sparse.hstack([base, sparse.csr_matrix(ex * (fase / 24)[:, None]), sparse.csr_matrix(ex * ((24 - fase) / 24)[:, None])], format='csr')
 
 
 def rotulo(rec):
@@ -68,10 +73,6 @@ def arredondar(w):
     return np.rint(w).astype(np.int64)
 
 
-def para_modelo(w):
-    return w[:384], w[384:768], w[768]
-
-
 def maiores_medio(mg, eg):
     """Média dos valores de cavalo, bispo, torre e dama (blocos 64..319), nas 64 casas e nas duas fases."""
     return float(np.concatenate([np.asarray(mg)[64:320], np.asarray(eg)[64:320]]).mean())
@@ -79,6 +80,7 @@ def maiores_medio(mg, eg):
 
 def escrever_header(caminho, w, cabecalho):
     mg, eg, tempo = w[:384], w[384:768], int(w[768])
+    xmg, xeg = w[769:785], w[785:801]
     pecas = 'PNBRQK'
 
     def tabela(nome, v):
@@ -90,7 +92,11 @@ def escrever_header(caminho, w, cabecalho):
             s += '    },\n'
         return s + '};\n'
 
-    texto = cabecalho + '#pragma once\n\nnamespace chess {\n\n' + f'constexpr int EVAL_TEMPO = {tempo};\n\n' + tabela('EVAL_MG', mg) + '\n' + tabela('EVAL_EG', eg) + '\n}  // namespace chess\n'
+    def lista(nome, v):
+        return f'constexpr int {nome}[16] = {{' + ', '.join(str(int(x)) for x in v) + '};\n'
+
+    extras = ('// Pesos dos termos de EvalTerm (eval.h), no meio-jogo e no final.\n' + lista('EVAL_EXTRA_MG', xmg) + lista('EVAL_EXTRA_EG', xeg))
+    texto = cabecalho + '#pragma once\n\nnamespace chess {\n\n' + f'constexpr int EVAL_TEMPO = {tempo};\n\n' + tabela('EVAL_MG', mg) + '\n' + tabela('EVAL_EG', eg) + '\n' + extras + '\n}  // namespace chess\n'
     open(caminho, 'w', encoding='utf-8').write(texto)
 
 
@@ -101,12 +107,15 @@ def main():
     params = sys.argv[sys.argv.index('--eval-params') + 1] if '--eval-params' in sys.argv else 'engine/src/eval_params.h'
 
     rec = modelo.carregar(posicoes)
-    mg0, eg0, tempo0 = modelo.ler_params(params)
-    w0 = np.concatenate([mg0, eg0, [tempo0]]).astype(np.float64)
+    so_tabelas = '--so-tabelas' in sys.argv
+    mg0, eg0, tempo0, xmg0, xeg0 = modelo.ler_params(params)
+    w0 = np.concatenate([mg0, eg0, [tempo0], xmg0, xeg0]).astype(np.float64)
     r_all = rotulo(rec)
     g = rec['game'] % 10
     sel = {'treino': g >= 2, 'validacao': g == 1, 'teste': g == 0}
     X = matriz(rec)
+    if so_tabelas:   # v1: os termos novos ficam fora do ajuste (colunas zeradas)
+        X = X.tolil(); X[:, 769:] = 0; X = X.tocsr()
     parte = {k: (X[m], r_all[m]) for k, m in sel.items()}
     print({k: int(m.sum()) for k, m in sel.items()}, 'posições')
 
@@ -139,6 +148,7 @@ def main():
     wa = arredondar(wa)
     mat = lambda mgv, egv: {n: (float(np.mean(mgv[i * 64:(i + 1) * 64])), float(np.mean(egv[i * 64:(i + 1) * 64]))) for i, n in enumerate('PNBRQK')}
     print(f'valor médio das peças maiores: atual {base_peao:.1f}, ajustado {ajust_peao:.1f} -> fator de âncora {fator:.3f}')
+    print('termos novos (ancorados, arredondados; meio-jogo | final):'); print('  ', list(map(int, wa[769:785])), '|', list(map(int, wa[785:801])))
     print('médias por peça (meio-jogo, final): atual', {k: tuple(round(x) for x in v) for k, v in mat(mg0, eg0).items()})
     print('                                     ajustado', {k: tuple(round(x) for x in v) for k, v in mat(w[:384], w[384:768]).items()})
     print('                                     ancorado', {k: tuple(round(x) for x in v) for k, v in mat(wa[:384], wa[384:768]).items()}, 'tempo', int(wa[768]))
@@ -150,7 +160,7 @@ def main():
         print(f'  {nome:<10} atual {rel[nome]["atual"]:.5f}   ajustada {rel[nome]["ajustada"]:.5f}   ancorada+arredondada {rel[nome]["ancorada_arredondada"]:.5f}   (N = {Xs.shape[0]})')
 
     cab = ('// Valores da avaliação estática, AJUSTADOS com partidas reais (Fase 7, tools/medicoes/fase7.md; gerado por tools/avaliacao/ajustar.py: não edite à mão).\n'
-           f'// Dados: {len(rec)} posições tranquilas de partidas do Lichess entre jogadores com Elo >= 2300. K = {K:.3f}, regularização lam = {lam}, fator de âncora {fator:.3f}.\n'
+           f'// Dados: {len(rec)} posições tranquilas de partidas do Lichess entre jogadores com Elo >= 2300. K = {K:.3f}, regularização lam = {lam}, fator de âncora {fator:.3f}{", só tabelas de casas e tempo" if so_tabelas else ", tabelas de casas, tempo e termos de EvalTerm"}.\n'
            '// Tabelas de valor de cada peça em cada casa, no meio-jogo (EVAL_MG) e no final (EVAL_EG), em centipeões, com o material embutido.\n'
            '// Índice: [tipo da peça: P N B R Q K][casa vista das brancas, a1 = 0]. Peças pretas leem a mesma tabela espelhada (casa ^ 56). EVAL_TEMPO vale para quem joga.\n')
     escrever_header(saida, wa, cab)
@@ -158,7 +168,7 @@ def main():
     if json_out:
         json.dump({'posicoes': len(rec), 'K': K, 'lam': lam, 'grade': [dict(zip(['lam', 'treino', 'validacao', 'validacao_arredondada', 'iteracoes'], map(float, t))) for t in resultados],
                    'fator_ancora': fator, 'maiores_medio_atual': base_peao, 'maiores_medio_ajustado': ajust_peao, 'tempo': int(wa[768]),
-                   'material_atual': mat(mg0, eg0), 'material_ajustado': mat(w[:384], w[384:768]), 'material_ancorado': mat(wa[:384], wa[384:768]), 'perdas': rel}, open(json_out, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
+                   'material_atual': mat(mg0, eg0), 'material_ajustado': mat(w[:384], w[384:768]), 'material_ancorado': mat(wa[:384], wa[384:768]), 'termos_mg': list(map(int, wa[769:785])), 'termos_eg': list(map(int, wa[785:801])), 'so_tabelas': so_tabelas, 'perdas': rel}, open(json_out, 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
 
 
 if __name__ == '__main__':
