@@ -1,0 +1,14 @@
+# 2026-12-09T18:22:48Z  commit 9b842bb  4 núcleos
+# versão: v2 (c314a00ce37d)  referência: base7 (74622b078212)
+# comando: tools/target/release/chess-tools play --engine1 /tmp/claude-0/s/730983489989/scratchpad/versoes7/v2 --engine2 /tmp/claude-0/s/730983489989/scratchpad/versoes7/base7 --games 400 --tc 1000+20 --seed 1000 --concurrency 3
+
+400 partidas, relógio 1000+20 ms por lado, abertura aleatória de 6 meios-lances, semente 1000
+motor 1: Mapinguari 0.4 | /tmp/claude-0/s/730983489989/scratchpad/versoes7/v2 | opções: (padrão)
+motor 2: Mapinguari 0.4 | /tmp/claude-0/s/730983489989/scratchpad/versoes7/base7 | opções: (padrão)
+
+Jogo   3 (motor 1 de brancas): motor 1 vence por xeque-mate em 71 meios-lances
+Jogo   1 (motor 1 de brancas): motor 2 vence por xeque-mate em 104 meios-lances
+Jogo   2 (motor 1 de pretas ): motor 1 vence por xeque-mate em 88 meios-lances
+Jogo   6 (motor 1 de pretas ): motor 1 vence por xeque-mate em 112 meios-lances
+Jogo   4 (motor 1 de pretas ): motor 1 vence por xeque-mate em 166 meios-lances
+Jogo   5 (motor 1 de brancas): motor 1 vence por xeque-mate em 133 meios-lances
