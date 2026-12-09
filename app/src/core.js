@@ -81,8 +81,8 @@ function makeCore(b64) {
 
   // Constrói o livro: posição (chave) -> lances seguintes; posição depois de um lance de livro -> nome.
   // Linhas gerais vêm antes das específicas; cada ponto de ramificação tem uma linha curta com o nome certo.
-  function buildBook(lines, startFen) {
-    const next = {}, names = {}, errors = [];
+  function buildBook(lines, startFen, tree = '') {
+    const next = {}, names = {}, errors = [], weights = {};
     for (const [name, text] of lines) {
       let fen = startFen;
       const tokens = text.split(' ');
@@ -100,7 +100,32 @@ function makeCore(b64) {
         if (i === tokens.length - 1 || !(keyOf(fen) in names)) names[keyOf(fen)] = name;
       }
     }
-    return { next, names, errors };
+    if (tree) addTree(tree, startFen, next, weights, errors);
+    return { next, names, weights, errors };
+  }
+
+  // Livro de partidas reais (book-real.js): árvore "lance:contagem(lances seguintes)". Entra por cima do livro à mão. Nas posições
+  // com dados, o peso de cada lance é a contagem; um lance que só o livro à mão tem fica com o menor peso dali (continua possível,
+  // mas raro). Fora dos dados, o livro à mão vale como antes: weights[chave] não existe e todos os lances pesam igual.
+  function addTree(tree, startFen, next, weights, errors) {
+    const toks = tree.match(/[a-h][1-8][a-h][1-8][qrbn]?:\d+|\(|\)/g) || [];
+    let i = 0;
+    const skip = () => { let d = 0; do { if (toks[i] === '(') d++; else if (toks[i] === ')') d--; i++; } while (d > 0 && i < toks.length); };
+    const visit = (fen) => {
+      const key = keyOf(fen), real = [];
+      while (i < toks.length && toks[i] !== ')') {
+        const [uci, n] = toks[i++].split(':');
+        const info = step(fen, uci);
+        if (!info) { errors.push(`livro real: lance ilegal ${uci} em ${fen}`); if (toks[i] === '(') skip(); continue; }
+        real.push([uci, +n]);
+        if (toks[i] === '(') { i++; visit(info.fen); i++; }
+      }
+      if (!real.length) return;
+      const list = real.map((r) => r[0]), w = real.map((r) => r[1]), min = Math.min(...w);
+      for (const u of next[key] || []) if (!list.includes(u)) { list.push(u); w.push(min); }
+      next[key] = list; weights[key] = w;
+    };
+    visit(startFen);
   }
 
   return { legal, step, material, analyze, perft, buildBook };

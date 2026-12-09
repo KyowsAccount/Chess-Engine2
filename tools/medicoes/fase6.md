@@ -61,3 +61,24 @@ Stockfish 19 nas posições em que o livro termina (200 sorteios: média e fatia
 - **Setas do melhor lance (revisão):** **verde** = o melhor lance do analisador escolhido na posição antes do lance;
   **azul** = o lance jogado, quando for diferente. Ligar e desligar por um botão. (Essa leitura de "verde e azul" é minha;
   se você queria outra, é fácil trocar.)
+
+---
+
+# Emendas feitas ANTES da rodada decisiva (depois de pilotos de validade)
+
+Os pilotos abaixo serviram só para ver se o teste é válido. Vi os placares deles e **não** os uso para decidir nada.
+
+1. **Sem `Seed`.** O adaptador reinicia o sorteio a cada partida; com `Seed` fixo as partidas saem todas iguais (piloto de 60
+   partidas: 2 distintas). Sem `Seed`, o sorteio do livro usa a aleatoriedade do sistema: a rodada não é reproduzível
+   pela semente, mas o log guarda todas as partidas. Isso substitui o "semente diferente para cada lado".
+2. **Variedade.** Avançado puro, sem `Seed`, deu 46 partidas distintas em 60 (23% repetidas, acima do limite de 5%), porque
+   depois do livro a busca de profundidade fixa é determinística. Para a rodada decisiva o nível é o **Avançado do protocolo
+   com `margin` 30 em 3 linhas, só no teste** (`Config={"margin":30,"multipv":3}`), igual dos dois lados. O Avançado entregue
+   não tem margem. Piloto desse desenho: 100 partidas, 100 distintas. Escolhi esse desenho por manter o nível do protocolo e
+   dar variedade, e não pelo placar. (Também testei o Casual puro: 100 distintas.)
+3. **Relógio 20000+200.** Com 1000+20 houve estouros de tempo no adaptador (que ignora o relógio e pensa o quanto precisa).
+4. **Dados.** O download foi interrompido por demora (uns 50 s por jogador). Usei os **104 de 294 jogadores** já baixados
+   (ordem alfabética do nome, que não tem relação com a força), do ranking de 2026-12-09: 24 544 partidas lidas, 231 repetidas,
+   8 425 fora dos filtros (Elo, variante, robô), 46 curtas, **15 842 usadas**. Resultado: 2 395 lances em 2 031 posições, 20,5 KB.
+   Os primeiros lances mais comuns: e4 47%, d4 33%, Cf3 12%, c4 5%.
+5. A rodada decisiva (400 partidas) é uma rodada **nova**, depois destas emendas, com o livro acima.
