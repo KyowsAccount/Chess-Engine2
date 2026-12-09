@@ -182,3 +182,25 @@ Log: `logs/ab-v2-contra-base7-400p-tc1000+20-s1000.log` (zero lances ilegais, es
 Instalação: `engine/src/eval_params.h` recebe `tools/avaliacao/resultados/eval_params_v2.h`; `search_baseline.txt` regravado com `--record` (a avaliação mudou de propósito: os LANCES mudaram em 2 das 6 posições, a inicial e a Kiwipete, e os nós
 em todas); os quatro testes do comando `eval` deixaram de depender de números exatos e passaram a verificar propriedades; `scripts/verify.sh` completo: TUDO OK, **sem alterar nenhum teste de rótulo** (`labels.test.cjs`, 51 verificações) nem as
 afirmações do navegador (g4 é Capivarada, `best4 === 'd8h4'`, 1.e4 é Livro).
+
+---
+
+# Níveis depois da avaliação nova (registrado ANTES de remedir)
+
+Sondas, "nível com o motor novo contra o mesmo nível com o motor antigo" (200 partidas, `ENGINE_WASM` troca o WebAssembly, relógio de folga 20000+200, abertura sorteada):
+
+| Nível | Placar do novo | Diferença (95%) |
+|---|---|---|
+| Casual (profundidade 3) | 67,5% (+109 =52 −39) | **+127 (+85 a +172)** |
+| Avançado (profundidade 5) | 65,0% (+81 =98 −21) | **+108 (+74 a +143)** |
+| Intermediário II (Casual + 15% de erro) | 55,2% (+102 =17 −81) | +37 (−9 a +84) |
+| Iniciante I (Casual + 52% de erro) | 44,8% (+55 =69 −76) | −37 (−76 a +2) |
+
+Logs: `logs/sonda7-<nível>-novo-contra-antigo-200p-tc20000+200.log`. Casual e Avançado mudaram bem além da margem (±110 a ±120) do Elo publicado (1370 e 1700), então **não valem mais** e serão remedidos contra o
+Stockfish 19 limitado. Os degraus fracos se mexeram pouco e em direções diferentes (a parte aleatória dilui o ganho de avaliação), então a escada é **refeita em cadeia** em cima do Casual novo.
+Forte e Máximo jogam por tempo e dependem da avaliação: também remedidos.
+
+Bateria, com sementes novas (3000 para o Stockfish, 7000 para a cadeia) para **não sobrescrever os logs da Fase 5**: cadeia com os seis elos (200 partidas, só `Level`); Casual contra o Stockfish 1500 e Avançado contra o 1800 (40 partidas,
+20000+200; a esperança é ~50%, pelos deslocamentos acima); Forte e Máximo contra o 2200 (40 partidas, 30000+3000); e o motor nativo contra o Stockfish 19 limitado em 2000 e 2100 (100 partidas, 2 s + 30 ms; era 1930
+na Fase 5). Mesmo critério: só vale a rodada em que o placar ficou entre 25% e 75% (na cadeia, 15% a 85%, como na Fase 3); fora disso refaz-se contra um Stockfish mais perto, e é dito. Se algum degrau da escada sair
+das metas que o usuário pediu (uns 250, 500, 700, 900 e 1000), o `erro` dele é recalibrado e o valor medido é o do `erro` novo.
