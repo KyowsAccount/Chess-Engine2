@@ -27,12 +27,17 @@ async function simular(ctx) {
   await ctx.route(/lichess\.org\/api\/games\/user\//, (route) => {
     const url = route.request().url(); pedidos.push({ url, accept: route.request().headers().accept });
     const user = decodeURIComponent(url.split('/user/')[1].split('?')[0]);
-    if (user === 'naoexiste') return json(route, 404, { error: 'Not found' });
+    if (user === 'naoexiste' || user === 'bloqueado') return json(route, 404, { error: 'Not found' });   // "bloqueado": as partidas dão 404, mas o perfil existe
     if (user === 'limite') return json(route, 429, 'Too many requests', 'text/plain');
     if (user === 'semrede') return route.abort();
     if (user === 'vazio') return json(route, 200, '', 'application/x-ndjson');
     return json(route, 200, [liGame('abc12345', 'Ana', 'Bia', OPERA, { winner: 'white', status: 'mate' }), liGame('xyz98765', 'Bia', 'Ana', OUTRA, { winner: 'black', status: 'resign' }),
       liGame('var00001', 'Ana', 'Bia', OUTRA, { variant: 'chess960' })].join('\n') + '\n', 'application/x-ndjson');
+  });
+  await ctx.route(/lichess\.org\/api\/user\//, (route) => {          // perfil: o app consulta quando as partidas dão 404
+    const url = route.request().url(); pedidos.push({ url, accept: route.request().headers().accept });
+    const user = decodeURIComponent(url.split('/api/user/')[1]);
+    return user === 'naoexiste' ? json(route, 404, { error: 'Not found' }) : json(route, 200, { id: user.toLowerCase(), username: user });
   });
   await ctx.route(/api\.chess\.com\/pub\/player\//, (route) => {
     const url = route.request().url(); pedidos.push({ url, accept: route.request().headers().accept });
@@ -134,8 +139,19 @@ const ignorarRede = (e) => /Failed to load resource|ERR_FAILED/.test(e);   // o 
   await waitFor(() => S.mode === 'analise' && S.game.fonte === 'Lichess' && S.plies.length === 10);
   check('Lichess: a partida em que o usuário joga de pretas abre com o tabuleiro virado', await page.evaluate(() => S.orientation === 'b' && S.game.pretas.nome === 'Ana'));
 
+  // regressão: depois de buscar um usuário, trocar para PGN não pode herdar o nome buscado (o tabuleiro virava)
+  await abrir(); await fonte('lichess');
+  await page.fill('#user-name', 'Ana'); await page.click('#import-go');
+  await waitFor(() => document.querySelectorAll('#game-list .game').length > 0);
+  await fonte('pgn');
+  await page.fill('#pgn-text', pgnDe('Cris', 'Ana', OUTRA, '1-0') + '\n' + pgnDe('Dani', 'Ana', 'd4 d5 c4 e6', '1-0'));
+  await page.click('#import-go');
+  await page.locator('#game-list .game').first().click();
+  await waitFor(() => S.mode === 'analise' && S.game.fonte === 'PGN' && S.plies.length === 10);
+  check('PGN colado depois de uma busca: o tabuleiro não vira por causa do usuário buscado antes', await page.evaluate(() => S.orientation === 'w'));
+
   // erros de rede e de usuário
-  for (const [usuario, esperado, nome] of [['naoexiste', /não achou esse usuário/, 'usuário inexistente (404)'], ['limite', /um minuto/, 'limite de pedidos (429)'], ['semrede', /conexão/, 'sem rede'], ['vazio', /não tem partidas/, 'sem partidas'], ['a/b', /Escreva o nome/, 'nome inválido']]) {
+  for (const [usuario, esperado, nome] of [['naoexiste', /não achou esse usuário/, 'usuário inexistente (404)'], ['limite', /um minuto/, 'limite de pedidos (429)'], ['bloqueado', /recusou o pedido/, 'pedido recusado (404 nas partidas, perfil existe)'], ['semrede', /conexão/, 'sem rede'], ['vazio', /não tem partidas/, 'sem partidas'], ['a/b', /Escreva o nome/, 'nome inválido']]) {
     await abrir(); await fonte('lichess');
     await page.fill('#user-name', usuario); await page.click('#import-go');
     await waitFor((re) => new RegExp(re).test(document.getElementById('import-msg').textContent) && !document.getElementById('import-go').disabled, esperado.source);

@@ -582,7 +582,7 @@ function syncImport() {
   $('src-pgn').hidden = src !== 'pgn'; $('src-user').hidden = src === 'pgn';
   $('import-go').textContent = src === 'pgn' ? 'Analisar' : 'Buscar partidas';
   $('user-note').textContent = `Os pedidos saem direto do seu navegador para o ${src === 'lichess' ? 'Lichess (lichess.org)' : 'Chess.com (api.chess.com)'}. Nada passa por nós. Só entram partidas de xadrez padrão.`;
-  importToken++; $('import-go').disabled = false; importMsg(''); $('game-list').innerHTML = ''; importList = [];
+  importToken++; importUser = ''; $('import-go').disabled = false; importMsg(''); $('game-list').innerHTML = ''; importList = [];
 }
 function showGameList(list) {
   importList = list;
@@ -590,6 +590,7 @@ function showGameList(list) {
   $('game-list').innerHTML = list.map((g, i) => `<button type="button" class="game" data-i="${i}"><b>${who(g.brancas)} × ${who(g.pretas)}</b><small>${esc(g.resultado)}${g.termino ? ` · ${esc(g.termino)}` : ''}${g.controle ? ` · ${esc(g.controle)}` : ''}${g.ritmo ? ` ${esc(g.ritmo)}` : ''}${g.quando ? ` · ${new Date(g.quando).toLocaleDateString('pt-BR')}` : ''} · ${Math.ceil(g.sans.length / 2)} lances${g.abertura ? ` · ${esc(g.abertura)}` : ''}</small></button>`).join('');
 }
 function analyzePgn() {
+  importUser = '';   // partida de PGN não tem "usuário buscado": o tabuleiro não vira por causa de uma busca anterior
   if (!$('pgn-text').value.trim()) return importMsg('Cole o PGN da partida (ou escolha um arquivo).');
   const games = parsePgn($('pgn-text').value);
   const usable = games.filter((g) => g.sans.length && !gameSetup(g).error);

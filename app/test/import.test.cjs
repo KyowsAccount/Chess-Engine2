@@ -39,12 +39,18 @@ const li = (o) => JSON.stringify({ id: 'abc12345', rated: true, variant: 'standa
   const e = r.games[1];
   check('Lichess: empate, contra o computador e jogador anônimo; controle de segundos', e.resultado === '1/2-1/2' && e.termino === 'Empate' && e.brancas.nome === 'Stockfish (nível 3)' && e.pretas.nome === 'Anônimo' && e.controle === '45s+0', e);
 
-  check('Lichess: usuário inexistente (404) vira "não achou esse usuário"', (await rejects(fetchLichess('nao_existe', { fetchImpl: fake({}) }))).kind === 'naoEncontrado');
+  check('Lichess: usuário inexistente (404 nas partidas e no perfil) vira "não achou esse usuário"', (await rejects(fetchLichess('nao_existe', { fetchImpl: fake({}) }))).kind === 'naoEncontrado');
+  f = fake({ 'api/games': { status: 404, body: { error: 'Not found' } }, 'api/user/Ana': { body: { id: 'ana' } } });
+  const recusado = await rejects(fetchLichess('Ana', { fetchImpl: f }));
+  check('Lichess: 404 nas partidas mas o perfil existe = pedido recusado (e a mensagem manda colar o PGN)', recusado.kind === 'bloqueado' && /recusou/.test(recusado.message) && /Baixar PGN/.test(recusado.message) && f.calls.length === 2 && /\/api\/user\/Ana$/.test(f.calls[1].url), recusado.message);
+  check('Lichess: se nem o perfil responde, continua sendo "não achou" (sem mascarar com outro erro)', (await rejects(fetchLichess('Ana', { fetchImpl: async (u) => { if (/api\/user\//.test(u)) throw new TypeError('x'); return { ok: false, status: 404, text: async () => '' }; } }))).kind === 'naoEncontrado');
+  const prib = await rejects(fetchChesscom('ana', { fetchImpl: fake({ '/games/archives': { status: 403, body: '' } }) }));
+  check('Chess.com: 403 vira "recusou o pedido" e manda colar o PGN', prib.kind === 'bloqueado' && /403/.test(prib.message) && /PGN/.test(prib.message), prib.message);
   const lim = await rejects(fetchLichess('Ana', { fetchImpl: fake({ 'api/games': { status: 429, body: '' } }) }));
   check('Lichess: 429 pede para esperar', lim.kind === 'limite' && /um minuto/.test(lim.message), lim.message);
   check('Lichess: erro do servidor (500) é avisado com o código', /erro 500/.test((await rejects(fetchLichess('Ana', { fetchImpl: fake({ 'api/games': { status: 500, body: '' } }) }))).message));
   const rede = await rejects(fetchLichess('Ana', { fetchImpl: async () => { throw new TypeError('Failed to fetch'); } }));
-  check('Lichess: sem rede (fetch lança) vira mensagem de conexão, sem vazar o erro técnico', rede.kind === 'rede' && /conexão/.test(rede.message) && !/Failed to fetch/.test(rede.message), rede.message);
+  check('Lichess: sem rede (fetch lança) vira mensagem de conexão ou bloqueio, com a saída do PGN, sem vazar o erro técnico', rede.kind === 'rede' && /conexão/.test(rede.message) && /bloqueio/.test(rede.message) && /PGN/.test(rede.message) && !/Failed to fetch/.test(rede.message), rede.message);
   check('Lichess: usuário sem nenhuma partida vira "não tem partidas"', (await rejects(fetchLichess('Ana', { fetchImpl: fake({ 'api/games': { body: '' } }) }))).kind === 'vazio');
   check('Lichess: só variantes não vira "vazio" (tem partidas, só que ignoradas)', (await fetchLichess('Ana', { fetchImpl: fake({ 'api/games': { body: li({ variant: 'crazyhouse' }) } }) })).ignoradas === 1);
   f = fake({});

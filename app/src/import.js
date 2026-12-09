@@ -22,8 +22,10 @@ async function getText(url, headers, fetchImpl, fonte) {
   try {
     res = await fetchImpl(url, { headers, signal: ctl && ctl.signal });
   } catch (e) {
-    throw new ImportError('rede', `Não consegui falar com o ${fonte}. Confira a conexão com a internet; se estiver tudo certo, o ${fonte} pode estar fora do ar.`);
+    // O navegador não diz o motivo (conexão caída, site fora do ar ou CORS recusado por um bloqueio do site): todos chegam aqui.
+    throw new ImportError('rede', `Não consegui falar com o ${fonte}. Pode ser a conexão, o ${fonte} fora do ar ou um bloqueio dele ao pedido do navegador. Se continuar, cole o PGN da partida.`);
   } finally { if (timer) clearTimeout(timer); }
+  if (res.status === 403) throw new ImportError('bloqueado', `O ${fonte} recusou o pedido (erro 403), o que acontece com alguns navegadores e redes. Cole o PGN da partida.`);
   if (res.status === 404) throw new ImportError('naoEncontrado', `O ${fonte} não achou esse usuário.`);
   if (res.status === 429) throw new ImportError('limite', `O ${fonte} pediu para esperar: muitas requisições. Tente de novo em um minuto.`);
   if (!res.ok) throw new ImportError('http', `O ${fonte} respondeu com erro ${res.status}.`);
@@ -44,12 +46,28 @@ const LICHESS_STATUS = {
   draw: 'Empate', cheat: 'Fim por trapaça', variantEnd: 'Fim da variante', unknownFinish: 'Fim desconhecido',
 };
 
+async function perfilLichessExiste(user, fetchImpl) {
+  try {
+    const res = await fetchImpl(`https://lichess.org/api/user/${encodeURIComponent(user)}`, { headers: { Accept: 'application/json' } });
+    return res.ok;
+  } catch (e) { return false; }
+}
+
 // Partidas recentes de um usuário do Lichess (a API devolve uma partida em JSON por linha, as mais novas primeiro).
 async function fetchLichess(user, { count = 20, fetchImpl = fetch } = {}) {
   const u = checkUser(user);
   const url = `https://lichess.org/api/games/user/${encodeURIComponent(u)}?max=${count}&moves=true&tags=true&opening=true&clocks=false&evals=false`
     + '&perfType=ultraBullet,bullet,blitz,rapid,classical,correspondence';   // só xadrez padrão (as variantes têm outras categorias)
-  const text = await getText(url, { Accept: 'application/x-ndjson' }, fetchImpl, 'Lichess');
+  let text;
+  try {
+    text = await getText(url, { Accept: 'application/x-ndjson' }, fetchImpl, 'Lichess');
+  } catch (e) {
+    // O Lichess também responde 404 quando recusa o pedido (alguns navegadores e redes): o perfil mostra qual dos dois foi.
+    if (e.kind === 'naoEncontrado' && await perfilLichessExiste(u, fetchImpl)) {
+      throw new ImportError('bloqueado', 'O Lichess recusou o pedido das partidas desse usuário, o que acontece com alguns navegadores e redes. Cole o PGN: na página da partida no Lichess, use "Baixar PGN".');
+    }
+    throw e;
+  }
   const games = [];
   let ignoradas = 0;
   for (const line of text.split('\n')) {
