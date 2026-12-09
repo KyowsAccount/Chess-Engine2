@@ -1,0 +1,35 @@
+# 2026-12-09T02:24:43Z  commit ae4a24b  4 núcleos
+# motor: build/chess_engine (74622b078212); Stockfish 19 by the Stockfish developers (see AUTHORS file)
+# comando: tools/target/release/chess-tools play --engine1 build/chess_engine --engine2 /opt/stockfish19/stockfish --engine2-option Threads=1 --engine2-option Hash=16 --engine2-option Move Overhead=20 --engine2-option UCI_LimitStrength=true --engine2-option UCI_Elo=1900 --games 10 --tc 2000+30 --seed 500 --concurrency 3
+
+10 partidas, relógio 2000+30 ms por lado, abertura aleatória de 6 meios-lances, semente 500
+motor 1: Mapinguari 0.4 | /home/user/Chess-Engine2/build/chess_engine | opções: (padrão)
+motor 2: Stockfish 19 | /opt/stockfish19/stockfish | opções: Threads=1; Hash=16; Move Overhead=20; UCI_LimitStrength=true; UCI_Elo=1900
+
+Jogo   2 (motor 1 de pretas ): motor 1 vence por xeque-mate em 68 meios-lances
+Jogo   3 (motor 1 de brancas): motor 2 vence por xeque-mate em 174 meios-lances
+Jogo   4 (motor 1 de pretas ): motor 2 vence por xeque-mate em 81 meios-lances
+Jogo   1 (motor 1 de brancas): motor 2 vence por xeque-mate em 260 meios-lances
+Jogo   7 (motor 1 de brancas): motor 1 vence por xeque-mate em 71 meios-lances
+Jogo   6 (motor 1 de pretas ): motor 1 vence por xeque-mate em 102 meios-lances
+Jogo   5 (motor 1 de brancas): motor 1 vence por xeque-mate em 175 meios-lances
+Jogo   9 (motor 1 de brancas): motor 1 vence por xeque-mate em 73 meios-lances
+Jogo   8 (motor 1 de pretas ): empate por material insuficiente em 183 meios-lances
+Jogo  10 (motor 1 de pretas ): motor 2 vence por xeque-mate em 161 meios-lances
+
+=== Resumo (10 partidas, 10 distintas) ===
+Motor 1 (Mapinguari 0.4): +5 =1 -4
+Motor 2 (Stockfish 19)
+Placar do motor 1: 55.0%  |  diferença de Elo (motor 1 menos motor 2): +35 [-184 a +291] (95%, trinomial)  |  chance de o motor 1 ser melhor: 63.1%
+  Atenção: poucas partidas; a margem de erro é grande.
+  O Elo é a diferença entre estes dois motores neste controle de tempo, não um valor absoluto. Aberturas pareadas deixam a margem um pouco otimista.
+Como terminaram:
+  xeque-mate               9
+  material insuficiente    1
+Meios-lances por partida: média 134, menor 68, maior 260
+Menor sobra de relógio depois de um lance: 139.2 ms
+Falhas do motor 1 (Mapinguari 0.4): lances ilegais 0 | estouros de tempo 0 | falhas/travadas 0
+Falhas do motor 2 (Stockfish 19): lances ilegais 0 | estouros de tempo 0 | falhas/travadas 0
+RESULTADO: OK
+
+# saída da ferramenta: 0 (0 = nenhuma falha de nenhum lado)
