@@ -283,3 +283,10 @@ Margens publicadas: raiz da soma dos quadrados da margem do Casual (±64) e da d
 | Motor nativo (2 s + 30 ms) | ≈ 1930 ±50 | **≈ 2060 ±50** |
 
 O Casual desceu 40 mesmo com a avaliação melhor (dentro das margens: ver a tensão registrada acima), e os degraus fracos mudaram de `erro` justamente para continuarem nas metas. A versão do motor passa de 0.4 para **0.5** (`uci.cpp` e `wasm_api.cpp`); o binário que ganhou o A/B (v2) e o entregue só diferem no nome da versão, como na Fase 5.
+
+## Fechamento
+
+- `scripts/verify.sh` completo, depois de tudo instalado (motor 0.5, `levels.js` com os Elo e `erro` novos, app e `docs/jogar.html` reconstruídos): **TUDO OK**. Contagens: 5 testes do motor (ctest, com `search_baseline` idêntico ao regravado na instalação da v2: o binário entregue só difere do que ganhou o A/B no nome da versão), 40 do WebAssembly, 11 do livro, 51 dos rótulos (nenhum teste de rótulo foi alterado na fase), 33 dos níveis, 29 do PGN, 26 da importação, 91 + 14 + 42 no navegador.
+- Site (`docs/index.html`): tabelas de níveis e de "Quão forte é", texto das medidas, seção nova sobre a avaliação aprendida, linha da fase na tabela de estado, `README.md` e `niveis.md` (seção 6) atualizados. O site foi aberto no Chromium: textos novos presentes, zero erros de página.
+- Não repetido, e dito: a conferência independente do antigo Iniciante (seção 2 de `niveis.md`); os níveis do Stockfish do site (o Stockfish não mudou); Firefox, Safari, GitHub Pages em si e toque.
+- Em aberto: o `HANDOFF.md` ainda descreve o estado anterior às Fases 5 a 7 (só é reescrito quando o usuário pedir); o Casual é a medida menos firme (tensão com a sonda, acima); a avaliação foi ajustada com partidas de Lichess de jogadores ≥2300 e vale para partidas rápidas.

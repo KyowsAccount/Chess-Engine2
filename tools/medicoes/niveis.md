@@ -4,6 +4,8 @@ O app tem três famílias de níveis, e cada uma é medida de um jeito. Todos os
 inteira da ferramenta) estão em `tools/medicoes/logs/`. Em todas as rodadas: **zero lances ilegais, zero estouros de tempo,
 zero travadas**, nos dois lados.
 
+**Qual número vale.** As seções 1 a 5 ficam como registro de cada fase; os números de hoje estão na seção 6 (Fase 7).
+
 **Reprodutibilidade.** A semente (1000, 500…) fixa só as aberturas sorteadas pela ferramenta. Os adaptadores não recebem
 `Seed`, então o sorteio dos próprios níveis (a escolha entre lances perto do melhor e o `erro`) usa `Math.random`: **rodar de
 novo dá partidas diferentes**, com o mesmo Elo dentro da margem. Não acrescentei `Seed` depois, para não invalidar as rodadas
@@ -161,3 +163,39 @@ contra 1750 ±60 no 0.3. Logs: `nativo-sf1900-100p-tc2000+30-s1000.log` e `nativ
 
 **Atenção na escada.** O Máximo (2080 ±120) passou do Especialista do Stockfish lite (2000 ±100, estimado): as margens se
 sobrepõem, então a ordem entre eles não é garantida. Os níveis do Stockfish não foram remedidos (o Stockfish não mudou).
+
+## 6. Fase 7: motor 0.5 (avaliação ajustada com partidas reais)
+
+A avaliação nova ganhou +126 Elo (de +93 a +162) em 400 partidas contra a versão anterior (ver `fase7.md`). Os níveis foram remedidos como na seção 5; **vale o que está aqui**, e as seções 1 a 5 ficam como registro. O protocolo e as decisões tomadas antes de ver os resultados estão em `fase7.md`.
+
+**Casual, Avançado, Forte e Máximo contra o Stockfish 19 limitado** (`medir_nivel.sh`, abertura aleatória, aberturas pareadas, `Threads=1`, `Hash=16`, `Move Overhead=20`; sementes 3000 e 4000 para não sobrescrever os logs da Fase 5):
+
+| Nível | Stockfish | Relógio | V E D | Placar | Diferença (95%) | Elo medido | No app |
+|---|---|---|---|---|---|---|---|
+| Casual (2 rodadas somadas) | 1500 | 20000+200 | +35 =6 −99 | 27,1% | −172 (−241 a −113) | 1328 ±64 | ≈ 1330 ±70 |
+| Avançado | 1800 | 20000+200 | +19 =3 −18 | 51,2% | +9 (−97 a +116) | 1809 ±106 | ≈ 1810 ±110 |
+| Forte | 2200 | 30000+3000 | +18 =2 −20 | 47,5% | −17 (−128 a +89) | 2183 ±108 | ≈ 2180 ±110 |
+| Máximo | 2200 | 30000+3000 | +20 =0 −20 | 50,0% | 0 (−111 a +111) | 2200 ±111 | ≈ 2200 ±120 |
+
+Logs: `casual-sf1500-40p-…-s3000.log` (+13 =1 −26, 33,8%), `casual-sf1500-100p-…-s4000.log` (+22 =5 −73, 24,5%), `medio-sf1800-40p-…-s3000.log`, `forte-sf2200-40p-tc30000+3000-s3000.log` e `maximo-sf2200-40p-tc30000+3000-s3000.log`. Todas com zero lances ilegais, estouros de tempo ou travadas.
+
+- **O Casual é a medida menos firme.** A rodada de 100 partidas ficou em 24,5%, meio ponto abaixo da faixa de 25–75%; valeu a soma das 140, que ficou dentro (27,1%), como eu tinha decidido antes de ver o resultado. A sonda de 200 partidas (novo × antigo) dava +127 sobre os 1370 antigos, o que esperaria uns 1497; a medida contra o Stockfish deu 1328, uns 170 abaixo (uns 2 desvios). A medida antiga (Fase 5, 40 partidas, ±120) pode ter saído otimista, ou é ruído. Vale a medida direta.
+- **Forte e Máximo continuam sem se distinguir** (2183 e 2200). Pensar 2,8 s em vez de 0,9 s não aparece como ganho mensurável.
+- **Avançado:** o esperado pela sonda (1700 + 108 = 1808) bateu com o medido (1809).
+
+**Degraus fracos (abaixo do Casual).** Com o Casual novo em 1328, a cadeia da semente 7000 (distâncias ao Casual: Amador −246, Int. III −408, Int. II −495, Int. I −723, Ini. II −919, Ini. I −1185) dava 1082, 920, 833, 605, 409 e 143: todos de 67 a 107 abaixo das metas pedidas (uns 250, 500, 700, 900 e 1000). O `erro` foi **recalibrado** por interpolação (regras escritas antes de rodar, em `fase7.md`): Int. III 11% → 8,5%, Int. II 15% → 12%, Int. I 27% → 22%, Ini. II 37% → 32%, Ini. I 52% → 46%; o Amador ficou em 5,5%. Nova cadeia, semente 8000, 200 partidas por elo, só `Level`, faixa de 15–85%:
+
+| Nível (id, erro) | Contra | V E D | Placar | Diferença do vizinho (95%) | Elo acumulado ±95% | Meta | No app |
+|---|---|---|---|---|---|---|---|
+| Amador (`amador`, 5,5%) | Casual | +27 =24 −149 | 19,5% | −246 (−307 a −196) | 1082 ±85 | — | ≈ 1080 ±90 |
+| Intermediário III (`int3`, 8,5%) | Amador | +70 =20 −110 | 40,0% | −70 (−119 a −25) | 1012 ±97 | 1000 | ≈ 1010 ±100 |
+| Intermediário II (`int2`, 12%) | Int. III | +71 =17 −112 | 39,8% | −72 (−121 a −26) | 939 ±108 | 900 | ≈ 940 ±110 |
+| Intermediário I (`int1`, 22%) | Int. II | +33 =10 −157 | 19,0% | −252 (−318 a −198) | 688 ±123 | 700 | ≈ 690 ±130 |
+| Iniciante II (`ini2`, 32%) | Int. I | +34 =28 −138 | 24,0% | −200 (−256 a −153) | 487 ±134 | 500 | ≈ 490 ±140 |
+| Iniciante I (`ini1`, 46%) | Iniciante II | +30 =25 −145 | 21,2% | −228 (−286 a −178) | 260 ±144 | 250 | ≈ 260 ±150 |
+
+Arquivos: `cadeia-<nível>-contra-<vizinho>-200p-s8000.log` (o elo do Amador é o de `…-s7000.log`: o Amador não mudou). Os cinco degraus ficaram a menos de 40 Elo da meta (o mais longe é o Int. II, +39) na **primeira tentativa**. A margem acumulada soma, em raiz quadrada, a do Casual (±64) e a de cada elo. Ainda valem as ressalvas da seção 2: a cadeia supõe que o Elo é transitivo, e o Elo de quem erra ao acaso é uma estimativa, não uma nota. A conferência independente com o antigo Iniciante (seção 2) não foi repetida.
+
+**Motor nativo contra o Stockfish 19 limitado** (2000+30 ms, 100 partidas, semente 3000, `medir_nativo.sh`): SF 2000: +56 =3 −41, 57,5%, +53 (−14 a +123); SF 2100: +43 =6 −51, 46,0%, −28 (−96 a +38). Estimativa: **cerca de 2060 ±50** no motor 0.5, contra 1930 ±50 no 0.4. Logs: `nativo-sf2000-100p-tc2000+30-s3000.log` e `nativo-sf2100-100p-tc2000+30-s3000.log`. Combina com os +126 da comparação direta.
+
+**Atenção na escada.** O Forte (2180) e o Máximo (2200) ficaram **no mesmo patamar do Mestre Nacional** do Stockfish lite (2200 ±100, estimado) e acima do Especialista (2000): as margens se sobrepõem, então a ordem entre o Máximo e o Mestre Nacional não é garantida. Os níveis do Stockfish não foram remedidos (o Stockfish não mudou). O Personalizado continua sem Elo e nenhum nível foi medido contra humanos.
