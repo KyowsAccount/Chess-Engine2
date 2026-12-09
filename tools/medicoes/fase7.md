@@ -160,3 +160,25 @@ e escudo de peões do rei. Cada um é um número no meio-jogo e outro no final (
 - **Custo de velocidade:** mobilidade e estrutura de peões custam tempo por avaliação; medir nós por segundo contra o `base7`. A comparação em partidas já inclui esse custo.
 - **Mesma regra de aceitação**: 400 partidas contra `base7`, 1000+20, semente 1000; confirmação com semente 2000 se o limite inferior ficar entre −25 e 0; decide-se pelas 800 juntas. Perdeu: a Fase 7 termina sem trocar a avaliação,
   e os números, os scripts e os logs ficam registrados.
+
+---
+
+# Tentativa 2 (v2: tabelas de casas, tempo e 16 termos novos): **entra**
+
+Antes de jogar, a v2 passou na porta de validação: erro de validação (tabelas arredondadas) 0,6172 contra 0,6232 da v1 no mesmo conjunto (queda de 0,0060, acima dos 0,002 exigidos); erro no conjunto de teste
+0,6117 (v2), 0,6192 (v1) e 0,6323 (avaliação atual). Regularização lam = 0,1, K = 0,972, fator de âncora 1,001 (a v2 já aprendeu material parecido com o atual: cavalo 320/320, bispo 329/326, torre 497/504, dama 904/903;
+peão 109/127). Termos aprendidos, meio-jogo | final: par de bispos 40 | 106, torre em coluna aberta 28 | 25, semiaberta 12 | 7, peão dobrado −19 | −17, isolado −11 | −23, passado (fileiras 2 a 7) −3, −33, −4, 24, 22, 51 | 4, 35, 55, 74, 118, 108,
+mobilidade de cavalo 8 | 9, bispo 8 | 4, torre 4 | 9, dama 4 | 14, escudo do rei 18 | −6; tempo +15. (Alguns números do meio-jogo, como o peão passado na terceira fileira, ficam estranhos
+sozinhos porque as tabelas de casas do peão se reorganizam junto; o que vale é a soma, e o que mede é a partida.) O motor com essas tabelas bate com o modelo em 40 000 posições (diferença máxima 0 cp) e os três controles negativos
+(espelho das pretas, sinal do tempo, um peso zerado) falham como devem. Custo de velocidade dos termos novos: de −6% a +12% por nó, dentro do ruído.
+
+| Rodada | Resultado | Diferença de Elo (95%) |
+|---|---|---|
+| 1 (semente 1000), v2 contra `base7` | +252 =35 −113 (67,4%) | **+126 (+93 a +162)** |
+
+Log: `logs/ab-v2-contra-base7-400p-tc1000+20-s1000.log` (zero lances ilegais, estouros de tempo ou travadas; 399 partidas distintas). O limite inferior (+93) está acima de 0: **entra**, numa rodada só, e a meta de parada
+(+100 com o limite inferior acima de 0) foi atingida. As duas tentativas do passo 1 foram: v1 (+21, −2 a +44, não entrou) e v2 (+126, entrou).
+
+Instalação: `engine/src/eval_params.h` recebe `tools/avaliacao/resultados/eval_params_v2.h`; `search_baseline.txt` regravado com `--record` (a avaliação mudou de propósito: os LANCES mudaram em 2 das 6 posições, a inicial e a Kiwipete, e os nós
+em todas); os quatro testes do comando `eval` deixaram de depender de números exatos e passaram a verificar propriedades; `scripts/verify.sh` completo: TUDO OK, **sem alterar nenhum teste de rótulo** (`labels.test.cjs`, 51 verificações) nem as
+afirmações do navegador (g4 é Capivarada, `best4 === 'd8h4'`, 1.e4 é Livro).

@@ -98,11 +98,17 @@ out="$(run $'setoption name Hash value 1\nposition startpos\ngo depth 6')"
 check "Hash de 1 MB: a busca ainda termina com um lance legal" "${out}" '^bestmove [a-h][1-8][a-h][1-8]'
 
 # ---- comando eval (depuração): avaliação estática e a da busca de capturas, de quem joga ----
-check "eval na posição inicial: os dois valores são 0" "$(run $'position startpos\neval')" '^eval static 0 qs 0$'
-check "eval com dama de vantagem: 900 estático e na busca de capturas (posição tranquila)" "$(run $'position fen 4k3/8/8/8/8/8/8/3QK3 w - - 0 1\neval')" '^eval static 900 qs 900$'
-check "eval com peão pendurado: a busca de capturas enxerga o que a avaliação estática não vê" \
-  "$(run $'position fen 8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1\neval')" '^eval static -16 qs 108$'
-check "eval vale para quem joga: a mesma posição com as pretas a jogar tem o sinal trocado" "$(run $'position fen 4k3/8/8/8/8/8/8/3QK3 b - - 0 1\neval')" '^eval static -900 qs -900$'
+# Propriedades, não números: os valores mudam quando as tabelas da avaliação mudam (Fase 7).
+check "eval na posição inicial (tranquila): estática e busca de capturas dão o mesmo valor" "$(run $'position startpos\neval')" '^eval static (-?[0-9]+) qs \1$'
+check "eval com dama de vantagem (tranquila): vale pelo menos 500 para quem tem a dama e os dois valores coincidem" \
+  "$(run $'position fen 4k3/8/8/8/8/8/8/3QK3 w - - 0 1\neval')" '^eval static ([5-9][0-9]{2}|1[0-9]{3}) qs \1$'
+check "eval com peão pendurado: a busca de capturas enxerga o que a avaliação estática não vê (os valores diferem)" \
+  "$(run $'position fen 8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1\neval' | awk '/^eval/ {print ($3 != $5) ? "difere" : "igual"}')" '^difere$'
+check "eval vale para quem joga: a mesma posição com as pretas a jogar vale muito negativo" "$(run $'position fen 4k3/8/8/8/8/8/8/3QK3 b - - 0 1\neval')" '^eval static -([5-9][0-9]{2}|1[0-9]{3}) qs -\1$'
+# comando evalfeat (depuração): 16 contagens de termos; par de bispos na posição inicial vale 0 (dois de cada lado), e a posição só de dama tem as contagens zeradas
+check "evalfeat imprime 16 contagens" "$(run $'position startpos\nevalfeat')" '^evalfeat( -?[0-9]+){16}$'
+check "evalfeat na posição inicial: tudo simétrico, contagens zeradas" "$(run $'position startpos\nevalfeat')" '^evalfeat( 0){16}$'
+check "evalfeat com torre branca em coluna aberta e nenhuma preta: ROOK_OPEN = 1" "$(run $'position fen 4k3/8/8/8/8/8/8/R3K3 w - - 0 1\nevalfeat')" '^evalfeat 0 1 '
 
 echo "${fail} falha(s)."
 [[ "${fail}" -eq 0 ]]
