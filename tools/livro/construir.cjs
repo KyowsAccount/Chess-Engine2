@@ -9,7 +9,8 @@ const { loadCore } = require('../../app/test/helpers.cjs');
 const { parsePgn, sanToUci } = require('../../app/src/pgn.js');
 const { keyOf } = require('../../app/src/util.js');
 
-const MAX_PLIES = 12, MIN_COUNT = 8, MIN_SHARE = 0.03, MIN_ELO = 2300, MIN_GAME_PLIES = 12;
+const MAX_PLIES = 12, MIN_COUNT = 8, MIN_SHARE = 0.03, MIN_GAME_PLIES = 12;
+const MIN_ELO = +(process.env.MIN_ELO || 2300);   // 2300 é o do protocolo; as outras variantes (2500, 2700) vêm da emenda 2
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 const dir = process.argv[2];
@@ -21,7 +22,7 @@ const stats = new Map();   // chave da posição -> Map(uci -> contagem)
 const fenOf = new Map();   // chave da posição -> um FEN dela
 const vistos = new Set(), conta = { arquivos: 0, lidas: 0, repetidas: 0, filtradas: 0, curtas: 0, sanRuim: 0, usadas: 0 };
 
-for (const f of fs.readdirSync(dir).filter((n) => /^p\d+\.pgn$/.test(n)).sort()) {
+for (const f of fs.readdirSync(dir).filter((n) => /^[pe]\d+\.pgn$/.test(n)).sort()) {
   conta.arquivos++;
   for (const g of parsePgn(fs.readFileSync(path.join(dir, f), 'utf8'))) {
     conta.lidas++;

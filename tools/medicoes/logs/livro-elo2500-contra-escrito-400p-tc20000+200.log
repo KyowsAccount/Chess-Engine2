@@ -1,0 +1,16 @@
+# 2026-12-09T12:34:16Z  commit 7d3cfcb  4 núcleos  LIVRO_ARVORE=variante de Elo >= 2500 (104 jogadores)
+# comando: tools/target/release/chess-tools play --engine1 app/test/levels_uci.sh --engine1-option Level=medio --engine1-option Book=real --engine1-option Config={"margin":30,"multipv":3} --engine2 app/test/levels_uci.sh --engine2-option Level=medio --engine2-option Book=escrito --engine2-option Config={"margin":30,"multipv":3} --games 400 --random-plies 0 --concurrency 3 --seed 1000 --tc 20000+200
+
+400 partidas, relógio 20000+200 ms por lado, abertura aleatória de 0 meios-lances, semente 1000
+motor 1: Mapinguari-niveis | /home/user/Chess-Engine2/app/test/levels_uci.sh | opções: Level=medio; Book=real; Config={"margin":30,"multipv":3}
+motor 2: Mapinguari-niveis | /home/user/Chess-Engine2/app/test/levels_uci.sh | opções: Level=medio; Book=escrito; Config={"margin":30,"multipv":3}
+(mesmo programa nos dois lados: cada partida tem uma abertura diferente)
+
+Jogo   2 (motor 1 de pretas ): motor 1 vence por xeque-mate em 256 meios-lances
+Jogo   3 (motor 1 de brancas): motor 2 vence por xeque-mate em 140 meios-lances
+Jogo   1 (motor 1 de brancas): empate por tripla repetição em 265 meios-lances
+Jogo   4 (motor 1 de pretas ): motor 1 vence por xeque-mate em 88 meios-lances
+Jogo   5 (motor 1 de brancas): empate por tripla repetição em 238 meios-lances
+Jogo   6 (motor 1 de pretas ): motor 1 vence por xeque-mate em 330 meios-lances
+Jogo   7 (motor 1 de brancas): motor 2 vence por xeque-mate em 204 meios-lances
+Jogo   9 (motor 1 de brancas): motor 1 vence por xeque-mate em 179 meios-lances

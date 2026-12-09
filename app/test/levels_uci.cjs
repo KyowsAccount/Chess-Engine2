@@ -8,7 +8,7 @@ const readline = require('node:readline');
 const { loadCore } = require('./helpers.cjs');
 const { LEVELS, chooseEngineMove } = require('../src/levels.js');
 const { BOOK_LINES } = require('../src/book-lines.js');
-const { BOOK_TREE } = require('../src/book-real.js');
+const { BOOK_TREE } = require(process.env.LIVRO_ARVORE || '../src/book-real.js');   // LIVRO_ARVORE: só nos testes de variantes do livro
 const { keyOf } = require('../src/util.js');
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
