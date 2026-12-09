@@ -35,7 +35,7 @@ A resposta termina em `bestmove ...`, com o lance escolhido.
 
 Para usar o motor numa interface gráfica que aceite UCI, como o Cute Chess, cadastre `build/chess_engine` como motor novo. Esse passo ainda não foi testado. O que foi testado é o motor com a ferramenta do item 3, que confere cada lance e cada relógio.
 
-O motor entende `uci`, `isready`, `ucinewgame`, `position`, `go` (com `depth`, `movetime`, `wtime`, `btime`, `winc`, `binc` e `infinite`), `stop`, `setoption`, `quit` e `d`, que mostra o tabuleiro. A única opção é `MultiPV`, de 1 a 256, para analisar várias linhas ao mesmo tempo. Ainda não existem `go ponder`, `go nodes`, `go mate` nem `searchmoves`.
+O motor entende `uci`, `isready`, `ucinewgame`, `position`, `go` (com `depth`, `movetime`, `wtime`, `btime`, `winc`, `binc` e `infinite`), `stop`, `setoption`, `quit` e `d`, que mostra o tabuleiro. As opções são `MultiPV`, de 1 a 256, para analisar várias linhas ao mesmo tempo, e `Hash`, o tamanho em megabytes da tabela de transposição (de 1 a 1024, padrão 16). Ainda não existem `go ponder`, `go nodes`, `go mate` nem `searchmoves`.
 
 ## 3. Ferramentas em Rust
 

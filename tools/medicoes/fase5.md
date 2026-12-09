@@ -44,3 +44,44 @@ que sobrar fica na lista de pendências, sem mais rodadas.
   então só vê repetições dentro da busca.
 - Poda por lance nulo: nunca em xeque, nem em nó PV, nem quando quem joga só tem rei e peões.
 - A avaliação continua **original**: fórmulas próprias, sem copiar tabelas publicadas.
+
+---
+
+# Resultados (registrados depois; a regra acima não foi alterada)
+
+## Passo 1: Zobrist + tabela de transposição + PVS + repetição (`tt1`)
+
+Entraram juntos porque a tabela só corta em nós sem janela cheia, e sem PVS quase todo nó tem janela cheia; a repetição usa a
+mesma chave. Verificações: chave Zobrist igual ao recálculo em todo nó do perft rápido (30 casos, 0 divergências; um defeito
+plantado de propósito dá 6830), perft, táticas UCI, `check-analysis` e o WebAssembly (mesmos lances e mesmos nós que o nativo).
+Nos 6 casos do `search_baseline` o lance escolhido não mudou e os nós caíram de 1,8x a 5,8x (posição inicial, profundidade 7:
+2 644 798 → 454 172).
+
+| Versão | Contra | Partidas | V = D | Placar | Diferença (95%) | Decisão |
+|---|---|---|---|---|---|---|
+| `tt1` | `base` | 400 (1000+20, semente 1000) | +232 =112 −56 | 72,0% | **+164 (+135 a +196)** | **entra** (limite inferior > 0) |
+
+Log: `logs/ab-tt1-contra-base-400p-tc1000+20-s1000.log`. Zero lances ilegais, estouros de tempo ou travadas, nos dois lados.
+
+## Critério de sucesso
+
++164 contra a base, com o limite inferior em +135: **atingido já no passo 1**. Pelo protocolo, a Fase 5 **para aqui**. Não foram
+tentados, e ficam como pendências sem nenhum resultado registrado: killers e histórico de lances, poda por lance nulo,
+redução de lances tardios, janelas de aspiração, uma avaliação melhor. Nenhum deles foi medido, então nada se pode dizer
+sobre quanto valeriam.
+
+## Níveis: o que mudou e o que não mudou
+
+Sondas "nível novo contra o mesmo nível com o motor antigo" (200 partidas, mesmo adaptador, dois WebAssembly; `ENGINE_WASM`):
+
+| Nível | Placar do novo | Diferença (95%) |
+|---|---|---|
+| Casual (profundidade 3) | 49,0% | −7 (−47 a +33) |
+| Avançado (profundidade 5) | 52,0% | +14 (−18 a +46) |
+| Intermediário II (Casual + 15% de erro) | 49,0% | −7 (−52 a +38) |
+| Iniciante I (Casual + 52% de erro) | 55,0% | +35 (−6 a +77) |
+
+Nenhuma sonda exclui o zero, então **os níveis de profundidade fixa não se deslocaram de forma detectável** (a margem de cada
+sonda é de uns ±45 Elo). Por isso o Elo medido antes desses níveis, e da escada de degraus fracos construída sobre o Casual,
+continua valendo dentro das margens que o app mostra (±110 a ±170). Isso **não** prova deslocamento zero: só exclui
+deslocamentos maiores que uns 45 Elo. Forte e Máximo jogam por tempo e mudaram muito: foram medidos de novo (ver `niveis.md`).

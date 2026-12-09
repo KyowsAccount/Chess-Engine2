@@ -442,7 +442,7 @@ cmake -S engine -B build &amp;&amp; cmake --build build</code></pre></li>
 <pre><code>cmake -S engine -B build-static -DCMAKE_EXE_LINKER_FLAGS="-static" &amp;&amp; cmake --build build-static</code></pre>
 
     <h3>O que o motor entende</h3>
-    <p><code>uci</code>, <code>isready</code>, <code>ucinewgame</code>, <code>position</code>, <code>go</code> (com <code>depth</code>, <code>movetime</code>, <code>wtime</code>, <code>btime</code>, <code>winc</code>, <code>binc</code> e <code>infinite</code>), <code>stop</code>, <code>setoption</code>, <code>quit</code> e <code>d</code>, que mostra o tabuleiro. A única opção é <code>MultiPV</code>, de 1 a 256. Ainda não existem <code>go ponder</code>, <code>go nodes</code>, <code>go mate</code> nem <code>searchmoves</code>. Ligar o motor a uma interface gráfica, como o Cute Chess, nunca foi testado.</p>
+    <p><code>uci</code>, <code>isready</code>, <code>ucinewgame</code>, <code>position</code>, <code>go</code> (com <code>depth</code>, <code>movetime</code>, <code>wtime</code>, <code>btime</code>, <code>winc</code>, <code>binc</code> e <code>infinite</code>), <code>stop</code>, <code>setoption</code>, <code>quit</code> e <code>d</code>, que mostra o tabuleiro. As opções são <code>MultiPV</code> (de 1 a 256) e <code>Hash</code>, o tamanho em megabytes da tabela de transposição (de 1 a 1024, padrão 16). Ainda não existem <code>go ponder</code>, <code>go nodes</code>, <code>go mate</code> nem <code>searchmoves</code>. Ligar o motor a uma interface gráfica, como o Cute Chess, nunca foi testado.</p>
 
     <h3>Ferramentas em Rust: partidas entre motores</h3>
     <p>Precisam do Rust 1.88 ou mais novo (testado com 1.97), instalado pelo <a href="https://rustup.rs">rustup</a>. Um juiz independente confere lances ilegais e estouro de tempo, e o resultado vem com placar, diferença de Elo e margem de erro. Sem <code>--engine2</code>, o motor joga contra si mesmo.</p>
@@ -507,7 +507,7 @@ tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --
           <tr><td>UCI, busca alfa-beta e avaliação simples</td><td class="estado-feita">feita</td></tr>
           <tr><td>Análise contínua, <code>stop</code> e MultiPV</td><td class="estado-feita">feita</td></tr>
           <tr><td>Ferramenta em Rust: partidas entre versões e contra o Stockfish</td><td class="estado-feita">feita</td></tr>
-          <tr><td>Melhorias de força, uma por vez, mantidas só se ganharem partidas</td><td>não começou; a primeira será a tabela de transposição</td></tr>
+          <tr><td>Melhorias de força, uma por vez, mantidas só se ganharem partidas</td><td>em andamento: a primeira (tabela de transposição, busca de variação principal e repetição) entrou e ganhou +164 Elo; killers, poda por lance nulo, redução de lances tardios e uma avaliação melhor ficam para depois</td></tr>
           <tr><td>App para jogar contra o motor, com rótulos nos lances</td><td class="estado-feita">feito</td></tr>
         </tbody>
       </table>
