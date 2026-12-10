@@ -6,3 +6,6 @@ target/
 *.o
 *.log
 !tools/medicoes/logs/*.log
+
+__pycache__/
+*.pyc

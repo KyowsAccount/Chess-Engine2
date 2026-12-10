@@ -312,6 +312,13 @@ struct Searcher {
 void tt_resize(int megabytes) { g_tt.resize(megabytes); }
 void tt_clear() { g_tt.clear(); }
 
+int quiescence_score(Position& pos) {
+  const Limits limits;
+  std::atomic<bool> stop{false};
+  Searcher s(pos, limits, stop);
+  return s.quiescence(-VALUE_INF, VALUE_INF, 0);
+}
+
 SearchResult search(Position& pos, const Limits& limits, std::atomic<bool>& stop,
                     const InfoCallback& on_info) {
   SearchResult result;

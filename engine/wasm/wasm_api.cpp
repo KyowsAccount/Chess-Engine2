@@ -59,7 +59,6 @@ uint32_t perft(Position& pos, int depth) {
 
 EXPORT(w_init) int w_init() {
   init_bitboards();
-  init_eval();
   return 1;
 }
 
@@ -69,7 +68,7 @@ EXPORT(w_in2_ptr) char* w_in2_ptr() { return g_in2; }
 EXPORT(w_in2_size) int w_in2_size() { return int(sizeof(g_in2)); }
 EXPORT(w_out_ptr) const char* w_out_ptr() { return g_out; }
 
-EXPORT(w_version) int w_version() { return out_text("Mapinguari 0.4 (WebAssembly)"); }
+EXPORT(w_version) int w_version() { return out_text("Mapinguari 0.5 (WebAssembly)"); }
 
 // FEN em g_in. Escreve os lances legais em UCI separados por espaço. Devolve a quantidade (-1 = FEN inválido).
 EXPORT(w_legal_moves) int w_legal_moves() {

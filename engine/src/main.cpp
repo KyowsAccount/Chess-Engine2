@@ -4,7 +4,6 @@
 
 int main() {
   chess::init_bitboards();
-  chess::init_eval();
   chess::uci_loop();
   return 0;
 }

@@ -13,6 +13,7 @@
 #include <thread>
 #include <vector>
 
+#include "eval.h"
 #include "movegen.h"
 #include "perft.h"
 #include "position.h"
@@ -22,7 +23,7 @@ namespace chess {
 
 namespace {
 
-constexpr const char* ENGINE_NAME = "Mapinguari 0.4";
+constexpr const char* ENGINE_NAME = "Mapinguari 0.5";
 
 // Folga para o atraso de pipe e de processo entre o motor e quem o chama.
 constexpr int64_t MOVE_OVERHEAD_MS = 30;
@@ -325,6 +326,19 @@ void uci_loop() {
     } else if (cmd == "d") {
       session.stop_and_join();
       out_raw(pos.to_string());
+    } else if (cmd == "eval") {
+      // Depuração: avaliação estática e a da busca de capturas (iguais quando a posição está "tranquila"), de quem joga.
+      session.stop_and_join();
+      Position copy = pos;
+      out("eval static " + std::to_string(evaluate(copy)) + " qs " + std::to_string(quiescence_score(copy)));
+    } else if (cmd == "evalfeat") {
+      // Depuração: contagem de cada termo de EvalTerm (brancas menos pretas), usada pelo ajuste da avaliação (tools/avaliacao).
+      session.stop_and_join();
+      int counts[EVAL_TERMS];
+      eval_term_counts(pos, counts);
+      std::string line = "evalfeat";
+      for (int i = 0; i < EVAL_TERMS; ++i) line += " " + std::to_string(counts[i]);
+      out(line);
     }
     // Comandos desconhecidos: ignorados, como manda o UCI.
   }

@@ -64,6 +64,9 @@ void tt_clear();
 // Devolve sempre um lance legal se existir algum. `stop` pode ser ligado por
 // outra thread para interromper a busca (a meta 3 vai usar isso); o lance
 // devolvido é o da última iteração completa.
+// Valor da busca de capturas (janela cheia, ply 0) a partir da posição, do ponto de vista de quem joga. Só para o comando `eval`.
+int quiescence_score(Position& pos);
+
 SearchResult search(Position& pos, const Limits& limits, std::atomic<bool>& stop,
                     const InfoCallback& on_info);
 
