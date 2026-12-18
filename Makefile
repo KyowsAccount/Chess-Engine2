@@ -22,7 +22,8 @@ else
   STOCKFISH ?= $(TOOLS)/stockfish19/stockfish
 endif
 
-ENGINE  ?= build/chess_engine$(EXE)
+# Caminho absoluto: o Windows não cria o processo do fastchess a partir de "build/chess_engine.exe".
+ENGINE  ?= $(CURDIR)/build/chess_engine$(EXE)
 BOOK    ?= $(TOOLS)/books/UHO_Lichess_4852_v1.epd
 BOOK_SF ?= $(TOOLS)/books/8moves_v3.pgn
 

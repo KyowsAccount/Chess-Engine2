@@ -34,4 +34,5 @@ Numeração: esta é a Fase 0 **do prompt Mapinguari v2**. As pastas `tools/medi
 2. `bench` entra antes de qualquer poda nova, e o `search_baseline.txt` passa a ser derivado dele.
 3. O `make sprt` só é aceito depois dos dois testes de sanidade do medidor (mesmo binário e motor pior).
 4. A escada contra o Stockfish usa `Move Overhead=20` e a escala é declarada como `UCI_Elo`, não CCRL.
-5. **Bloqueio:** sem fastchess ou cutechess o SPRT não roda. Alternativa sem instalar nada seria escrever um executor de partidas próprio (cerca de 300 linhas, sem juiz independente). Peço decisão ao usuário.
+5. **Bloqueio resolvido (2026-12-17):** o usuário aprovou instalar o fastchess 1.8.3 (`Disservin/fastchess`, 7.192.293 bytes conferidos) e os livros `UHO_Lichess_4852_v1` e `8moves_v3`, todos em `C:\Users\Gamer\Tools\`, fora do repositório. As opções do `make sprt` foram lidas da ajuda do programa instalado, não da memória.
+6. **Efeito da revisão `grill:roast`:** antes de medir, foram corrigidos os achados que mudariam o resultado ou travariam o medidor (`go` sem resposta, FEN que estourava a pilha, `position` recusado). Detalhes em `engine/grill-report-2026-12-17.md`.
