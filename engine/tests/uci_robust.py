@@ -1,0 +1,330 @@
+#!/usr/bin/env python3
+"""Uso: uci_robust.py <binario-do-motor>
+
+Testes do UCI com o stdin ABERTO. O uci_tactics.sh fecha o stdin ao fim de cada comando, e isso faz o motor terminar
+buscas que, com uma interface de verdade, nunca terminariam (achados F2 e F3 do grill-report-2026-12-17.md).
+Cada teste usa um processo novo. Só usa a biblioteca padrão; serve no Windows e no Linux.
+"""
+import os
+import queue
+import subprocess
+import sys
+import threading
+import time
+
+START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+T = 4.0  # segundos para um "bestmove" aparecer (o processo leva até ~0,5 s só para subir no Windows)
+
+
+class Engine:
+    def __init__(self, path):
+        self.p = subprocess.Popen([os.path.abspath(path)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  stderr=subprocess.DEVNULL, bufsize=0)
+        self.q = queue.Queue()
+        self.seen = []  # toda linha lida até agora
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self):
+        for raw in iter(self.p.stdout.readline, b""):
+            self.q.put(raw.decode("utf-8", "replace").rstrip("\r\n"))
+        self.q.put(None)
+
+    def send(self, text):
+        data = text if isinstance(text, bytes) else text.encode("utf-8")
+        try:
+            self.p.stdin.write(data + b"\n")
+            self.p.stdin.flush()
+        except OSError:
+            pass  # o motor caiu: o teste percebe por alive()
+
+    def read_until(self, pred, timeout):
+        end = time.time() + timeout
+        while True:
+            left = end - time.time()
+            if left <= 0:
+                return None
+            try:
+                line = self.q.get(timeout=left)
+            except queue.Empty:
+                return None
+            if line is None:
+                return None
+            self.seen.append(line)
+            if pred(line):
+                return line
+
+    def bestmove(self, timeout=T):
+        line = self.read_until(lambda l: l.startswith("bestmove"), timeout)
+        return line.split()[1] if line else None
+
+    def ready(self, timeout=T):
+        self.send("isready")
+        return self.read_until(lambda l: l == "readyok", timeout) is not None
+
+    def alive(self):
+        return self.p.poll() is None
+
+    def mentions(self, text):
+        return any(text in l for l in self.seen)
+
+    def last_info(self):
+        infos = [l for l in self.seen if l.startswith("info depth")]
+        return infos[-1] if infos else ""
+
+    def close(self):
+        self.send("quit")
+        try:
+            self.p.wait(3)
+        except subprocess.TimeoutExpired:
+            self.p.kill()
+
+
+def ok(cond, msg):
+    if not cond:
+        raise AssertionError(msg)
+
+
+def nodes_of(info):
+    parts = info.split()
+    return int(parts[parts.index("nodes") + 1]) if "nodes" in parts else -1
+
+
+def score_of(info):
+    parts = info.split()
+    i = parts.index("score")
+    return parts[i + 1], int(parts[i + 2])
+
+
+# ---------------------------------------------------------------- entrada que corrompia a memória (F1, F12)
+
+def fen_com_excesso_de_pecas(e):
+    for fen in ("kBQQQQQQ/BR5Q/Q6Q/Q6Q/Q6Q/Q6Q/Q6Q/QQQQQQQK w - - 0 1",   # 271 lances legais
+                "knQ1QQQQ/ppQ4Q/Q6Q/3Q3Q/Q6Q/Q6Q/1Q5Q/1QQQQQQK w - - 0 1"):  # 257 lances
+        e.send("position fen " + fen)
+        e.send("go depth 2")
+        e.bestmove()
+        ok(e.alive(), "o motor morreu com a FEN " + fen)
+        ok(e.mentions("FEN invalido"), "FEN com material impossível deveria ser recusada")
+        e.send("position startpos")
+        e.send("go depth 1")
+        ok(e.bestmove() not in (None, "0000"), "depois da recusa, um position válido tem que voltar a funcionar")
+
+
+def fen_com_byte_nulo(e):
+    e.send(b"position fen 4k3/8/8/8/8/8/8/Q\x00K5 w - - 0 1")
+    e.send("go depth 1")
+    e.bestmove()
+    ok(e.alive(), "o motor morreu")
+    ok(e.mentions("FEN invalido"), "byte NUL na FEN deveria ser recusado")
+
+
+# ---------------------------------------------------------------- "go" que nunca respondia (F2, F13)
+
+def go_com_argumento_ruim(e):
+    e.send("position startpos")
+    for cmd in ("go wtime -50 btime -50", "go wtime -50 btime 1000", "go movetime 0", "go movetime -5",
+                "go depth 0", "go depth abc", "go wtime"):
+        e.send(cmd)
+        ok(e.bestmove() not in (None, "0000"), "sem bestmove em %r" % cmd)
+
+
+def go_nodes(e):
+    e.send("position startpos")
+    e.send("go nodes 5000")
+    ok(e.bestmove() is not None, "go nodes 5000 não respondeu")
+    n = nodes_of(e.last_info())
+    ok(1 <= n <= 6200, "go nodes 5000 usou %d nós" % n)
+
+
+def go_mate(e):
+    e.send("position fen 6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1")
+    e.send("go mate 1")
+    ok(e.bestmove() == "a1a8", "go mate 1 deveria achar Ta8#")
+    ok("score mate 1" in e.last_info(), "faltou 'score mate 1'")
+    e.send("position startpos")
+    e.send("go mate 2")  # não há mate: tem que responder mesmo assim
+    ok(e.bestmove() not in (None, "0000"), "go mate 2 sem mate não respondeu")
+
+
+def go_searchmoves(e):
+    e.send("position startpos")
+    e.send("go searchmoves a2a3 h2h3 depth 3")
+    ok(e.bestmove() in ("a2a3", "h2h3"), "searchmoves ignorado")
+    e.send("go searchmoves e2e4 depth 1")
+    ok(e.bestmove() == "e2e4", "searchmoves com um lance só")
+    e.send("go searchmoves e2e5 depth 2")  # lance ilegal: ignorado, a busca fica livre
+    ok(e.bestmove() not in (None, "0000"), "searchmoves inválido deveria ser ignorado")
+
+
+def go_movetime_enorme_nao_estoura(e):
+    e.send("position startpos")
+    e.send("go movetime 99999999999999999")
+    ok(e.read_until(lambda l: l.startswith("bestmove"), 1.2) is None, "parou cedo: overflow no cálculo de tempo")
+    e.send("stop")
+    ok(e.bestmove() is not None, "stop não respondeu")
+    ok(int(e.last_info().split()[2]) >= 4, "a busca deveria ter passado da profundidade 4 em 1 s")
+
+
+def go_ponder(e):
+    e.send("position startpos")
+    e.send("go ponder wtime 2000 btime 2000")
+    ok(e.read_until(lambda l: l.startswith("bestmove"), 0.8) is None, "bestmove antes do ponderhit")
+    e.send("ponderhit")
+    ok(e.bestmove() is not None, "ponderhit não levou a um bestmove")
+    e.send("go ponder wtime 2000 btime 2000")
+    time.sleep(0.3)
+    e.send("stop")
+    ok(e.bestmove(2) is not None, "stop durante ponder não respondeu")
+
+
+def bestmove_leva_o_lance_de_ponder_so_com_a_opcao(e):
+    e.send("position startpos")
+    e.send("go depth 6")
+    e.read_until(lambda l: l.startswith("bestmove"), T)
+    ok(not any(" ponder " in l for l in e.seen if l.startswith("bestmove")), "sem a opção Ponder o bestmove não leva ponder")
+    e.send("setoption name Ponder value true")
+    e.send("go depth 6")
+    line = e.read_until(lambda l: l.startswith("bestmove"), T)
+    ok(line is not None and len(line.split()) == 4 and line.split()[2] == "ponder", "com Ponder ligada: %r" % line)
+
+
+# ---------------------------------------------------------------- position e setoption (F3, F4, F15)
+
+def position_invalido(e):
+    e.send("position startpos moves e2e4")
+    e.send("position startpos moves e2e4 e2e4")
+    e.send("go depth 1")
+    ok(e.bestmove() == "0000", "go depois de position inválido tem que responder 0000, não jogar na posição antiga")
+    ok(e.mentions("info string erro"), "faltou a mensagem de erro")
+    e.send("position banana")
+    e.send("go depth 1")
+    ok(e.bestmove() == "0000", "subcomando desconhecido tem que invalidar a posição")
+    e.send("position startpos")
+    e.send("go depth 1")
+    ok(e.bestmove() not in (None, "0000"), "um position válido deveria destravar")
+
+
+def position_com_lance_em_maiusculas(e):
+    e.send("position startpos moves e2e4 e7e5 g1f3 B8C6")
+    e.send("go depth 1")
+    ok(e.bestmove() not in (None, "0000") and not e.mentions("info string erro"), "B8C6 deveria valer como b8c6")
+
+
+def setoption_hash_durante_busca(e):
+    e.send("position startpos")
+    e.send("go infinite")
+    time.sleep(0.3)
+    for mb in (64, 1, 256, 16):
+        e.send("setoption name Hash value %d" % mb)
+    e.send("stop")
+    ok(e.bestmove() is not None, "sem bestmove")
+    ok(e.alive() and e.ready(), "o motor não respondeu depois de mexer no Hash durante a busca")
+
+
+def setoption_invalido(e):
+    for cmd in ("setoption name Hash value abc", "setoption name Hash", "setoption name MultiPV value x",
+                "setoption name Foo value 1"):
+        before = len([l for l in e.seen if "info string erro" in l])
+        e.send(cmd)
+        e.send("isready")
+        e.read_until(lambda l: l == "readyok", T)
+        after = len([l for l in e.seen if "info string erro" in l])
+        ok(after == before + 1, "sem mensagem de erro para %r" % cmd)
+
+
+def opcoes_anunciadas(e):
+    e.send("uci")
+    e.read_until(lambda l: l == "uciok", T)
+    for opt in ("option name Hash type spin", "option name Clear Hash type button",
+                "option name Ponder type check default false",
+                "option name Move Overhead type spin default 30 min 0 max 5000"):
+        ok(e.mentions(opt), "uci não anuncia: " + opt)
+    e.send("setoption name Clear Hash")
+    e.send("setoption name Move Overhead value 100")
+    e.send("setoption name Ponder value true")
+    ok(e.ready() and not e.mentions("info string erro"), "opção anunciada foi recusada")
+
+
+def perft_com_limite(e):
+    e.send("go perft 1000000")
+    ok(e.ready() and e.alive(), "go perft enorme derrubou ou travou o motor")
+    ok(e.mentions("info string erro"), "faltou o erro do perft enorme")
+    e.send("position startpos")
+    e.send("go perft 3")
+    ok(e.read_until(lambda l: l == "Nodes: 8902", T) is not None, "perft 3 da posição inicial")
+
+
+# ---------------------------------------------------------------- bench
+
+def bench_determinista(e):
+    totals = []
+    for engine in (e, Engine(sys.argv[1])):
+        engine.send("bench")
+        line = engine.read_until(lambda l: l.endswith(" nps"), 40)
+        ok(line is not None, "bench não terminou em 40 s")
+        totals.append(int(line.split()[0]))
+        if engine is not e:
+            engine.close()
+    ok(totals[0] > 100000, "bench com poucos nós: %d" % totals[0])
+    ok(totals[0] == totals[1], "bench não é determinista: %d contra %d" % tuple(totals))
+
+
+# ---------------------------------------------------------------- regras que nenhum outro teste protegia (F5)
+
+def regra_mate_no_lance_100(e):
+    e.send("position fen 6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 99 60")
+    e.send("go depth 3")
+    ok(e.bestmove() == "a1a8", "o mate no lance 100 vale mais que o empate")
+
+
+def regra_peao_zera_o_relogio(e):
+    e.send("position fen 4k3/8/8/8/8/8/P7/3QK3 w - - 98 90")
+    e.send("go depth 4")
+    e.bestmove()
+    kind, value = score_of(e.last_info())
+    ok(kind == "cp" and value >= 100, "um lance de peão zera o relógio: a nota não pode ser empate (%s %d)" % (kind, value))
+
+
+def regra_afogamento_nao_e_mate(e):
+    e.send("position fen 7k/7p/5K1P/8/8/8/8/8 w - - 0 1")
+    e.send("go depth 4")
+    ok(e.bestmove() != "f6f7", "f6f7 afoga; não pode ser a escolha")
+    ok(score_of(e.last_info())[0] == "cp", "afogamento não vale mate")
+
+
+def regra_mate_vindo_da_tt(e):
+    e.send("position fen 2R5/8/1K6/8/8/8/k7/8 w - - 0 1")
+    e.send("go depth 10")
+    e.bestmove(20)
+    ok(score_of(e.last_info())[0] == "cp", "as pretas se defendem com a2b1: não há mate forçado")
+
+
+TESTS = [fen_com_excesso_de_pecas, fen_com_byte_nulo, go_com_argumento_ruim, go_nodes, go_mate, go_searchmoves,
+         go_movetime_enorme_nao_estoura, go_ponder, bestmove_leva_o_lance_de_ponder_so_com_a_opcao, position_invalido, position_com_lance_em_maiusculas,
+         setoption_hash_durante_busca, setoption_invalido, opcoes_anunciadas, perft_com_limite, bench_determinista,
+         regra_mate_no_lance_100, regra_peao_zera_o_relogio, regra_afogamento_nao_e_mate, regra_mate_vindo_da_tt]
+
+
+def main():
+    if len(sys.argv) != 2:
+        print(__doc__)
+        return 2
+    failures = 0
+    for test in TESTS:
+        e = Engine(sys.argv[1])
+        try:
+            test(e)
+            print("OK    " + test.__name__)
+        except AssertionError as err:
+            failures += 1
+            print("ERRO  %s: %s" % (test.__name__, err))
+            for line in e.seen[-3:]:
+                print("      | " + line[:150])
+        finally:
+            e.close()
+    print("%d testes, %d falha(s)." % (len(TESTS), failures))
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

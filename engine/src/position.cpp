@@ -1,5 +1,6 @@
 #include "position.h"
 
+#include <algorithm>
 #include <cstring>
 #include <sstream>
 
@@ -94,7 +95,8 @@ bool Position::set_fen(const std::string& fen) {
       f += c - '0';
       if (f > 8) return false;
     } else {
-      const char* found = (c == ' ') ? nullptr : std::strchr(PIECE_CHARS, c);
+      // strchr acha o '\0' final de PIECE_CHARS: sem este teste um byte NUL na FEN virava uma "peça" de tipo 7.
+      const char* found = (c == ' ' || c == '\0') ? nullptr : std::strchr(PIECE_CHARS, c);
       if (!found || f >= 8) return false;
       const Piece pc = Piece(found - PIECE_CHARS);
       if (type_of(pc) == PAWN && (r == 0 || r == 7)) return false;
@@ -104,6 +106,14 @@ bool Position::set_fen(const std::string& fen) {
   }
   if (r != 0 || f != 8) return false;
   if (popcount(p.pieces(WHITE, KING)) != 1 || popcount(p.pieces(BLACK, KING)) != 1) return false;
+
+  // Material possível numa partida: no máximo 8 peões, e peça além do conjunto inicial só existe como promoção de um
+  // peão que falta. Sem isso uma FEN com 24 damas gera mais de 256 lances e estoura a MoveList (movegen.h).
+  for (const Color c : {WHITE, BLACK}) {
+    const int promoted = std::max(0, popcount(p.pieces(c, QUEEN)) - 1) + std::max(0, popcount(p.pieces(c, ROOK)) - 2) +
+                         std::max(0, popcount(p.pieces(c, BISHOP)) - 2) + std::max(0, popcount(p.pieces(c, KNIGHT)) - 2);
+    if (popcount(p.pieces(c, PAWN)) + promoted > 8) return false;
+  }
 
   if (side == "w") p.side_ = WHITE;
   else if (side == "b") p.side_ = BLACK;

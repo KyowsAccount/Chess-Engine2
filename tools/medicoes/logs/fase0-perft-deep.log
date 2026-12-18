@@ -1,0 +1,11 @@
+# Perft deep neste Windows, 2026-12-17 (engine/tests/perft.sh <motor> deep). Valores da Chess Programming Wiki.
+OK    startpos         d7    3195901860 nós   20870 ms
+OK    kiwipete         d6    8031647685 nós   43150 ms
+OK    pos3             d7     178633661 nós    1684 ms
+OK    pos4             d6     706045033 nós    3680 ms
+OK    pos6             d6    6923051137 nós   33557 ms
+5 casos, 0 falha(s).
+
+real	1m44.611s
+user	0m0.668s
+sys	0m0.856s

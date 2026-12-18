@@ -1,0 +1,247 @@
+# Escada contra o Stockfish 19 (build oficial sf_19), 2026-12-17, Windows 11, i3-9100, 3 partidas em paralelo.
+# Comando: mingw32-make elo SF_ELO=<nivel> SF_ROUNDS=50 SEED=11   (fastchess 1.8.3; tc 2+0.03; livro 8moves_v3.pgn; Hash 16 MB; Stockfish: Threads=1, Move Overhead=20, UCI_LimitStrength=true)
+# Motor: commit 66cbe2f. Só as linhas de resultado (o log completo tem ~18 mil linhas de info).
+##### SF 2000
+Finished game 1 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 2 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 3 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 5 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 6 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 4 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 7 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 8 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 10 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 9 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 12 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 11 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 15 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 14 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 16 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 13 (mapinguari vs stockfish19): 1/2-1/2 {Draw by fifty moves rule}
+Finished game 17 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 18 (stockfish19 vs mapinguari): 1/2-1/2 {Draw by stalemate}
+Finished game 20 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 19 (mapinguari vs stockfish19): 0-1 {Black mates}
+Results of mapinguari vs stockfish19 (2+0.03, NULL - 1t, 16MB, 8moves_v3.pgn):
+Elo: -147.19 +/- 151.22, nElo: -182.48 +/- 152.27
+Games: 20, Wins: 5, Losses: 13, Draws: 2, Points: 6.0 (30.00 %)
+Ptnml(0-2): [4, 1, 4, 1, 0], WL/DD Ratio: inf
+Finished game 21 (mapinguari vs stockfish19): 1/2-1/2 {Draw by 3-fold repetition}
+Finished game 23 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 22 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 25 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 24 (stockfish19 vs mapinguari): 1/2-1/2 {Draw by insufficient mating material}
+Finished game 26 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 28 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 27 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 30 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 32 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 31 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 29 (mapinguari vs stockfish19): 1/2-1/2 {Draw by insufficient mating material}
+Finished game 33 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 34 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 36 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 35 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 38 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 37 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 40 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 39 (mapinguari vs stockfish19): 1-0 {White mates}
+Results of mapinguari vs stockfish19 (2+0.03, NULL - 1t, 16MB, 8moves_v3.pgn):
+Elo: -117.16 +/- 113.75, nElo: -125.17 +/- 107.67
+Games: 40, Wins: 11, Losses: 24, Draws: 5, Points: 13.5 (33.75 %)
+Ptnml(0-2): [8, 2, 6, 3, 1], WL/DD Ratio: inf
+Finished game 41 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 43 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 42 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 45 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 46 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 44 (stockfish19 vs mapinguari): 1/2-1/2 {Draw by fifty moves rule}
+Finished game 47 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 49 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 48 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 50 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 52 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 51 (mapinguari vs stockfish19): 1/2-1/2 {Draw by insufficient mating material}
+Finished game 53 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 54 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 56 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 55 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 57 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 59 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 60 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Results of mapinguari vs stockfish19 (2+0.03, NULL - 1t, 16MB, 8moves_v3.pgn):
+Elo: -30.03 +/- 95.64, nElo: -28.94 +/- 89.41
+Games: 58, Wins: 23, Losses: 28, Draws: 7, Points: 26.5 (45.69 %)
+Ptnml(0-2): [9, 2, 8, 5, 5], WL/DD Ratio: inf
+Finished game 58 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 61 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 62 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 63 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 65 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 64 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 66 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 68 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 67 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 69 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 70 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 72 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 71 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 73 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 75 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 74 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 78 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 77 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 76 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 79 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 81 (mapinguari vs stockfish19): 1/2-1/2 {Draw by 3-fold repetition}
+Finished game 80 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Results of mapinguari vs stockfish19 (2+0.03, NULL - 1t, 16MB, 8moves_v3.pgn):
+Elo: -21.74 +/- 84.67, nElo: -19.99 +/- 76.13
+Games: 80, Wins: 34, Losses: 39, Draws: 7, Points: 37.5 (46.88 %)
+Ptnml(0-2): [13, 2, 11, 5, 9], WL/DD Ratio: inf
+Finished game 84 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 82 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 83 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 85 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 87 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 86 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 89 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 88 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 90 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 92 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 91 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 94 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 93 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 95 (mapinguari vs stockfish19): 0-1 {White loses on time (52ms overrun)}
+Finished game 96 (stockfish19 vs mapinguari): 1-0 {Black loses on time (22ms overrun)}
+Finished game 98 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 99 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 97 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 100 (stockfish19 vs mapinguari): 1/2-1/2 {Draw by 3-fold repetition}
+Results of mapinguari vs stockfish19 (2+0.03, NULL - 1t, 16MB, 8moves_v3.pgn):
+Elo: -31.35 +/- 69.37, nElo: -31.37 +/- 68.10
+Games: 100, Wins: 41, Losses: 50, Draws: 9, Points: 45.5 (45.50 %)
+Ptnml(0-2): [14, 4, 18, 5, 9], WL/DD Ratio: inf
+##### FIM 2000
+##### SF 2100
+Finished game 2 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 3 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 4 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 1 (mapinguari vs stockfish19): 1/2-1/2 {Draw by 3-fold repetition}
+Finished game 5 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 6 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 7 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 8 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 9 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 10 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 11 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 12 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 13 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 14 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 15 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 16 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 18 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 19 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 17 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 22 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 20 (stockfish19 vs mapinguari): 1-0 {White mates}
+Results of mapinguari vs stockfish19 (2+0.03, NULL - 1t, 16MB, 8moves_v3.pgn):
+Elo: 17.39 +/- 186.53, nElo: 15.57 +/- 152.27
+Games: 20, Wins: 10, Losses: 9, Draws: 1, Points: 10.5 (52.50 %)
+Ptnml(0-2): [3, 0, 3, 1, 3], WL/DD Ratio: inf
+Finished game 21 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 23 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 24 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 25 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 26 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 28 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 27 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 29 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 30 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 31 (mapinguari vs stockfish19): 1/2-1/2 {Draw by 3-fold repetition}
+Finished game 34 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 32 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 33 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 36 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 35 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 37 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 38 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 40 (stockfish19 vs mapinguari): 1/2-1/2 {Draw by stalemate}
+Finished game 39 (mapinguari vs stockfish19): 0-1 {Black mates}
+Results of mapinguari vs stockfish19 (2+0.03, NULL - 1t, 16MB, 8moves_v3.pgn):
+Elo: -8.69 +/- 115.75, nElo: -8.38 +/- 107.67
+Games: 40, Wins: 18, Losses: 19, Draws: 3, Points: 19.5 (48.75 %)
+Ptnml(0-2): [5, 2, 7, 1, 5], WL/DD Ratio: inf
+Finished game 41 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 42 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 43 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 44 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 46 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 45 (mapinguari vs stockfish19): 1/2-1/2 {Draw by 3-fold repetition}
+Finished game 47 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 48 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 49 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 50 (stockfish19 vs mapinguari): 1/2-1/2 {Draw by stalemate}
+Finished game 51 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 52 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 53 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 54 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 56 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 55 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 57 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 58 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 59 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 60 (stockfish19 vs mapinguari): 1-0 {White mates}
+Results of mapinguari vs stockfish19 (2+0.03, NULL - 1t, 16MB, 8moves_v3.pgn):
+Elo: -5.79 +/- 93.71, nElo: -5.56 +/- 87.91
+Games: 60, Wins: 27, Losses: 28, Draws: 5, Points: 29.5 (49.17 %)
+Ptnml(0-2): [8, 2, 10, 3, 7], WL/DD Ratio: inf
+Finished game 61 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 62 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 64 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 66 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 63 (mapinguari vs stockfish19): 1/2-1/2 {Draw by insufficient mating material}
+Finished game 65 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 67 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 68 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 69 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 70 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 73 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 72 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 71 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 74 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 75 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 78 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 77 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 80 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 79 (mapinguari vs stockfish19): 1-0 {White mates}
+Results of mapinguari vs stockfish19 (2+0.03, NULL - 1t, 16MB, 8moves_v3.pgn):
+Elo: -17.83 +/- 78.42, nElo: -17.86 +/- 77.10
+Games: 78, Wins: 34, Losses: 38, Draws: 6, Points: 37.0 (47.44 %)
+Ptnml(0-2): [10, 3, 15, 3, 8], WL/DD Ratio: inf
+Finished game 76 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 81 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 83 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 82 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 86 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 84 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 85 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 89 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 87 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 90 (stockfish19 vs mapinguari): 0-1 {Black mates}
+Finished game 88 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 92 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 91 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 93 (mapinguari vs stockfish19): 1-0 {White mates}
+Finished game 94 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 96 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 97 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 95 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 98 (stockfish19 vs mapinguari): 1-0 {White mates}
+Finished game 99 (mapinguari vs stockfish19): 0-1 {Black mates}
+Finished game 100 (stockfish19 vs mapinguari): 1-0 {White mates}
+Results of mapinguari vs stockfish19 (2+0.03, NULL - 1t, 16MB, 8moves_v3.pgn):
+Elo: -27.85 +/- 72.52, nElo: -26.66 +/- 68.10
+Games: 100, Wins: 43, Losses: 51, Draws: 6, Points: 46.0 (46.00 %)
+Ptnml(0-2): [15, 3, 18, 3, 11], WL/DD Ratio: inf
+##### FIM 2100

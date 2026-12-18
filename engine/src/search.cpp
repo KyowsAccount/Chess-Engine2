@@ -159,8 +159,15 @@ struct Searcher {
   void check_abort() {
     if (!can_abort) return;
     if (stop.load(std::memory_order_relaxed) ||
-        (limits.hard_us > 0 && elapsed_us() >= limits.hard_us))
+        (limits.hard_us > 0 && elapsed_us() >= limits.hard_us) ||
+        (limits.max_nodes > 0 && nodes >= limits.max_nodes))
       aborted = true;
+  }
+
+  // "go searchmoves": na raiz só entram os lances pedidos (lista vazia = todos).
+  bool root_allowed(Move m) const {
+    return limits.searchmoves.empty() ||
+           std::find(limits.searchmoves.begin(), limits.searchmoves.end(), m) != limits.searchmoves.end();
   }
 
   // Ordenação: lance da iteração anterior, depois capturas (maior vítima, menor
@@ -273,7 +280,7 @@ struct Searcher {
     for (int i = 0; i < list.count; ++i) {
       pick_best(list, scores, i);
       const Move m = list.moves[i];
-      if (ply == 0 && is_excluded(m)) continue;
+      if (ply == 0 && (is_excluded(m) || !root_allowed(m))) continue;
       pos.do_move(m, st);
       int score;
       if (searched == 0) {
@@ -325,6 +332,13 @@ SearchResult search(Position& pos, const Limits& limits, std::atomic<bool>& stop
 
   MoveList root;
   generate_legal(pos, root);
+  if (!limits.searchmoves.empty()) {  // "go searchmoves": a lista da raiz fica só com os lances pedidos
+    int kept = 0;
+    for (int i = 0; i < root.count; ++i)
+      if (std::find(limits.searchmoves.begin(), limits.searchmoves.end(), root.moves[i]) != limits.searchmoves.end())
+        root.moves[kept++] = root.moves[i];
+    root.count = kept;
+  }
   if (root.count == 0) return result;
   result.best = root.moves[0];  // plano B: se nada terminar, ainda é um lance legal
 
@@ -370,6 +384,7 @@ SearchResult search(Position& pos, const Limits& limits, std::atomic<bool>& stop
     result.score = current[0].score;
     result.depth = depth;
     result.nodes = s.nodes;
+    result.pv = current[0].pv;
     previous = current;
 
     if (on_info) {
@@ -385,8 +400,9 @@ SearchResult search(Position& pos, const Limits& limits, std::atomic<bool>& stop
       }
     }
 
+    if (limits.max_nodes > 0 && s.nodes >= limits.max_nodes) break;  // "go nodes": a iteração terminou já no limite
     if (limits.soft_us > 0) {
-      if (root.count == 1) break;                                  // lance único: não gasta tempo
+      if (root.count == 1) break;                                // lance único: não gasta tempo
       if (s.elapsed_us() * 5 >= limits.soft_us * 2) break;         // a próxima iteração custa ~4x
     }
     // Mate provado encerra a busca, mas só com uma linha: com MultiPV as outras linhas ainda interessam.
