@@ -39,3 +39,12 @@ add_test(NAME search_baseline
          COMMAND bash ${CMAKE_SOURCE_DIR}/tests/search_baseline.sh $<TARGET_FILE:chess_engine>)
 add_test(NAME perft_full
          COMMAND bash ${CMAKE_SOURCE_DIR}/tests/perft.sh $<TARGET_FILE:chess_engine> full)
+
+# Robustez do UCI com o stdin aberto (python, só biblioteca padrão). No Windows o "python" da Microsoft Store é um
+# atalho que não roda nada, por isso "py" vem antes. Sem Python o teste simplesmente não é registrado.
+find_program(PYTHON_EXE NAMES py python3 python)
+if(PYTHON_EXE)
+  add_test(NAME uci_robust
+           COMMAND ${PYTHON_EXE} ${CMAKE_SOURCE_DIR}/tests/uci_robust.py $<TARGET_FILE:chess_engine>)
+  set_tests_properties(uci_robust PROPERTIES TIMEOUT 180)
+endif()

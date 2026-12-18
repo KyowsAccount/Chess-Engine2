@@ -29,6 +29,9 @@ struct Limits {
   int multipv = 1;      // quantas linhas (melhores lances distintos) analisar
   int64_t soft_us = 0;  // depois disso não começa outra iteração (0 = sem limite)
   int64_t hard_us = 0;  // depois disso interrompe a busca no meio (0 = sem limite)
+  uint64_t max_nodes = 0;  // "go nodes": para perto desse total de nós (0 = sem limite; a profundidade 1 sempre termina)
+  // "go searchmoves": só estes lances da raiz são buscados. Vazio = todos. Quem monta confere que são legais.
+  std::vector<Move> searchmoves;
   // Chaves Zobrist das posições ANTERIORES à da raiz, na ordem da partida (as da última linha "position ... moves" do UCI).
   // Servem para ver repetições com lances já jogados. Vazio quando só se tem um FEN (WebAssembly).
   std::vector<uint64_t> history;
@@ -48,6 +51,7 @@ struct SearchResult {
   int score = 0;
   int depth = 0;
   uint64_t nodes = 0;
+  std::vector<Move> pv;  // linha principal da última iteração completa (o segundo lance é o "ponder")
 };
 
 using InfoCallback = std::function<void(const SearchInfo&)>;

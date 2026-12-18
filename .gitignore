@@ -9,3 +9,6 @@ target/
 
 __pycache__/
 *.pyc
+
+# o fastchess grava config.json na pasta em que roda
+config.json

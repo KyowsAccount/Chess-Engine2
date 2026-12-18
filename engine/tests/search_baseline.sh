@@ -26,21 +26,29 @@ measure() {  # fen, profundidade -> "lance;nós"
   local best nodes
   best="$(printf '%s\n' "${out}" | awk '/^bestmove/ {print $2}')"
   nodes="$(printf '%s\n' "${out}" | grep -E "^info depth $2 " | head -1 | sed -n 's/.* nodes \([0-9]*\).*/\1/p')"
+  # Motor quebrado ou inexistente: sem isto o --record gravava "lance vazio;nós vazio" e o check seguinte dava OK.
+  [[ -n "${best}" && "${nodes}" =~ ^[0-9]+$ ]] || return 1
   printf '%s;%s' "${best}" "${nodes}"
 }
 
 if [[ "${mode}" == "--record" ]]; then
-  : > "${file}"
+  tmp="${file}.new"  # só substitui o baseline se as 6 medidas deram certo
+  : > "${tmp}"
   for p in "${positions[@]}"; do
     IFS=';' read -r name fen depth <<<"${p}"
-    echo "${name};${fen};${depth};$(measure "${fen}" "${depth}")" | tee -a "${file}"
+    m="$(measure "${fen}" "${depth}")" || { echo "ERRO ${name}: o motor não devolveu lance e nós"; rm -f "${tmp}"; exit 1; }
+    echo "${name};${fen};${depth};${m}" | tee -a "${tmp}"
   done
+  mv "${tmp}" "${file}"
   exit 0
 fi
 
 fail=0
+total=0
 while IFS=';' read -r name fen depth best nodes; do
   [[ -z "${name}" || "${name}" == \#* ]] && continue
+  nodes="${nodes%$'\r'}"
+  total=$((total + 1))
   got="$(measure "${fen}" "${depth}")"
   if [[ "${got}" == "${best};${nodes}" ]]; then
     printf 'OK    %-10s d%s  %s  %s nós\n' "${name}" "${depth}" "${best}" "${nodes}"
@@ -50,4 +58,9 @@ while IFS=';' read -r name fen depth best nodes; do
   fi
 done < "${file}"
 echo "${fail} diferença(s)."
+# Arquivo ausente, vazio ou com linhas a menos: antes o script saía com sucesso sem comparar nada.
+if [[ "${total}" -ne "${#positions[@]}" ]]; then
+  echo "ERRO o baseline tem ${total} posições, esperava ${#positions[@]} (arquivo ausente ou incompleto)"
+  exit 1
+fi
 [[ "${fail}" -eq 0 ]]
