@@ -2,7 +2,17 @@
 
 Passagem de bastão entre sessões. Leia este arquivo antes de continuar; não refaça a escolha de skills nem as decisões abaixo.
 
-## Situação atual (2026-12-08): leia primeiro
+## Atualização 2026-12-17 (prompt "Mapinguari Chess Engine v2"): leia primeiro
+- **Corrige o que está desatualizado nas seções abaixo:** a "meta 5" já foi feita em parte numa campanha antiga (`tools/medicoes/fase5-7.md`): Zobrist + tabela de transposição + PVS + repetição (+164 Elo, IC 95% +135 a +196), avaliação ajustada com partidas do Lichess (≈ 2060 ±50 na escala `UCI_Elo` do Stockfish 19 limitado), livro do Lichess **rejeitado** (−7). O motor tem a opção `Hash`. Já existe `CLAUDE.md`.
+- **Numeração:** "Fase N" do prompt v2 (`docs/reflexao/fase-N.md`) não é a `tools/medicoes/faseN.md` (campanha antiga).
+- **Ambiente agora: Windows 11** (i3-9100 de 4 núcleos, 16 GB, 15 GB livres, GT 1030). Tem g++ 15.2, CMake, Ninja, `mingw32-make` (não `make`), Node, Python 3.14 (`py`) e uv. **Não tem** cargo/rustc, fastchess nem cutechess. Stockfish 19 (build oficial `sf_19`) em `C:\Users\Gamer\Tools\stockfish19\stockfish\stockfish-windows-x86-64-universal.exe`, fora do repositório (GPL). `scripts/verify.sh` assume Linux: não rodar inteiro aqui.
+- **Git:** o zip foi religado a `KyowsAccount/Chess-Engine2` (idêntico à `main` em `2ebf878`). Branch de trabalho `mapinguari-v2/fase-0`. Push autorizado **só nessa branch**, ao fim de cada fase verificada; sem pull request.
+- **Medido aqui (2026-12-17):** perft `quick` 30/30 e `full` 36/36 (28 s); ~1,4 M nós/s. Elo desta máquina: **pendente** (ver `docs/elo.md`).
+- **Fase 0, feito:** `docs/reflexao/fase-0.md`, `docs/elo.md` e a revisão `engine/grill-report-2026-12-17.md` (1 CRITICAL, 7 HIGH, com plano de correção). **Falta:** corrigir F1 a F4, F11 a F13 e F15 (é o "UCI completo"), comando `bench`, camada `deep` de perft, Makefile (`mingw32-make bench`), escada contra o Stockfish 19, SPRT.
+- **Bloqueio:** sem fastchess ou cutechess não há SPRT. O usuário não aprovou instalar (decidir de novo). Rust também não foi aprovado: `tools/` não compila aqui.
+- **Este HANDOFF tem 35 KB; a regra do `CLAUDE.md` pede menos de 80 linhas.** Não reescrevi para não perder o registro das metas 1 a 4. Decidir com o usuário.
+
+## Situação anterior (2026-12-08)
 - **Metas 1 a 4: prontas e verificadas**, inclusive a rodada contra o **Stockfish 19**. **A meta 5 NÃO começou** (o usuário não pediu).
 - **Pedido extra, concluído:** um **app para jogar 1v1 contra o motor, com rótulos nos lances**, em um único arquivo HTML: `app/xadrez.html` (seção "App de jogo"). O usuário recebeu o arquivo pelo chat.
 - `scripts/verify.sh` passa por inteiro (~1 min). Tudo está enviado ao GitHub. **A `main` remota já continha o trabalho** (estava em `3f30f50`, igual à branch `claude/fervent-hawking-q60ryq`, quando conferi em 2026-12-08; isso não foi feito nesta sessão e não sei quem a atualizou). A `main` **local** do container pode estar velha (só o commit inicial): use `git fetch origin main`. O que for empurrado para a branch de trabalho **não chega à `main` sozinho**: perguntar ao usuário se quer pull request ou se ele mesmo faz o merge (não abrir sem pedido).
