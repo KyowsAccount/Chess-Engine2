@@ -63,3 +63,16 @@ Livro de aberturas do Lichess (Elo ≥ 2300): −7 (IC −35 a +21) em 400 parti
 | M3 | Empata ou vence 1.000 partidas contra Stockfish a 2800 | não começou (hoje ≈ 2018, uns 780 abaixo) |
 | M4 | A menos de 100 Elo do Stockfish 19 completo, mesma máquina e tempo | não começou |
 | M5 | Vence os bots mais fortes do chess.com | não começou |
+
+## Fase 1: estudo das engines (juiz externo da pesquisa)
+Não há Elo novo do Mapinguari nesta fase: ela não mexeu no motor. O resultado medido é o da pesquisa, conferido contra o código e as medições de SPRT das próprias engines (detalhes em `docs/research/sintese.md`).
+
+| Conferência | Resultado |
+|---|---|
+| Citações de código nas 9 notas, contra o commit fixado de cada engine | **200/200** |
+| Elo medido citado, contra a mensagem do commit ou o TSV | **150/150** |
+| Amostra semântica (3 por nota, feita por Claude): a linha sustenta a frase | 20/24 por inteiro, 4/24 em parte (corrigidas) |
+| Soma das introduções medidas numa só engine (Obsidian, 7 técnicas, 1 thread) | **+184 ±45 Elo** (só as medidas por SPRT: +103 ±31) |
+
+A última linha é a verificação de plausibilidade do M1 (+150 sobre a Fase 0): plausível, não garantido. O M1 só vale com o SPRT da Fase 2. Reproduzir: `tools/pesquisa/LEIAME.md`.
+
