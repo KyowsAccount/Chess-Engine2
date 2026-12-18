@@ -14,10 +14,10 @@ Cada Elo tem um nível de evidência:
 Cinco limites valem para tudo abaixo:
 
 1. Só testes **aprovados** chegam ao git. Os que falharam não aparecem, então não dá para estimar com que frequência uma técnica funciona. Um ganho que acabou de passar o SPRT tende a estar inflado (maldição do vencedor).
-2. Ganhos não se somam, mesmo quando cada um é medido contra a versão anterior: eles se sobrepõem e o primeiro tira parte do espaço do segundo.
+2. Ganhos não se somam por regra. Uma cadeia dentro de uma engine (cada passo medido contra o anterior) encadeia, mas a soma ignora todos os outros commits entre as introduções, e cada SPRT aprovado vem inflado. Por isso a soma da seção do M1 é um limite superior de plausibilidade, não uma previsão.
 3. As medições são de engines acima de 3000 Elo, contra versões anteriores delas mesmas, com 1 thread e controle de tempo curto (8 a 60 s). O Mapinguari tem ≈ 2018 na escala `UCI_Elo`. Para técnicas básicas o ganho pode ser maior aqui, mas isso é hipótese (nível D).
-4. A mediana dos ajustes finos é 2 a 3 Elo (1.347 medições de ganho sem ressalva). Isso mede o *ajuste* de uma técnica já madura, não o ganho de *introduzi-la*. As introduções de null move, LMR, futilidade e aspiração no Stockfish (2008 a 2013) e no Ethereal (2016) vieram antes de qualquer medição registrada.
-5. O TSV (`dados/ganhos-medidos.tsv`) guarda uma medição por commit. Em 485 de 2.802 linhas o commit trazia vários testes sem TC identificável, e o minerador marca isso na coluna `ressalva` (também `960`, `poucos_jogos`, `margem_alta`). A Caissa e o Obsidian mostram casos em que o TSV tinha o teste de finais ou de nós fixos, não o geral. Para qualquer número que importe, leia o commit.
+4. A mediana dos ajustes finos é 2,05 Elo (quartis 1,3 e 3,8; 957 medições de ganho sem ressalva). Isso mede o *ajuste* de uma técnica já madura, não o ganho de *introduzi-la*. As introduções de null move, LMR, futilidade e aspiração no Stockfish (2008 a 2013) e no Ethereal (2016) vieram antes de qualquer medição registrada.
+5. O TSV (`dados/ganhos-medidos.tsv`) guarda uma medição por commit. Em 1.029 de 2.802 linhas o commit trazia mais de um teste e, fora do Stockfish (onde STC e LTC vêm rotulados), o minerador não sabe qual é o geral. Essas linhas levam `varios_testes` na coluna `ressalva` (também `960`, `poucos_jogos`, `margem_alta`) e ficam fora de qualquer estatística. A marca é conservadora, porque a maioria é STC mais LTC comuns. Ela evita o caso da Caissa e do Obsidian, em que o TSV tinha o teste de finais ou de nós fixos no lugar do geral. Para qualquer número que importe, leia o commit.
 
 "Ganho" no TSV significa que o limite inferior do SPRT era ≥ 0, não que o intervalo de confiança exclua o zero: 48 das 154 linhas de ganho do Obsidian cruzam o zero.
 
@@ -39,12 +39,12 @@ Ordem de implementação, uma por SPRT. A ordem segue dependência (histórico a
 | # | Ideia | Evidência medida | Previsão | Custo | Depende de | Engines |
 |---|---|---|---|---|---|---|
 | 1 | **Null move** (R = 3 + depth/4, sem rodar só com rei e peões, verificação em profundidade alta) | "~60 Elo" em 1+0.1, texto do autor, sem SPRT [204da1c359] (C); ajustes +5.37 ±3.80 [94e78e35] e +1.90 ±1.45 [ae20bdc89e] (B) | +40 a +100 | P | nada | [caissa](caissa.md), [ethereal](ethereal.md), [obsidian](obsidian.md), [koivisto](koivisto.md) |
-| 2 | **Killers, histórico butterfly e seletor de lances em estágios** (TT, capturas boas, killers, quietos por histórico, capturas ruins) | histórico contínuo +43.66 ±20.91 [8c4143b206] (A); ajuste +3.50 ±2.48 [bd26c8f60b] (B). Introdução de killers e butterfly: sem medição em nenhuma das oito | +40 a +100 | M | nada | [stockfish](stockfish.md), [obsidian](obsidian.md), [koivisto](koivisto.md), [berserk](berserk.md) |
+| 2 | **Killers, countermoves, histórico butterfly e seletor de lances em estágios** (TT, capturas boas, killers, quietos por histórico, capturas ruins) | histórico contínuo +43.66 ±20.91 [8c4143b206] (A); ajuste +3.50 ±2.48 [bd26c8f60b] (B). Introdução de killers, countermoves e butterfly: sem medição em nenhuma das oito (o Ethereal os tem no seletor, `c8261e6`, sem número) | +40 a +100 | M | nada | [stockfish](stockfish.md), [obsidian](obsidian.md), [koivisto](koivisto.md), [berserk](berserk.md) |
 | 3 | **LMR** (tabela log×log, ajustada pelo histórico) **e LMP** | LMR +51.5 ±27.0 [aac52979d0] (428 jogos, sem SPRT, A); LMP +28.25 ±16.71 [bb77ee2698] (A); ajuste de LMR +3.85 ±3.08 [beba3c0b07] (B) | +40 a +90 | M | 2 | [obsidian](obsidian.md), [ethereal](ethereal.md), [koivisto](koivisto.md) |
 | 4 | **Reverse futility e futilidade**, com `improving` | RFP +29.0 ±18.8 [d0b532a968] (816 jogos, sem SPRT, A); futilidade +8.17 ±6.49 [3753987a07] (A); `improving` +2.92 ±2.81 [9d0c43de] (B) | +20 a +50 | P | nada | [obsidian](obsidian.md), [ethereal](ethereal.md) |
 | 5 | **Janela de aspiração e IIR** (reduzir 1 ply sem lance da tabela) | aspiração +1.82 ±1.20 [5be570c] (A); IIR +6.74 ±4.67 [7ba082b] (A, 8 s) e +2.88 ±2.25 [3071b40] (60 s) | +5 a +20 | P | nada | [berserk](berserk.md), [stockfish](stockfish.md), [ethereal](ethereal.md) |
 | 6 | **Tabela de transposição em buckets** de 3 entradas, troca por idade, prefetch, avaliação guardada | +24.6 [3e7a7f6658] (combinado com outra mudança, A); +5.58 ±5.59 [f5a1a46b0e] (A); prefetch +7.04 ±3.86 [a635eb2fc0] (B); Caissa "~30 Elo" [9cf3cbdf20] (C) | +10 a +30 | M | nada | [viridithas](viridithas.md), [obsidian](obsidian.md), [caissa](caissa.md), [koivisto](koivisto.md) |
-| 7 | **SEE** (ordenar capturas, podar capturas e quietos ruins) e **poda na quiescência** | SEE de quietos +6.19 ±4.58 [3537fbea49] (B); quiescência com SEE +1.54 ±1.64 [da8513f0ea] (B). Introdução: sem medição | +15 a +50 | M | 2 | [koivisto](koivisto.md), [stockfish](stockfish.md) |
+| 7 | **SEE** (ordenar capturas, podar capturas e quietos ruins) e **poda na quiescência** (SEE e delta pruning; o delta pruning não tem medição nas notas) | SEE de quietos +6.19 ±4.58 [3537fbea49] (B); quiescência com SEE +1.54 ±1.64 [da8513f0ea] (B). Introdução: sem medição | +15 a +50 | M | 2 | [koivisto](koivisto.md), [stockfish](stockfish.md) |
 | 8 | **Histórico de continuação e de capturas** | +43.66 ±20.91 [8c4143b206] (A); ajuste +1.94 ±1.79 [d7e1f05] (B) | +20 a +45 | M | 2 | [obsidian](obsidian.md), [berserk](berserk.md) |
 | 9 | **Extensão singular** (com multicorte e extensão negativa) | +17.46 ±13.70 [6447a9c062] (A); no Ethereal foram três partes medidas em sequência (`aa36bc0`), que não se somam | +6 a +18 | M | 2, 6 | [obsidian](obsidian.md), [ethereal](ethereal.md), [koivisto](koivisto.md) |
 | 10 | **Gestão de tempo** (fração de nós no melhor lance, estabilidade, queda da avaliação; lances restantes por curva, não 30 fixos) | +13.12 ±7.12 [690719e6c4] e +10.33 ±6.20 [7172cb5ee8] (B); +3.26 ±4.13 [1476b9d] (B) | +3 a +13 | P | nada | [koivisto](koivisto.md), [obsidian](obsidian.md), [berserk](berserk.md), [leela](leela.md) |
@@ -56,7 +56,9 @@ O razoring não entra. O Ethereal o removeu em 2020 sem perda mensurável (simpl
 
 ### O M1 (+150 Elo) é plausível?
 
-O Obsidian mediu, em sequência e sempre contra a versão anterior, as introduções de LMR, LMP, RFP, histórico contínuo, singular, futilidade e TT em buckets. Somadas, dão **+184 ±45 Elo** (as margens somadas em quadratura, 95%). Só as medidas por SPRT, sem as duas partidas curtas de LMR e RFP, dão **+103 ±31**. Essa soma não inclui null move, killers, SEE nem aspiração, que o Obsidian não mediu na introdução. Então +150 sobre a Fase 0 é plausível, mas o limite inferior da soma mais conservadora (+72) fica abaixo da meta. Esse é o motivo de a Fase 2 registrar a previsão e o resultado de cada ideia lado a lado em `docs/elo.md`.
+O Obsidian mediu, em sequência e sempre contra a versão anterior, as introduções de LMR, LMP, RFP, histórico contínuo, singular, futilidade e TT em buckets. Somadas, dão **+184 ±45 Elo** (margens somadas em quadratura, 95%). Só as medidas por SPRT, sem as duas partidas curtas de LMR e RFP, dão **+103 ±31**.
+
+Isso não é uma previsão para o Mapinguari. A soma ignora os outros commits entre as introduções, cada SPRT aprovado vem inflado, e o Obsidian tinha outro nível quando mediu. Serve como limite superior de plausibilidade: +150 não é uma ordem de grandeza absurda, e o limite inferior da soma mais conservadora (+72) fica abaixo da meta. Também não inclui null move, killers, SEE nem aspiração, que o Obsidian não mediu na introdução. A Fase 2 registra a previsão e o resultado de cada ideia lado a lado em `docs/elo.md`.
 
 ## Fase 3: NNUE
 
@@ -121,9 +123,9 @@ A busca PUCT precisa da política de uma rede em cada nó. O AlphaZero avalia 80
 
 Dois juízes que não são eu nem o usuário: o **código das engines no commit fixado** e as **medições gravadas nas mensagens de commit** (SPRT do OpenBench e do Fishtest). Quem os consulta é `tools/pesquisa/verificar_citacoes.py`, que roda sem mim.
 
-| Nota | Citações de código | Elo medido |
+| Nota | Citações de código | Elo com hash |
 |---|---|---|
-| stockfish | 32/32 | 54/54 |
+| stockfish | 32/32 | 58/58 |
 | leela | 31/31 | 0/0 (não grava SPRT) |
 | berserk | 28/28 | 11/11 |
 | obsidian | 21/21 | 18/18 |
@@ -132,13 +134,13 @@ Dois juízes que não são eu nem o usuário: o **código das engines no commit 
 | ethereal | 15/15 | 7/7 |
 | caissa | 17/17 | 9/9 |
 | síntese | 11/11 | 38/38 |
-| **Total** | **200/200** | **150/150** |
+| **Total** | **200/200** | **154/154** |
 
 O que isso prova e o que não prova:
 
-- **Prova** que cada linha citada existe no commit fixado com aquele texto (até 5 linhas de folga) e que cada Elo citado aparece na mensagem do commit ou no TSV, com o hash que a nota informa.
+- **Prova** que cada linha citada existe no commit fixado com aquele texto (até 5 linhas de folga) e que cada Elo escrito como `valor [hash]` ou `hash … valor ±margem` aparece na mensagem desse commit ou no TSV. Números sem hash (por exemplo, o 2105 ±28 do artigo da Leela) não são conferidos pela máquina.
 - **Não prova** que a linha sustenta a frase. Para isso sorteei 3 citações por nota (24 no total) e li a frase ao lado do código: **20 sustentavam por inteiro, 4 só em parte** (uma linha de cabeçalho citada para "Threats, PP e K32H3" mostrava outra coisa; "buckets de rei espelhados" sem citação própria; um Elo de estágio de ordenação colado a outra frase; um ganho de ~20 Elo que o autor atribui a "filtro de ruído, mais dados"). As 4 foram corrigidas e a verificação rodou de novo. Nenhuma amostra contradizia a nota. Esta conferência semântica foi feita por mim, não por um juiz externo, e cobre 24 de 200 citações.
-- **Defeitos que o processo achou e foram corrigidos** (cada um mudaria um número desta síntese): o minerador não lia o `SPRT | 60.0+0.60s` do Berserk, aceitava teste Chess960 e de poucas partidas como ganho (+93.7 e +94.9 Elo falsos), contava o mesmo commit duas vezes quando tinha STC e LTC, e classificava "King Buckets" como tabela de transposição. O verificador ignorava em silêncio citações fora do formato (mostrou "6/6" onde havia 20) e atribuía o Elo de um commit ao hash vizinho. Testei o verificador com erros injetados (texto errado, arquivo falso, Elo errado, citação malformada): ele reprova os quatro.
+- **Defeitos que o processo achou e foram corrigidos** (cada um mudaria um número desta síntese): o minerador não lia o `SPRT | 60.0+0.60s` do Berserk, aceitava teste Chess960 e de poucas partidas como ganho (+93.7 e +94.9 Elo falsos), contava o mesmo commit duas vezes quando tinha STC e LTC, classificava "King Buckets" como tabela de transposição e, nos commits com mais de um teste, podia guardar o de finais ou de nós fixos no lugar do geral (Caissa). Hoje esses commits levam a ressalva `varios_testes`. O verificador ignorava em silêncio citações fora do formato (mostrou "6/6" onde havia 20) e atribuía o Elo de um commit ao hash vizinho. Testei o verificador com erros injetados (texto errado, arquivo falso, Elo errado, citação malformada): ele reprova os quatro.
 - **Precisão da classificação por técnica** no TSV: 94 de 96 linhas conferidas à mão nas categorias de técnica. A categoria `outros` (29%) é versão, merge e limpeza, e nenhuma mediana a usa.
 
 A previsão de cada ideia da tabela vira um teste: na Fase 2, cada patch registra o Elo medido ao lado da previsão em `docs/elo.md`. Esse será o juiz final.

@@ -24,26 +24,24 @@ Commit `84eda064146c` (2026-12-13) e nnue-pytorch `4582ecc6542b` | GPL-3.0 | for
 Nível B: o número é de um ajuste; a introdução de null move, LMR, futilidade, LMP, singular, aspiração, TT em clusters e SEE (2008-2013) é anterior ao TSV (2014-07) e sem medição; a do IIR não foi localizada. O +92.77 (10+0.1, 1 thread) é contra a avaliação clássica do Stockfish, não a do Mapinguari.
 
 ### Resumo do TSV (Stockfish, 1359 linhas, Elo recalculado de V/E/D)
-Mediana dos ajustes `ganho` (mede ajuste fino, não a técnica); n/ganhos; maiores: Elo [hash10].
-| Técnica | n/ganhos | Mediana | 3 maiores |
+Só linhas `ganho` **sem ressalva** (508 das 650). A mediana mede ajuste fino, não a técnica. Colunas: ganhos limpos/ganhos totais, mediana, 3 maiores (Elo [hash10]).
+| Técnica | Limpos/total | Mediana | 3 maiores |
 |---|---|---|---|
-| nnue | 227/158 | 1.69 | +31.80 [1af972ef6e], +9.98 [1946a67567], +7.20 [d9fd516547] |
-| lmr | 153/78 | 1.45 | +3.35 [9cc15b3049], +3.21 [00e34a758f], +3.05 [e1f181ee64] |
-| histórico | 125/58 | 1.51 | +4.93 [4a66a7c9ca], +3.64 [3c379e55d9], +3.59 [2c86ae196d] |
-| futility | 50/26 | 1.49 | +3.78 [af050e5eed], +3.77 [1a168201bd], +3.60 [fb7d3ab32e] |
-| tt | 38/20 | 1.50 | +2.40 [30fdbf4328], +2.34 [d47aa639bd], +2.04 [c9af7674bc] |
-| probcut | 33/10 | 1.37 | +2.21 [7a07ac0e76], +1.66 [e18619d078], +1.53 [69ad4667fb] |
-| null move | 29/12 | 1.25 | +2.86 [96b1f64ec4], +1.75 [fc8213c7df], +1.59 [0571e4e390] |
-| singular | 28/17 | 1.68 | +3.17 [37bd1e774e], +2.43 [78532af9dc], +2.35 [39da50ed23] |
-| ordenação | 25/11 | 1.73 | +2.45 [04ce2c04d7], +2.33 [627974c99f], +2.07 [08e0f52b77] |
-| correção eval | 25/17 | 1.59 | +8.70 [60351b9df9], +4.91 [1a67ccc72e], +2.77 [e2612f9a29] |
-| tempo | 22/12 | 1.70 | +30.88 [afc3e378c0], +15.72 [84b1940fca], +2.76 [07a2619b62] |
-| quiescência | 21/10 | 1.39 | +4.53 [00297cfef0], +2.67 [660da1ca7b], +1.77 [d9ec82e743] |
-| iir | 11/6 | 1.26 | +1.67 [e20ef7ed12], +1.66 [cc992e5e4a], +1.37 [db147fe258] |
-| aspiração | 7/5 | 1.79 | +2.32 [5c93616a3f], +2.23 [a0259d8ab9], +1.79 [717d6c5ed5] |
-| paralelismo | 5/2 | 2.23 | +3.14 [927a84d310], +1.31 [8ecfc3c89d] |
-Não são ideias de busca: +31.80 (só SSE2), +30.88 (bug do MultiPV), +15.72 (afinação em VLTC, rotulada "tempo"). Sem os 3 maiores, por espaço: see 15/4 (1.33), extensão 23/8 (1.33), razoring 13/5 (1.46). Ganhos recém-aprovados no SPRT tendem a estar inflados.
-
+| nnue | 122/158 | 1.67 | +7.20 [d9fd516547], +6.02 [4488343cf6], +5.30 [def601cc15] |
+| lmr | 60/78 | 1.62 | +3.35 [9cc15b3049], +3.21 [00e34a758f], +3.05 [e1f181ee64] |
+| busca geral | 49/68 | 1.44 | +5.52 [61acbfc7d3], +5.08 [5c03883107], +4.62 [b0b31558a2] |
+| histórico | 47/58 | 1.59 | +4.93 [4a66a7c9ca], +3.64 [3c379e55d9], +3.59 [2c86ae196d] |
+| futility | 24/26 | 1.51 | +3.78 [af050e5eed], +3.77 [1a168201bd], +3.60 [fb7d3ab32e] |
+| tt | 17/20 | 1.45 | +2.40 [30fdbf4328], +2.34 [d47aa639bd], +2.04 [c9af7674bc] |
+| correção eval | 14/17 | 1.60 | +8.70 [60351b9df9], +2.77 [e2612f9a29], +2.27 [c83ddd9e4b] |
+| avaliação clássica | 13/15 | 1.65 | +3.11 [c14b69790a], +2.65 [a2f01c07eb], +2.42 [d212e663bb] |
+| singular | 13/17 | 1.66 | +3.17 [37bd1e774e], +2.35 [39da50ed23], +2.07 [a47a1c1804] |
+| null move | 11/12 | 1.22 | +2.86 [96b1f64ec4], +1.59 [0571e4e390], +1.48 [356d7c5c12] |
+| ordenação | 9/11 | 2.01 | +2.45 [04ce2c04d7], +2.33 [627974c99f], +2.07 [08e0f52b77] |
+| quiescência | 9/10 | 1.34 | +2.67 [660da1ca7b], +1.77 [d9ec82e743], +1.48 [4f4f78f86e] |
+| probcut | 8/10 | 1.37 | +1.66 [e18619d078], +1.53 [69ad4667fb], +1.38 [81c1d31084] |
+| extensão | 6/8 | 1.33 | +2.02 [f2b6b5cfc9], +1.62 [741aaf8a38], +1.39 [a77a895c3b] |
+Com menos de 6 linhas limpas: razoring (4, mediana 2.00), IIR (4, 1.52), aspiração (4, 1.68), SEE (3, 1.54), tempo (5, 1.30). Três valores altos da versão anterior do TSV agora têm a ressalva `margem_alta` e ficaram fora: +31.80 [1af972ef6e] (só SSE2), +30.88 [afc3e378c0] (bug do MultiPV) e +15.72 [84b1940fca] (afinação em VLTC); não são ideias de busca. Ganhos recém-aprovados no SPRT tendem a estar inflados.
 ## Desvantagens a evitar
 - Tudo passa pelo Fishtest e por SPSA: {CONTRIBUTING.md:41 | Functional changes need to be tested on fishtest.} {src/tune.h:55 | makes the setup of a fishtest tuning}. Uma afinação de busca usou 127k + 106k partidas em VVLTC (+5.52 ±3.87 [61acbfc7d3]); [070db8b3a1] afina 623 pesos de rede com SPSA (60k partidas). As constantes valem para 180+1.8 ou mais: {src/search.cpp:88 | optimized to time controls of 180 + 1.8}.
 - Margens calibradas para a escala da NNUE: {src/search.cpp:1052 | eval < alpha - 339 * depth}. Com a avaliação clássica do Mapinguari é preciso reafinar.

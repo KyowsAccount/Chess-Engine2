@@ -29,8 +29,8 @@ Notas da tabela: o Lazy SMP em si (commit 9f939e7, "Add unused threads option") 
 
 ## Desvantagens a evitar
 
-- Copiar o último bloco de Elo de uma mensagem de commit. O TSV usa sempre o último bloco em 16 commits. Em 62f3203202 ficou +23.34 (nodes fixos), enquanto o STC do mesmo commit deu -3.96 ±4.80 (reprovado).
-- Trocar rede o tempo todo: 29 linhas de NNUE no TSV, quase todas "New net". Isso depende de um pipeline de treino contínuo, que o Mapinguari não tem.
+- Copiar o último bloco de Elo de uma mensagem de commit. O minerador antigo usava sempre o último bloco; hoje os 16 commits do Obsidian com mais de um teste ficam marcados `varios_testes` e fora das estatísticas. Em 62f3203202 ficou +23.34 (nodes fixos), enquanto o STC do mesmo commit deu -3.96 ±4.80 (reprovado).
+- Trocar rede o tempo todo: 30 linhas de NNUE no TSV, 21 delas trocas de rede ("New net" e variações). Isso depende de um pipeline de treino contínuo, que o Mapinguari não tem.
 - Acumular ajustes finos como se fossem ganhos: 48 das 154 linhas "ganho" têm IC95 cruzando zero (ex.: d6e783924a, -0.02 ±1.11).
 - Esta engine não tem avaliação clássica no HEAD. Os números antigos de avaliação clássica no TSV não servem de referência para a Fase 2 do Mapinguari.
 

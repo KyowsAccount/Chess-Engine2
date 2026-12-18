@@ -65,14 +65,12 @@ Livro de aberturas do Lichess (Elo ≥ 2300): −7 (IC −35 a +21) em 400 parti
 | M5 | Vence os bots mais fortes do chess.com | não começou |
 
 ## Fase 1: estudo das engines (juiz externo da pesquisa)
-Não há Elo novo do Mapinguari nesta fase: ela não mexeu no motor. O resultado medido é o da pesquisa, conferido contra o código e as medições de SPRT das próprias engines (detalhes em `docs/research/sintese.md`).
+Não há Elo novo do Mapinguari nesta fase: ela não mexeu no motor. O resultado medido é o da pesquisa, conferido contra o código e os SPRT das próprias engines (detalhes em `docs/research/sintese.md`).
 
 | Conferência | Resultado |
 |---|---|
 | Citações de código nas 9 notas, contra o commit fixado de cada engine | **200/200** |
-| Elo medido citado, contra a mensagem do commit ou o TSV | **150/150** |
-| Amostra semântica (3 por nota, feita por Claude): a linha sustenta a frase | 20/24 por inteiro, 4/24 em parte (corrigidas) |
-| Soma das introduções medidas numa só engine (Obsidian, 7 técnicas, 1 thread) | **+184 ±45 Elo** (só as medidas por SPRT: +103 ±31) |
+| Elo escrito como `valor [hash]` ou `hash … valor ±margem`, contra a mensagem do commit ou o TSV | **154/154** |
+| Amostra semântica (3 por nota, feita por Claude, não é juiz externo): a linha sustenta a frase | 20/24 por inteiro, 4/24 em parte (corrigidas) |
 
-A última linha é a verificação de plausibilidade do M1 (+150 sobre a Fase 0): plausível, não garantido. O M1 só vale com o SPRT da Fase 2. Reproduzir: `tools/pesquisa/LEIAME.md`.
-
+O verificador não cobre números sem hash (por exemplo, valores de artigos). A previsão de Elo de cada ideia para o Mapinguari está em `docs/research/sintese.md`, marcada como estimativa; as metas M1 a M5 só valem com o SPRT das fases seguintes. Reproduzir: `tools/pesquisa/LEIAME.md`.

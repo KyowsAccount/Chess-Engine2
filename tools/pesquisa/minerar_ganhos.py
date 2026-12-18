@@ -159,8 +159,10 @@ def principal(pasta, saida):
                     res.append("poucos_jogos")
                 if erro is not None and erro > 6:
                     res.append("margem_alta")
-                if n_testes > 1 and not tc:  # vários testes e nada que diga qual é o geral (pode ser o de finais, nós fixos...)
-                    res.append("varios_testes_sem_tc")
+                # Vários testes no mesmo commit: só o rótulo STC/LTC do Fishtest garante qual é o geral. No formato OpenBench o outro
+                # teste pode ser de finais, nós fixos ou DFRC (visto na Caissa), então a linha não entra em estatística.
+                if n_testes > 1 and (eng != "stockfish" or not tc):
+                    res.append("varios_testes")
                 linhas.append("\t".join([
                     eng, h[:10], data, assunto[:110].replace("\t", " "), tecnica(assunto), tp, f"{elo:.2f}",
                     f"{erro:.2f}" if erro is not None else "", lim, tc, str(jogos or ""), ",".join(res),

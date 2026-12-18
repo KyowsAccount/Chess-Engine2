@@ -42,8 +42,8 @@ Citações de código (uma linha cada; a coluna "Onde" aponta para elas):
 
 Notas:
 - Os "(~N elo)" nos comentários do código (C6, C11) são afirmações do autor sem commit de medição vinculado. Não usar como Elo medido.
-- O TSV tem 326 linhas de Ethereal, não ~480: 225 `ganho`, 82 `simplificacao`, 13 `sem_limites`, 6 `estimativa`. Excluí `sem_limites` e `estimativa` das contagens de ganho.
-- Quando um commit traz várias medições (TC diferentes), o TSV usa o último bloco. Os números acima seguem essa regra e o bloco está indicado.
+- O TSV tem 326 linhas de Ethereal, não ~480: 227 `ganho`, 80 `simplificacao`, 13 `sem_limites`, 6 `estimativa` (TSV final). Só 17 dos 227 ganhos ficaram sem ressalva, porque 272 das 326 linhas vêm de commits com mais de um teste (`varios_testes`).
+- Quando um commit traz várias medições, o minerador usa a de TC mais longo (ou a última, sem TC) e marca `varios_testes`. Os Elo desta nota foram lidos nas mensagens dos commits, com o bloco indicado.
 
 ## Desvantagens a evitar
 

@@ -4,8 +4,8 @@ Commit estudado: f5b4b272b842 (2026-11-21). Licença: MIT. Força aproximada: n�
 
 ## Resumo do TSV (200 linhas de Caissa)
 
-- 147 `ganho`, 47 `simplificacao`, 5 `estimativa`, 1 `sem_limites`.
-- Ganhos por área: NNUE 37, histórico 12, TT 11, outros 11, singular 8, LMR 8, busca geral 8, correção de eval 7, tempo 7, qsearch 6, RFP 5, NMP 4, futilidade 4, paralelismo 3, ProbCut 2, SEE 2, extensões 2, IIR 2, aspiração 1, LMP 1, ordenação 1.
+- 148 `ganho`, 47 `simplificacao`, 5 `estimativa` (TSV final; só 93 dos 148 ganhos ficaram sem ressalva).
+- Ganhos por área: NNUE 41, histórico 13, outros 11, busca geral 8, TT 8, LMR 8, singular 8, correção de eval 7, qsearch 6, tempo 6, avaliação clássica 5, RFP 5, NMP 4, futilidade 4, paralelismo 3, SEE 2, extensões 2, IIR 2, ProbCut 2, LMP 1, ordenação 1, aspiração 1.
 - Cada ganho típico fica entre 1 e 4 Elo. Não some: não são aditivos.
 
 ## Vantagens a incorporar
@@ -28,7 +28,7 @@ Hash curto entre colchetes = commit. "Sem medição" = o commit que introduziu a
 
 ## Desvantagens a evitar
 
-- O TSV não é Elo geral. d0fdf16653 registra +22.52, que é o conjunto de finais; o STC geral do commit é +7.17 ±3.01. 7d820a9af7 registra +29.93, que é teste de 10k nós fixos; LTC geral +20.58 e STC +18.21. d8e94e1b37 registra +47.77 no conjunto de finais; o geral é +2.62 STC. b6d0343152 registra +62.74 em 0.1+0.001s; o STC do commit dá +0.58 ±1.60. Em 64 commits com dois ou mais testes (análise própria), o valor do TSV bate com o maior Elo em 22 e com o primeiro em nenhum. Leia o commit antes de usar o número.
+- O TSV não é Elo geral. **Corrigido depois desta nota:** o minerador passou a marcar `varios_testes` todo commit com mais de um teste (fora do Stockfish), e essas linhas não entram em estatística. Os valores abaixo são os que o TSV tinha na versão anterior do minerador (hoje: d0fdf16653 +22.52, d8e94e1b37 +2.62, 7d820a9af7 +29.93, b6d0343152 +27.92, os três primeiros com a ressalva). A lição continua: leia o commit. d0fdf16653 registra +22.52, que é o conjunto de finais; o STC geral do commit é +7.17 ±3.01. 7d820a9af7 registra +29.93, que é teste de 10k nós fixos; LTC geral +20.58 e STC +18.21. d8e94e1b37 registra +47.77 no conjunto de finais; o geral é +2.62 STC. b6d0343152 registra +62.74 em 0.1+0.001s; o STC do commit dá +0.58 ±1.60. Em 64 commits com dois ou mais testes (análise própria), o valor do TSV bate com o maior Elo em 22 e com o primeiro em nenhum. Leia o commit antes de usar o número.
 - Remoção do avaliador KBNvK (ee73607176): TSV +11.02 ±3.49; a mensagem do commit mede +95.95 só no conjunto KBNvK_dtz60. Avaliador especial não é garantia de ganho: teste.
 - Treinador só com CUDA: {src/utils/cudaTrainer/README.md:3 | GPU trainer for Caissa's multilayer NNUE}. Em um i3-9100 sem GPU útil, não roda como está.
 - Build: 7ed119c7b9 corrigiu pext/pdep e MulHi64 que caíam para software fora do Windows. Teste só no Windows esconde esse tipo de regressão.
