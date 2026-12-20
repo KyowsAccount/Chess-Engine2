@@ -473,6 +473,7 @@ void uci_loop() {
   std::string line;
   bool quit = false;
   while (!quit && std::getline(std::cin, line)) {
+    if (line.compare(0, 3, "\xEF\xBB\xBF") == 0) line.erase(0, 3);  // F24: BOM UTF-8 de quem manda os comandos por arquivo
     std::istringstream is(line);
     std::string cmd;
     is >> cmd;

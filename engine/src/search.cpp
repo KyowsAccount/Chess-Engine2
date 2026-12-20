@@ -115,7 +115,6 @@ struct Searcher {
 
   uint64_t nodes = 0;
   bool aborted = false;
-  bool can_abort = false;  // a profundidade 1 sempre termina, para existir um lance
 
   // Chaves das posições no caminho até o nó atual: primeiro o histórico da partida (antes da raiz), depois a raiz e cada
   // ply da busca. Serve para detectar repetição.
@@ -157,7 +156,6 @@ struct Searcher {
 
   // Chamada a cada ~1000 nós: ler o relógio toda hora custaria caro.
   void check_abort() {
-    if (!can_abort) return;
     if (stop.load(std::memory_order_relaxed) ||
         (limits.hard_us > 0 && elapsed_us() >= limits.hard_us) ||
         (limits.max_nodes > 0 && nodes >= limits.max_nodes))
@@ -359,7 +357,6 @@ SearchResult search(Position& pos, const Limits& limits, std::atomic<bool>& stop
 
   for (int depth = 1; depth <= max_depth; ++depth) {
     if (depth > 1 && stop.load(std::memory_order_relaxed)) break;  // "stop" já chegou
-    s.can_abort = depth > 1;
 
     // Linha k = melhor lance da raiz entre os que não foram escolhidos nas linhas 1..k-1.
     std::vector<Line> current;
