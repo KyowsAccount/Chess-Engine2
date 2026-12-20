@@ -28,7 +28,38 @@ add_executable(chess_engine
 
 target_link_libraries(chess_engine PRIVATE Threads::Threads)
 
+# Fuzzing em processo (Fase 5): partidas aleatórias, FENs corrompidos e buscas curtas, conferindo invariantes da Position.
+add_executable(fuzz
+  tests/fuzz.cpp
+  src/bitboard.cpp
+  src/position.cpp
+  src/movegen.cpp
+  src/eval.cpp
+  src/search.cpp
+)
+target_link_libraries(fuzz PRIVATE Threads::Threads)
+
+# Só neste alvo: comportamento indefinido vira parada imediata (modo trap, sem biblioteca de execução, então liga também no
+# MinGW) e a libstdc++ confere os índices dos contêineres. O Release define NDEBUG, que desliga os assert. O ASan (memória)
+# só existe em Linux: não testado aqui.
+include(CheckCXXSourceCompiles)
+set(CMAKE_REQUIRED_FLAGS "-fsanitize=undefined -fsanitize-undefined-trap-on-error")
+check_cxx_source_compiles("int main() { return 0; }" FUZZ_TEM_UBSAN_TRAP)
+unset(CMAKE_REQUIRED_FLAGS)
+if(FUZZ_TEM_UBSAN_TRAP)
+  target_compile_options(fuzz PRIVATE -fsanitize=undefined -fsanitize-undefined-trap-on-error -D_GLIBCXX_ASSERTIONS)
+  target_compile_definitions(fuzz PRIVATE FUZZ_UBSAN=1)
+  target_link_options(fuzz PRIVATE -fsanitize=undefined -fsanitize-undefined-trap-on-error)
+else()
+  message(WARNING "fuzz: o compilador não aceitou -fsanitize=undefined (modo trap); o fuzzer roda SEM UBSan")
+endif()
+
 enable_testing()
+# A soma de verificação das chaves da rodada confere a reprodutibilidade (mesma semente, mesmo resultado, em qualquer PC).
+# Mudar o fuzzer, o corpus ou o gerador de números aleatórios muda a soma: reconferir e atualizar aqui.
+add_test(NAME fuzz_curto COMMAND fuzz 300000 1)
+set_tests_properties(fuzz_curto PROPERTIES TIMEOUT 120
+                     PASS_REGULAR_EXPRESSION "violacoes=0 checksum=7da4594024c397c3")
 add_test(NAME perft_quick
          COMMAND bash ${CMAKE_SOURCE_DIR}/tests/perft.sh $<TARGET_FILE:chess_engine> quick)
 add_test(NAME perft_keys
@@ -47,4 +78,11 @@ if(PYTHON_EXE)
   add_test(NAME uci_robust
            COMMAND ${PYTHON_EXE} ${CMAKE_SOURCE_DIR}/tests/uci_robust.py $<TARGET_FILE:chess_engine>)
   set_tests_properties(uci_robust PROPERTIES TIMEOUT 180)
+
+  # Fórmulas de docs/matematica.md (só biblioteca padrão; os valores esperados vêm de fontes externas).
+  if(EXISTS ${CMAKE_SOURCE_DIR}/../tools/matematica/test_matematica.py)
+    add_test(NAME matematica
+             COMMAND ${PYTHON_EXE} ${CMAKE_SOURCE_DIR}/../tools/matematica/test_matematica.py)
+    set_tests_properties(matematica PROPERTIES TIMEOUT 60)
+  endif()
 endif()

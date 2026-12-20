@@ -191,6 +191,25 @@ def movetime_curto_nao_estoura_com_muitas_damas(e):
     ok(ms <= 250, "go movetime 50 levou %.0f ms (limite 250 ms)" % ms)
 
 
+def bom_antes_de_uci(e):
+    # F24: quem alimenta o motor por arquivo UTF-8 manda os 3 bytes EF BB BF antes do primeiro comando; o motor tem de ignorá-los.
+    e.send(b"\xef\xbb\xbfuci")
+    ok(e.read_until(lambda l: l == "uciok", T) is not None, "BOM antes de 'uci' impediu o uciok")
+
+
+def relogio_de_300_ms_responde_rapido(e):
+    # Antes ficava em uci_tactics.sh e media o tempo do shell junto (183 a 980 ms só para subir o processo). Aqui o motor já
+    # está de pé (readyok) e o relógio só conta a busca; o motor leva de 4 a 43 ms.
+    ok(e.ready(), "o motor não subiu")
+    e.send("position startpos")
+    t0 = time.time()
+    e.send("go wtime 300 btime 300")
+    lance = e.bestmove(5)
+    ms = (time.time() - t0) * 1000
+    ok(lance not in (None, "0000"), "go wtime/btime 300 não devolveu lance")
+    ok(ms < 150, "go wtime/btime 300 levou %.0f ms (limite 150 ms, bem antes dos 300 ms do relógio)" % ms)
+
+
 def limite_minusculo_devolve_lance_legal(e):
     # Guarda contra a regressão do conserto do F10: se a profundidade 1 pode abortar, o plano B tem que ser legal.
     for fen in (DAMAS, START):
@@ -337,8 +356,8 @@ def regra_mate_vindo_da_tt(e):
     ok(score_of(e.last_info())[0] == "cp", "as pretas se defendem com a2b1: não há mate forçado")
 
 
-TESTS = [fen_com_excesso_de_pecas, fen_com_byte_nulo, go_com_argumento_ruim, go_nodes, go_mate, go_searchmoves,
-         go_movetime_enorme_nao_estoura, movetime_curto_nao_estoura_com_muitas_damas, limite_minusculo_devolve_lance_legal, go_ponder, bestmove_leva_o_lance_de_ponder_so_com_a_opcao, position_invalido, position_com_lance_em_maiusculas,
+TESTS = [fen_com_excesso_de_pecas, fen_com_byte_nulo, bom_antes_de_uci, go_com_argumento_ruim, go_nodes, go_mate, go_searchmoves,
+         go_movetime_enorme_nao_estoura, movetime_curto_nao_estoura_com_muitas_damas, relogio_de_300_ms_responde_rapido, limite_minusculo_devolve_lance_legal, go_ponder, bestmove_leva_o_lance_de_ponder_so_com_a_opcao, position_invalido, position_com_lance_em_maiusculas,
          setoption_hash_durante_busca, setoption_invalido, opcoes_anunciadas, perft_com_limite, bench_determinista,
          regra_mate_no_lance_100, regra_peao_zera_o_relogio, regra_afogamento_nao_e_mate, regra_mate_vindo_da_tt]
 

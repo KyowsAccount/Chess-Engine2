@@ -5,6 +5,7 @@
 #   bench       compila e imprime o total de nós de uma busca fixa (a assinatura da busca)
 #   test        todos os testes do motor (ctest)
 #   perft-deep  perft até os maiores valores da Chess Programming Wiki que cabem em minutos
+#   fuzz-10m    fuzzing em processo de 10 milhões de posições (semente fixa)
 #   sprt        teste SPRT do motor atual contra OLD (binário da versão anterior): aceita ou rejeita a mudança
 #   elo         partidas contra o Stockfish 19 limitado a SF_ELO: mede o Elo na escala UCI_Elo do Stockfish
 #
@@ -15,11 +16,13 @@ ifeq ($(OS),Windows_NT)
   TOOLS ?= $(subst \,/,$(USERPROFILE))/Tools
   FASTCHESS ?= $(TOOLS)/fastchess/fastchess-windows-x86-64/fastchess.exe
   STOCKFISH ?= $(TOOLS)/stockfish19/stockfish/stockfish-windows-x86-64-universal.exe
+  PY ?= py
 else
   EXE   :=
   TOOLS ?= $(HOME)/Tools
   FASTCHESS ?= $(TOOLS)/fastchess/fastchess
   STOCKFISH ?= $(TOOLS)/stockfish19/stockfish
+  PY ?= python3
 endif
 
 # Caminho absoluto: o Windows não cria o processo do fastchess a partir de "build/chess_engine.exe".
@@ -42,7 +45,7 @@ SF_ELO    ?= 2000
 SF_TC     ?= 2+0.03
 SF_ROUNDS ?= 50
 
-.PHONY: build bench test perft-deep sprt elo
+.PHONY: build bench test perft-deep perft-diff fuzz-10m sprt elo
 
 build:
 	cmake -S engine -B build -G Ninja
@@ -56,6 +59,14 @@ test: build
 
 perft-deep: build
 	bash engine/tests/perft.sh $(ENGINE) deep
+
+# Juiz externo dos lances: perft por lance contra o Stockfish 19 em posições de partidas aleatórias (pula se não houver Stockfish).
+perft-diff: build
+	$(PY) engine/tests/perft_diff.py $(ENGINE) $(STOCKFISH) $(CURDIR)/build/fuzz$(EXE)
+
+# Fuzzing de 10 milhões de posições (meta da Fase 5). Semente fixa: a rodada se repete em qualquer PC.
+fuzz-10m: build
+	$(CURDIR)/build/fuzz$(EXE) 10000000 1
 
 sprt: build
 	$(if $(OLD),,$(error uso: sprt OLD=<binario da versao anterior> [ELO1=3] [TC=8+0.08]))

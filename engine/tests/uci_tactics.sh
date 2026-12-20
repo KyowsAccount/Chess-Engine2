@@ -53,17 +53,11 @@ out="$(printf 'position startpos\ngo infinite\n' | timeout 3 "${engine}"; echo "
 check "EOF com go infinite: imprime bestmove" "${out}" '^bestmove [a-h][1-8][a-h][1-8]'
 check "EOF com go infinite: encerra sem travar" "${out}" '^saida=0$'
 
-# Controle de tempo: com 300 ms no relógio responde rápido (bem antes de 300 ms).
-start=$(date +%s%N)
+# Controle de tempo: o motor responde com lance ao relógio curto. O TEMPO de resposta é medido em engine/tests/uci_robust.py
+# (relogio_de_300_ms_responde_rapido), sem a subida do processo: aqui o `$(...)`, o `date` e o Windows custavam 183 a 980 ms e
+# a verificação de 300 ms falhava em 46 de 120 execuções, nos binários novo e antigo (grill:roast da Fase 5, F19).
 out="$(run $'position startpos\ngo wtime 300 btime 300')"
-elapsed=$(( ($(date +%s%N) - start) / 1000000 ))
 check "go wtime/btime responde com lance" "${out}" '^bestmove [a-h][1-8][a-h][1-8][qrbn]?$'
-if [[ "${elapsed}" -lt 300 ]]; then
-  printf 'OK    relógio de 300 ms: respondeu em %s ms\n' "${elapsed}"
-else
-  printf 'ERRO  relógio de 300 ms: levou %s ms\n' "${elapsed}"
-  fail=$((fail + 1))
-fi
 
 # ---- Repetição ----
 # Depois de 1.e4 e5 2.Cf3 Cc6 3.Cg1 Cb8 4.Cf3 Cc6 a posição atual já apareceu duas vezes. Se as brancas jogarem Cg1 de novo,
