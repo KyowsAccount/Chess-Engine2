@@ -1,59 +1,55 @@
 # Caissa
-- Repositório: https://github.com/Witek902/Caissa (autor: Michał Witanowski). Descrição no GitHub: "Strong chess engine".
-- Licença: MIT (SPDX `MIT`, lido em api.github.com/repos/Witek902/Caissa/license).
-- Linguagem: C++ (C++20 segundo o README; build por CMake ou Makefile).
-- Commit estudado: master, f5b4b272 (21/11/2026). Última release: 2.0 (19/09/2026). Estudo feito em 17/12/2026.
-- Elo CCRL: 3628 no CCRL 40/15 (4 CPU, versão 1.26) e 3745 no CCRL Blitz (8 CPU, versão 1.22), segundo a tabela do README: https://github.com/Witek902/Caissa/blob/master/README.md. Número de partidas: não verificado (a página CCRL não abriu).
 
-## Vantagens que merecem ser incorporadas (ideia (por que) | ganho | custo | pré-requisito)
-Busca
-- Correction history, tabelas que corrigem a avaliação estática por padrões de peões e de peças (a avaliação clássica erra de forma sistemática) | +6 Elo em 4 threads ao compartilhar as tabelas entre threads: https://github.com/Witek902/Caissa/releases/tag/1.25 | baixo | avaliação estática e paralelismo para o ganho citado.
-- Atualizar a correction history quando o melhor lance é captura ruim (SEE) | não verificado isolado (mesma release 1.25) | baixo | SEE.
-- Reter history entre buscas (50% para 75%) | +4,34 Elo STC: https://github.com/Witek902/Caissa/releases/tag/1.26 | baixo | history de lances quietos (Mapinguari não tem).
-- Aspiration window com média corrida inicializada pela primeira iteração completa, e não por zero | +38 Elo só em buscas de poucos nós fixos; neutro em STC (link 1.26) | baixo | iterative deepening (já existe).
-- Ameaças na history (baseado no Berserk) | ganho só no pacote da release, não isolado: https://github.com/Witek902/Caissa/releases/tag/1.13 | médio | history.
-- Não atualizar o melhor lance quando o lance pesquisado não supera alfa | release 1.10 diz "cerca de 15 Elo": https://github.com/Witek902/Caissa/releases/tag/1.10 | baixo | nenhum; vale checar o código do Mapinguari.
+Commit estudado: f5b4b272b842 (2026-11-21). Licença: MIT. Força aproximada: não verificado. Avaliação: NNUE multicamadas (pairwise CReLU), treinador CUDA próprio.
 
-Poda e extensões (lista no README)
-- LMR e null-move | não verificado nesta pesquisa | médio | history bem calibrada (LMR).
-- Futility, razoring, ProbCut e singular extensions | não verificado nesta pesquisa | médio a alto | TT com bounds e qsearch sólida.
+## Resumo do TSV (200 linhas de Caissa)
 
-Tempo (UCI)
-- MoveOverhead que de fato reserva tempo | +28 a +63 Elo entre 1+0 e 0,1+0,001: https://github.com/Witek902/Caissa/releases/tag/2.0 | baixo | gerenciamento de tempo.
+- 148 `ganho`, 47 `simplificacao`, 5 `estimativa` (TSV final; só 93 dos 148 ganhos ficaram sem ressalva).
+- Ganhos por área: NNUE 41, histórico 13, outros 11, busca geral 8, TT 8, LMR 8, singular 8, correção de eval 7, qsearch 6, tempo 6, avaliação clássica 5, RFP 5, NMP 4, futilidade 4, paralelismo 3, SEE 2, extensões 2, IIR 2, ProbCut 2, LMP 1, ordenação 1, aspiração 1.
+- Cada ganho típico fica entre 1 e 4 Elo. Não some: não são aditivos.
 
-TT e paralelismo
-- Ajuste SMP próprio (cerca de 31 mil partidas a 20+0,2, 8 threads) | +5 Elo em 4 threads: https://github.com/Witek902/Caissa/releases/tag/1.24 | alto | multithread (Lazy SMP ainda não existe no Mapinguari).
-- Pré-buscar entradas da correction history junto com a sonda da TT | +2,40 Elo STC (link 1.26) | baixo | correction history.
-- TT com páginas grandes e cache de contagem de nós entre iterações (README) | não verificado | baixo a médio | TT.
+## Vantagens a incorporar
 
-Treino e NNUE
-- Arquitetura atual: (32×768 + 60144 ameaças → 768) × 2 → 16 → 32 → 1, 32 buckets de rei (README) | não verificado isolado | alto | trainer, dados, quantização e SIMD.
-- Rede multicamada (2.0) e SCReLU (1.26) | não verificado isolado: https://github.com/Witek902/Caissa/releases/tag/2.0 | alto | o mesmo acima.
-- Usar as partidas dos testes SPRT como dados de treino (1.16 somou cerca de 350 M posições): https://github.com/Witek902/Caissa/releases/tag/1.16 | baixo | gerar partidas com a própria engine.
-- Descartar partidas de versões antigas (treino progressivo, README) | baixo | versionar os dados.
-- Posições extras de um livro de finais (32 M): +50 Elo só naquele livro: https://github.com/Witek902/Caissa/releases/tag/1.26 | médio | ganho específico, não geral.
+Hash curto entre colchetes = commit. "Sem medição" = o commit que introduziu a técnica não tem número.
 
-Testes
-- Cada mudança funcional passa por SPRT no OpenBench; mais de 80% das ideias falham (README) | baixo | fastchess (o usuário já autorizou a instalação).
-- Gates antes de mesclar: `utils unittest` e `bench` (README) | baixo | comando bench no Mapinguari.
+- **ProbCut** (poda). Código: {src/backend/Search.cpp:1485 | if (node->depth < ProbcutStartDepth}. Elo: +4.37 ±3.32 [ac9c2e3df5]. Nível A. No Mapinguari: não. Custo M.
+- **Null move com redução por profundidade e margem** (poda). Código: {src/backend/Search.cpp:1827 | NmpNullMoveDepthReduction +}. Elo: "~60 Elo" em 1+0.1, sem margem [204da1c359]. Nível A (sem SPRT). No Mapinguari: não. Custo P.
+- **LMR com tabela log×log** (redução). Código: {src/backend/Search.cpp:244 | const uint32_t reduction = static_cast<uint32_t>(LmrScale * (bias + scale * Log(float(depth))}. Elo: ajuste +2.35 ±2.08 [9a11bf6142]; a introdução (2021) não tem medição. Nível B. No Mapinguari: não. Custo M.
+- **Extensão singular com multicut** (extensão). Código: {src/backend/Search.cpp:2033 | node->depth >= SingularExtMinDepth &&}. Elo: ajuste +3.81 ±3.00 [fd723a2d4b]; a introdução (2021) não tem medição. Nível B. No Mapinguari: não. Custo M.
+- **Reverse futility com margem que depende de melhora e ameaça** (poda). Código: {src/backend/Search.cpp:1786 | - RfpImprovingScale * (isImproving && !OppCanWinMaterial(position, node->threats))}. Elo: ajuste +3.52 ±3.31 [c44b34fc1c]. Nível B. No Mapinguari: não. Custo P.
+- **Janela de aspiração** (busca). Código: {src/backend/Search.cpp:1023 | int32_t window = AspirationWindow;}. Elo: ebe60f8 mostra só placar 4673-4254-7252, sem margem; ajuste +2.22 ±2.22 [f042a6fc84]. Nível B. No Mapinguari: não. Custo P.
+- **Votação entre threads para o lance da raiz** (paralelismo). Código: {src/backend/Search.cpp:517 | return int64_t(threadData->pvLines.Front().score - minScore + ThreadVoteScoreOffset)}. Elo: +4.89 ±2.83 [62618e524a]. Nível A. No Mapinguari: não (sem SMP). Custo M.
+- **Finais exatos (KPK em bitbase na inicialização; avaliadores por material)**. Código: {src/backend/Endgame.cpp:580 | static bool EvaluateEndgame_KPvKP(const Position& pos, int32_t& outScore)}. Elo: sem medição isolada. Nível C. No Mapinguari: não. Custo G.
+- **Cluster de 3 entradas de TT** (TT). Código: {src/backend/TranspositionTable.hpp:56 | static constexpr uint32_t NumEntriesPerCluster = 3;}. Elo: "~30 Elo" sem margem [9cf3cbdf20]; ajuste +8.98 ±4.44 [1efc879bc0]. Nível B. No Mapinguari: parcial (TT existe em engine/src/search.cpp:258). Custo P.
+- **Rede com 32 buckets de rei e 60144 entradas de ameaça** (NNUE). Código: {src/backend/PackedNeuralNetwork.hpp:12 | static constexpr uint32_t NumKingBuckets = 32;} e {src/backend/PackedNeuralNetwork.hpp:15 | static constexpr uint32_t NumThreatInputs = 60144;}. Elo: commit 7d820a9 mostra LTC +20.58 ±6.13 e STC +18.21 ±4.88. Nível A. No Mapinguari: não (avaliação clássica). Custo G.
+- **Pairwise com shift 9 mantendo int8 sem saturar** (NNUE). Código: {src/backend/PackedNeuralNetwork.hpp:40 | so the whole int8 weight range is usable without saturating.}. Elo: sem medição (comentário de projeto). Nível C. No Mapinguari: não. Custo M.
+- **Alvo do treino = mistura de resultado e avaliação, com peso do resultado caindo com as jogadas** (treino). Código: {src/utils/CudaNetworkTrainer.cpp:572 | const float wdlLambda = lambda * expf(-(float)pos.GetMoveCount() / 120.0f);}. Resultado de tablebase substitui o alvo ({src/utils/CudaNetworkTrainer.cpp:585 | if (tbScore != Game::Score::Unknown)}). Elo: sem medição. Nível C. No Mapinguari: não. Custo M.
+- **Reserva de MoveOverhead só no limite duro** (tempo). Código: {src/backend/TimeManager.cpp:49 | The hard limit must leave the communication latency on the clock}. Elo: ver desvantagens. Nível B. No Mapinguari: não verificado. Custo P.
 
 ## Desvantagens a evitar
-- Treino só em CUDA (GPU NVIDIA); o trainer de CPU foi removido na 2.0: https://github.com/Witek902/Caissa/releases/tag/2.0. Inviável neste PC.
-- Rede com 60 mil features de ameaça: treino e inferência mais pesados, sem ganho medido nesta nota.
-- Tablebases Syzygy até 7 peças (README): arquivos grandes; tamanho para 6 e 7 peças não verificado, mas 15 GB de disco não bastam para 7.
-- O build baixa a rede (.pnn) de outro repositório (Caissa-Nets): depende de rede.
-- Ganho marginal: o próprio autor diz que, sem arquitetura nova, ganhar Elo fica mais difícil (release 1.24).
-- Escopo extra que o Mapinguari não precisa: FRC/DFRC, multi-PV, NUMA, builds por CPU.
-- Grande parte do código recente foi escrita com IA (seção "AI Assistance" do README): revisar antes de aproveitar qualquer trecho.
 
-## Licença e clean-room
-- MIT é permissiva: copiar código exige só manter o aviso de copyright e a licença. O Mapinguari também é MIT, então não há conflito.
-- Mesmo assim, por regra do projeto, reimplementar as ideias com código próprio. O próprio autor diz que reimplementa ideias de outros motores.
-- Não copiar trechos de src/, nem a tabela de parâmetros afinados nem os pesos da rede.
+- O TSV não é Elo geral. **Corrigido depois desta nota:** o minerador passou a marcar `varios_testes` todo commit com mais de um teste (fora do Stockfish), e essas linhas não entram em estatística. Os valores abaixo são os que o TSV tinha na versão anterior do minerador (hoje: d0fdf16653 +22.52, d8e94e1b37 +2.62, 7d820a9af7 +29.93, b6d0343152 +27.92, os três primeiros com a ressalva). A lição continua: leia o commit. d0fdf16653 registra +22.52, que é o conjunto de finais; o STC geral do commit é +7.17 ±3.01. 7d820a9af7 registra +29.93, que é teste de 10k nós fixos; LTC geral +20.58 e STC +18.21. d8e94e1b37 registra +47.77 no conjunto de finais; o geral é +2.62 STC. b6d0343152 registra +62.74 em 0.1+0.001s; o STC do commit dá +0.58 ±1.60. Em 64 commits com dois ou mais testes (análise própria), o valor do TSV bate com o maior Elo em 22 e com o primeiro em nenhum. Leia o commit antes de usar o número.
+- Remoção do avaliador KBNvK (ee73607176): TSV +11.02 ±3.49; a mensagem do commit mede +95.95 só no conjunto KBNvK_dtz60. Avaliador especial não é garantia de ganho: teste.
+- Treinador só com CUDA: {src/utils/cudaTrainer/README.md:3 | GPU trainer for Caissa's multilayer NNUE}. Em um i3-9100 sem GPU útil, não roda como está.
+- Build: 7ed119c7b9 corrigiu pext/pdep e MulHi64 que caíam para software fora do Windows. Teste só no Windows esconde esse tipo de regressão.
 
-## Fontes consultadas
-- README: https://github.com/Witek902/Caissa/blob/master/README.md
-- Licença (API): https://api.github.com/repos/Witek902/Caissa/license
-- Releases (via gh): https://github.com/Witek902/Caissa/releases (1.10, 1.13, 1.16, 1.24, 1.25, 1.26, 2.0)
-- Correction history (CPW, só excerto de busca): https://chessprogramming.org/Static_Evaluation_Correction_History
-- Lista CCRL (não abriu; número vem do README): https://www.computerchess.org.uk/ccrl/4040/
+## Lições de build e testes no Windows
+
+- MSVC usa /arch:AVX2 {CMakeLists.txt:96 | set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /arch:AVX2")}; g++ usa -mavx2 {CMakeLists.txt:98 | -mavx -mfma -mavx2}. Teste os dois compiladores.
+- O makefile detecta a ISA com `echo. | $(CC) -march=native -dM -E` e `2>nul` (sintaxe de Windows). Mantenha os dois caminhos.
+- Memória: Memory.cpp usa VirtualAlloc com MEM_LARGE_PAGES. Efeito no Windows: não testado.
+- LTCG só na configuração Final (6a1c9a2): relink de 1.4 s contra 6.3 s. Exceções C++ desligadas no backend (9c57810).
+
+## Licença e reuso
+
+MIT: pode copiar com aviso de copyright. Prefira reimplementar a ideia com código próprio.
+
+## Não verificado
+
+- Força aproximada (CCRL) e Chess Programming Wiki não consultadas.
+- Não compilei nem rodei o Caissa.
+- Valores "~60 Elo" (NMP) e "~30 Elo" (TT) vêm do texto do commit, sem margem.
+- Se Caissa usa Lazy SMP: não verificado (há votação entre threads, não confirmei o resto).
+- "No Mapinguari?" de TimeManager: não conferido.
+## Veja também
+[viridithas](viridithas.md) (alvo do treino e filtro de dados), [obsidian](obsidian.md) e [stockfish](stockfish.md) (mesmas podas), [síntese](sintese.md).

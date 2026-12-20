@@ -1,56 +1,66 @@
 # Viridithas
 
-- **Repositório:** https://github.com/cosmobobak/viridithas (autor: cosmobobak; README: "A superhuman chess engine.")
-- **Licença:** AGPL-3.0 (`spdx_id` = `AGPL-3.0`, lido da API `/license`; README: `AGPL-3.0-only`). Versões até 20.0.0 eram MIT, segundo o README.
-- **Linguagem:** Rust (Cargo.toml). Usa C para tablebases (Pyrrhic/Fathom).
-- **Versão/commit estudado:** 21.0.0, commit `976673b` (2026-11-28), clone raso do branch `master`. Data da nota: 2026-12-17.
-- **Elo CCRL 40/15:** Viridithas 20.0.0 64-bit 4CPU = 3632 (+14/-14), 1128 partidas, página datada de 14/12/2026: https://www.computerchess.org.uk/ccrl/4040/ . A versão 21.0.0 não aparece nessa lista (não verificado). Escala CCRL, não comparável direto ao UCI_Elo do Stockfish.
+Commit estudado: `976673b05b5c` · Licença: AGPL-3.0-only (citação [0]) · Força: não verificado para este commit (busca web trouxe listas CCRL 40/15 só de versões posteriores, sem confirmação no site oficial) · Avaliação: NNUE própria (rede grande) + busca em Rust com Lazy SMP.
 
-## Vantagens que merecem ser incorporadas
+## Vantagens a incorporar
 
-**Busca**
-- *Reduções de LMR com muitos ajustes* (melhor reduzir menos em nós PV, em nós de corte, em movimentos de check e quando a eval estática está longe do esperado). Por que: reduz o trabalho onde a chance de corte é baixa. Ganho: não verificado. Custo: baixo. Pré-requisito: ordenação de lances com histórico.
-- *Poda de nulo com verificação* (busca de verificação com nulo desligado em profundidade alta). Por que: evita erros de zugzwang. Ganho: não verificado. Custo: baixo. Pré-requisito: busca com profundidade e TT.
-- *ProbCut adaptativo* (corte com busca reduzida, usando a qsearch como guia). Ganho: não verificado. Custo: médio.
-- *Extensão singular* com extensão dupla e multi-corte. Por que: estende lances que são únicos. Ganho: não verificado. Custo: médio. Pré-requisito: TT confiável e busca de exclusão.
-- *Razoring, poda por eval estática (RFP) e poda por futilidade* (com margens que dependem de melhora). Custo: baixo, são podas simples.
-- *Poda de lances tardios, poda por histórico e poda SEE* (corte por SEE separado para lances táticos e quietos). Custo: baixo. Pré-requisito: histórico e SEE.
+Citações de código e de dados estão na lista abaixo da tabela, numeradas.
 
-**Ordenação**
-- *Tabelas de histórico* separadas para lances quietos, táticos e de continuação. Por que: ordena lances que costumam causar corte. Ganho: não verificado. Custo: baixo a médio.
-- *Histórico de correção* (ajusta a eval estática por padrão de peões, com limite). Por que: corrige o viés da eval clássica. Ganho: não verificado. Custo: baixo. Pré-requisito: eval com erro sistemático.
+| Área | Ideia | Onde no código | Elo medido | Nível | No Mapinguari? | Custo |
+|---|---|---|---|---|---|---|
+| Poda | Reverse futility (beta pruning), margem cresce com a profundidade | [1] | +9 (sem margem) [97ae82676d], mensagem do commit | A | não | P |
+| Poda | Null move com verificação, R = 4 + depth/3 | [2] | sem medição | D | não | M |
+| Redução | Tabela LMR log-log (base + ln·ln / divisão) | [3] | sem medição | D | não | M |
+| Redução | Ajuste do LMR pelo histórico do lance | [4] | sem medição | D | não | M |
+| Poda | ProbCut adaptativo (QS antes da busca reduzida) | [5] | sem medição (commit a56237f, "add probcut from drofa") | D | não | M |
+| Extensão | Singular com duplas extensões | [6] | sem medição (commit 7d29047) | D | não | M |
+| Correção | Histórico de correção soma no avaliador | [7] | sem medição | D | não | M |
+| TT | Clusters de 3 entradas; troca por idade ao quadrado | [8] | +24.6 [3e7a7f6658], combinado com "não reduzir Q-promoções" | A (combinado) | parcial (entrada única, search.cpp:55-63) | M |
+| Ordenação | Estágios do seletor: TT, capturas boas, killer, quietos | [9] | sem medição | D | parcial (MVV-LVA + TT, search.cpp:175-177; sem killers) | M |
+| Paralelismo | Lazy SMP com votação ponderada pelo score e profundidade | [10] | sem medição (cda3a0a, b640668 trazem só bench) | D | não | M |
+| Tempo | Janela ótima 73% e dura 46% do tempo do lance | [11] | sem medição | D | parcial (check_abort em search.cpp:159; alocação não lida) | M |
+| NNUE | Ativação ReLU quadrada no lugar da linear | [12] | +35.8 ±11.6 vs viri44; TC não indicado no trecho | C | não (HCE) | G |
+| Dados | Filtrar posições com ruído na geração | [13] | ~20 junto com "more data" (texto do autor, sem margem) | C | não | M |
+| Dados | Datagen: 8 lances aleatórios na raiz, 25 000 nós por lance | [14] | sem medição | D | não | P |
 
-**NNUE**
-- *Transformador de características com buckets de rei* e pesos PSQT separados (um atalho que soma uma parte linear). Por que: separa os pesos por posição do rei. Ganho: não verificado. Custo: alto. Pré-requisito: treino e geração de dados.
-- *Atualização incremental do acumulador*, inclusive características de pawn-pawn e de ameaças. Custo: alto.
-- *Ativação ReLU ao quadrado* em vez de ReLU linear: viri49 deu +35.8 ±11.6 Elo contra viri44 (link: https://github.com/cosmobobak/viridithas/blob/master/notes/networkhistory.txt). Custo: baixo. Ganho verificado (interno, não CCRL).
-- *Quantização* (inteiros com SIMD). Custo: médio.
+Filtro padrão da geração de dados: remove lances táticos e xeque, com mínimo de 16 lances (citações [15] e [16]). O ganho de Elo desse filtro não está separado do restante.
 
-**Treino e dados**
-- *Autojogo sem livro de abertura*: lances aleatórios com filtro SEE para variar as posições. Custo: médio. Pré-requisito: motor estável e geração de dados.
-- *Ciclo de gerações de redes* (cada geração reanalisa os dados e mistura ~20–40% de foco em WDL). Ganhos registrados no arquivo networkhistory.txt: viri11 ~20 Elo, viri12 +50, viri16 +111.6 ±18.4 contra viri14. Custo: alto. Pré-requisito: CPU de treino (sem GPU é o gargalo).
-- *Lição de dados*: viri37 e viri38 caíram com −58 e −88 Elo porque o datagen tinha um bug com lances ruidosos (link acima). Custo: nulo, só checar.
+Citações (formato `{caminho:linha | texto}`):
 
-**TT e paralelismo**
-- *Lazy SMP*: a thread principal e os helpers rodam a mesma busca com TT compartilhada (src/search.rs, comentário sobre Lazy SMP). Custo: médio. Pré-requisito: TT segura para threads.
+- [0] {Cargo.toml:6 | license = "AGPL-3.0-only"}
+- [1] {src/search.rs:1109 | && eval - rfp_margin(&t.board, &t.info, depth, improving, correction) >= beta}
+- [2] {src/search.rs:1124 | && !t.nmp_banned_for(t.board.turn())}
+- [3] {src/search.rs:2185 | out.lm_reduction_table[depth][played] = (base + ld * lp / division) as i32;}
+- [4] {src/search.rs:1417 | lmr_reduction -= stat_score * 1024 / t.info.conf.history_lmr_divisor;}
+- [5] {src/search.rs:1238 | let ada_depth = (depth_base - (qs_value - pc_beta) / t.info.conf.probcut_ada_div)}
+- [6] {src/search.rs:1346 | sext = 2 + i32::from(is_quiet && value < r_beta - t.info.conf.text_margin);}
+- [7] {src/history.rs:234 | pub fn correction(&self) -> i32}
+- [8] {src/transpositiontable.rs:354 | depth + insert_flag_bonus + (age_differential * age_differential) / 4 + i32::from(pv);}
+- [9] {src/movepicker.rs:27 | pub enum Stage}
+- [10] {src/search.rs:1952 | // Thread voting: each thread votes for its best move,}
+- [11] {src/timemgmt.rs:25 | pub const OPTIMAL_WINDOW_FRAC: u32 = 73;}
+- [12] {notes/networkhistory.txt:145 | 35.8 +/- 11.6, LOS: 100.0 %, DrawRatio: 44.2 %}
+- [13] {notes/networkhistory.txt:19 | first improvement on viri1, ~20 Elo.}
+- [14] {src/datagen.rs:55 | const RANDOM_MOVES_ROOT: usize = 8;}
+- [15] {src/datagen/dataformat.rs:50 | filter_tactical: true,}
+- [16] {src/datagen/dataformat.rs:46 | min_ply: 16,}
 
 ## Desvantagens a evitar
-- NNUE exige pipeline de dados e treino inteiro (centenas de milhões de posições, como os 450M e 1.35B citados no networkhistory). Sem GPU, com 4 núcleos e 15 GB, isso é inviável por ora.
-- Os ganhos de NNUE vêm do treino em volume; uma eval clássica bem afinada rende menos, mas cabe no hardware.
-- O autor diz que usar `improving` no LMR "não deveria funcionar" (opinião, sem número). Não tratar como verdade.
-- A própria árvore do Viridithas mostra regressões (viri15, viri34, viri38) que só apareceram com teste SPRT. Testar cada mudança.
 
-## Licença e clean-room
-- AGPL-3.0 para o código atual. O Mapinguari é MIT: não copiar código, comentários, tabelas nem constantes. Só reimplementar as ideias a partir desta nota, com código próprio.
-- Os pesos das redes são CC0 (README), mas não usar a rede do Viridithas: ela treinou com dados do próprio motor e o Mapinguari precisa dos próprios.
-- Quem implementar deve trabalhar a partir desta nota, não do código-fonte aberto.
+- Datagen com bug custou caro: viri37 deu {notes/networkhistory.txt:101 | -58.1 +/- 15.4, LOS: 0.0 %, DrawRatio: 34.2 %} contra viri36. O próprio autor diz que o gerador não excluía lances ruidosos.
+- Rede sem ganho: {notes/networkhistory.txt:166 | -504.03 +- 252.80 (95%)} (viri54, skip connection tipo PSQT).
+- Mais épocas nem sempre ajudam: {notes/networkhistory.txt:30 | -41.6 +/- 7.5 Elo, LOS: 0.0 %} (viri15, 120 épocas).
 
-## Fontes consultadas
-- README: https://github.com/cosmobobak/viridithas/blob/master/README.md
-- LICENSE (API): https://api.github.com/repos/cosmobobak/viridithas/license
-- Histórico de redes: https://github.com/cosmobobak/viridithas/blob/master/notes/networkhistory.txt
-- Busca (src/search.rs): https://github.com/cosmobobak/viridithas/blob/master/src/search.rs
-- CCRL 40/15: https://www.computerchess.org.uk/ccrl/4040/
-- Redes (repo separado): https://github.com/cosmobobak/viridithas-networks
-- Resultados de Elo por versão no GitHub: não consultados (API com limite de taxa).
-- Firecrawl: 0 chamadas. Busca web nativa: 2 consultas.
+## Licença e reuso
+
+AGPL-3.0: não copiar código para o Mapinguari (MIT). Só reimplementar as ideias com código próprio. Licença dos pesos da rede: não verificada.
+
+## Não verificado
+
+- Força de Viridithas no commit estudado (CCRL 40/15 ou lista oficial): não confirmada.
+- Elo de busca (NMP, LMR, probcut, singular, correção, ordenação, paralelismo, tempo): sem medição no repositório além das mensagens citadas. Nada estimado por analogia.
+- Nenhum build nem teste: Rust não instalado e instalação não autorizada. Sem bench nem partidas.
+- Números de `networkhistory.txt` usam TCs e versões diferentes (fixed-nodes, 8+0.08s, STC, LTC); não reproduzidos.
+- "~10 elo" do weather-factory (README) é afirmação do autor, sem margem.
+## Veja também
+[berserk](berserk.md) e [obsidian](obsidian.md) (histórico de correção e buckets de TT), [caissa](caissa.md) (alvo do treino e tabela de transposição), [stockfish](stockfish.md), [síntese](sintese.md).

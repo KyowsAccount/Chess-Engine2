@@ -1,44 +1,33 @@
-# Leela Chess Zero
+# Leela Chess Zero (lc0 + lczero-training)
 
-- **Repositório:** github.com/LeelaChessZero/lc0 (organização LeelaChessZero, repo lc0). Site: lczero.org.
-- **Licença:** GPL-3.0 (spdx_id `GPL-3.0`, lido da API do GitHub em 2026-12-17). Exceções para bibliotecas de GPU: não verificadas (não li o COPYING nem as dependências).
-- **Linguagem:** C++ no núcleo; treino em Python; cliente de treino em Go (segundo a página de visão geral do projeto).
-- **Versão estudada:** último release v0.32.1 (publicado em 2025-11-23); commit lido na master: 33195d5 (2026-12-10).
-- **Elo:** lista CCRL Blitz, Lc0 0.29.0 com rede w753723 em GPU RTX 2080: 3697 (posição 48). Fonte: https://computerchess.org.uk/ccrl/404/ . Atenção: é rating com GPU, não se aplica ao Mapinguari em CPU, e a escala CCRL não é a do UCI_Elo. Número de partidas da linha (3258) não confirmado.
+Commits `33195d50e90e` (lc0) e `4207eb751c44` (lczero-training) · GPL-3.0 · força: Lc0 0.28.0 w744204 = 3332 ±12 no CCRL 40/15 de 14/12/2026 (computerchess.org.uk/ccrl/4040; versão anterior ao commit estudado, hardware não verificado) · avaliação: rede neural (política + WDL + lances restantes) numa busca em árvore PUCT, não alfa-beta. O lc0 não grava SPRT por commit: nenhum Elo abaixo foi medido. Em resumo: servem tempo, dados e treino, modelo de WDL e política humana; a busca PUCT não.
 
-## Vantagens que merecem ser incorporadas
+## Vantagens a incorporar
+| Área | Ideia | Onde no código | Elo medido | Nível | No Mapinguari? | Custo |
+|---|---|---|---|---|---|---|
+| NNUE (Fase 3) | Gravar por posição o valor da busca e o resultado separados (a tupla de treino leva `winner`, `best_q`, `plies_left`) e escolher a mistura no treino. `q_ratio` é o análogo do lambda | {lczero-training/tf/tfprocess.py:491 | self.qMix = lambda z, q: q * q_ratio + z * (1 - q_ratio)} {lczero-training/docs/training_tuple.md:26 | this stores the value of the position after search} | sem medição | C | não | P |
+| NNUE (Fase 3) | Perda de valor por entropia cruzada sobre WDL, alvo `((1+q-d)/2, d, (1-q-d)/2)`, em vez de erro quadrático num escalar; lances restantes com perda Huber | {lczero-training/docs/heads.md:61 | Cross-entropy or MSE depending on configuration.} {lczero-training/docs/heads.md:100 | Huber loss.} | sem medição | C | não | M |
+| NNUE (Fase 5) | Modelo logístico de WDL: `w = σ((-1+μ)/s)`, `l = σ((-1-μ)/s)`, empate = o resto; μ = valor, s = nitidez (ajustada pelo Elo dos jogadores); μ=+1,00 vale 50% de vitória; empate de referência ≈58% na posição inicial de redes fortes. Dá P(vitória) em função da avaliação | {src/search/classic/search.cc:251 | auto w_new = FastLogistic((-1.0f + mu_new) / s_new);} {changelog.txt:219 | means 50% white win chance.} https://lczero.org/blog/2023/07/the-lc0-v0.30.0-wdl-rescale/contempt-implementation/ | sem medição | C | não | M |
+| NNUE (dados) | Decorrelacionar: ~3% das posições por partida, piscina embaralhada, "diff focus" (mantém mais as posições em que a busca discorda da rede; desligado por padrão) e alvo reescrito com tablebases | {lczero-training/docs/example.textproto:63 | position_sampling_rate: 0.03} {lczero-training/tf/chunkparser.py:451 | diff_q = abs(best_q - orig_q)} {lczero-training/tf/chunkparser.py:131 | diff_focus_slope=0,} {lczero-training/proto/data_loader_config.proto:93 | Comma-separated list of Syzygy tablebase directories.} | sem medição | C | não | M |
+| NNUE (dados) | Autojogo variado: temperatura com queda linear opcional, ruído de Dirichlet ε=0,25 na raiz, desistência com "playthrough" (parte dos jogos ignora a desistência, para medir falsos positivos). Em alfa-beta: sorteio entre lances por softmax dos scores | https://arxiv.org/abs/1712.01815 · {src/search/classic/search.cc:706 | static_cast<float>(decay_delay_moves + decay_moves - moves) /} {src/selfplay/tournament.cc:164 | defaults->Set<float>(classic::SearchParams::kNoiseEpsilonId, 0.25f);} {src/selfplay/tournament.cc:403 | Random::Get().GetFloat(100.0f) >= kResignPlaythrough;} | sem medição | C | não | P |
+| tempo | Lances restantes por curva log-logística (mediana 51,5, inclinação 7,0) em vez de 30 fixos | {src/search/classic/stoppers/legacy.cc:50 | return midpoint * std::pow(1 + 2 * std::pow(move / midpoint, steepness),} {src/search/classic/stoppers/legacy.cc:75 | params.GetOrDefault<float>("midpoint-move", 51.5f)),} | sem medição | D | não (30 fixos, `uci.cpp:159`) | P |
+| tempo | Parar cedo quando o 2º lance não alcança o 1º no tempo que resta ("smart pruning", fator 1,33 no UCI). Análogo alfa-beta: estabilidade do melhor lance e fração de nós da raiz (adaptação, sem medição) | {src/search/classic/stoppers/stoppers.cc:254 | if (remaining_playouts < (largest_n - second_largest_n))} {src/search/classic/stoppers/common.cc:92 | (for_what == RunType::kUci ? 1.33f : 0.00f);} {FLAGS.md:50 | Enable smart pruning} | sem medição | C | parcial (lance único; 40% do tempo) | P |
+| ordenação | Política humana na raiz: a Maia (6 blocos × 64 filtros, ≈12 M de partidas do Lichess por faixa de 1100 a 1900) é usada só como política, sem busca, e acerta >52% dos lances humanos. A temperatura da política (padrão 1,359) não muda a ordem; só pesa se P virar limiar | https://arxiv.org/abs/2006.01855 · https://github.com/CSSLab/maia-chess · {src/neural/shared_params.cc:69 | options->Add<FloatOption>(kPolicySoftmaxTemp, 0.1f, 10.0f) = 1.359f;} | sem medição de Elo (acerto >52% [2006.01855]) | C | não | G |
 
-- **Política como ordenação de lances.** A rede devolve uma distribuição sobre os lances; a busca testa primeiro os mais prováveis. Por que funciona: é a ordenação clássica, mas aprendida. Ganho: não verificado. Custo: alto. Pré-requisito: inferência de rede em CPU e pesos com licença clara.
-- **Modelo de lances humanos (Maia).** Rede treinada para prever o lance que um humano jogaria, em faixas de 600 a 2600 da escala Lichess, e não o lance ótimo. Por que serve: é a base da Fase 4 do projeto. Ganho: não verificado. Custo: alto. Pré-requisito: a rede acima e partidas humanas com licença de uso. Fonte: https://www.maiachess.com/ .
-- **Alvo de política vindo da busca.** O treino usa a distribuição de visitas da busca como alvo, mais rica que o lance final. Por que funciona: ensina a rede o que a busca descobriu. Ganho: não verificado. Custo: alto. Pré-requisito: rede e self-play. Fonte: https://lczero.org/dev/overview .
-- **Filtro de dados de treino (rescorer).** Um componente reavalia posições com tablebases Syzygy e detecta lances de erro intencional antes de gravar o dado. Por que funciona: dado ruim contamina a rede. Ganho: não verificado. Custo: baixo a médio como ideia. Pré-requisito: tablebases Syzygy. Fonte: https://lczero.org/dev/overview .
-- **Cabeça de vitória, empate e derrota (WDL).** A avaliação vira três probabilidades, não um número, separando empates. Ganho: não verificado. Custo: alto, pois depende de rede. Pré-requisito: rede.
+## Desvantagens a evitar
+- Busca PUCT e FPU: pontuação `P·cpuct·√N_pai/(1+N_filho) + Q`, `cpuct = init + k·ln((N+base)/base)` com init 1,745, FPU = Q do pai − c·√(política visitada). Exige P de uma rede em cada nó; o AlphaZero avalia 80 mil pos/s contra 70 milhões do Stockfish [arXiv 1712.01815]. {src/search/classic/search.cc:1732 | current_pol[idx] * puct_mult / (1 + nstarted) + util;} {src/search/classic/search.cc:453 | return init + (k ? k * FastLog((N + base) / base) : 0.0f);} {src/search/classic/params.cc:547 | options->Add<FloatOption>(kCpuctId, 0.0f, 100.0f) = 1.745f;} {src/search/classic/search.cc:436 | value * std::sqrt(node->GetVisitedPolicy());}
+- Lote e perda virtual existem para a GPU e a busca paralela na árvore; o lc0 avisa {src/search/classic/params.cc:181 | Larger batches may reduce strength a bit} e {src/search/classic/node.h:310 | (AKA virtual loss.)}. A NNUE avalia posição a posição, sem lote.
+- Rede grande: SE-ResNet {lczero-training/tf/configs/example.yaml:38 | Squeeze Excite structural network architecture.} e transformer com smolgen {lczero-training/tf/tfprocess.py:1286 | scaled_attention_logits = scaled_attention_logits + smolgen_weights}, exemplo oficial {lczero-training/docs/example.textproto:103 | d_model: 1024}; a CF-6M-policy gasta 214 M FLOPs por avaliação (Elo 2105 ±28 contra 1620 ±22 do AlphaZero-policy, agentes só de política) [arXiv 2409.12272]. Fora do orçamento de um i3.
+- `q_ratio` não prova que misturar ajuda: vale 0 se ausente {lczero-training/tf/tfprocess.py:485 | q_ratio = self.cfg['training'].get('q_ratio', 0)}, e o exemplo do treinador novo treina só a cabeça `winner` {lczero-training/docs/example.textproto:179 | head_name: "winner" weight: 1.0}, de alvo padrão igual ao resultado {lczero-training/proto/training_config.proto:116 | RESULT = 0;}.
 
-Conclusão: sem rede, nada disso se aplica direto ao alfa-beta do Mapinguari. A única ideia de custo menor é o filtro de dados, que exige tablebases.
+## Licença e reuso
+GPL-3.0 (lc0, lczero-training e o software da Maia): só ideias, reimplementadas com código próprio, sem copiar nem embutir. O README da Maia só declara GPL para o software; a licença dos pesos `maia-*.pb.gz` não é explícita. O caminho seguro é treinar uma política própria nos dados do Lichess. O Mapinguari é MIT.
 
-## Desvantagens a evitar (inclua o que exige GPU)
+## Não verificado
+- Força do commit estudado e Elo de qualquer técnica: nem o `changelog.txt`, nem as mensagens dos commits (cpuct `54f5485`, FPU `eb615f5`, smart pruning `db63b34`, WDL `39b85ec`, lances restantes `08bbb1f`, tempo `428b96b`), nem o blog lczero.org do WDL v0.30.0 trazem Elo.
+- `q_ratio` das redes oficiais; curriculum (só há taxa de aprendizado em degraus, `tf/configs/example.yaml`, e amostragem); parâmetros do autojogo oficial (ficam no servidor).
+- Ganho do smolgen (o artigo 2409.12272 não o mede); valor de cpuct do AlphaZero (ausente no texto do arXiv 1712.01815).
+- Velocidade da Maia no i3: conta própria de ≈30 M multiplicações-acumulações por avaliação, não medida (por isso só na raiz). Datas dos jogos: artigo jan/2016 a nov/2019, README jan/2017 a nov/2019.
 
-- **Treino: exige GPU e muitos voluntários.** O projeto é distribuído: clientes jogam a rede contra si mesmos, enviam partidas, e servidores treinam. Com 4 núcleos de CPU e sem GPU, é inviável. Fonte: https://lczero.org/dev/overview .
-- **Inferência: o caminho principal é GPU.** Há uma página oficial sobre rodar em CPU Intel (Haswell ou posterior), não lida. Velocidade em CPU: não medida.
-- **Tamanho da rede.** A topologia tem blocos residuais com canais, com redes típicas de dezenas de blocos e centenas de canais (https://lczero.org/dev/backend/nn). Custo de memória e de cálculo é alto; roda lenta sem GPU (estimativa, não medida).
-- **MCTS não substitui alfa-beta.** O lc0 usa PUCT com avaliação por rede em lotes. Trocar a busca do Mapinguari por MCTS é outro projeto. Fonte: https://arxiv.org/abs/1712.01815 (AlphaZero).
-- **Arquitetura atual: conflito não resolvido.** A página de topologia lida descreve torre residual com SE. Um resumo de busca cita transformers (arXiv 2409.12272), mas não li o artigo. Marcar como não verificado.
-- **Licença dos pesos e dos dados.** Pesos de redes e partidas humanas podem ter licenças próprias. Não verificado.
-
-## Licença e clean-room
-
-- GPL-3.0 é incompatível com o MIT do Mapinguari se houver cópia de código. Só reimplementar ideias com código próprio, a partir de descrições (documentação e artigos).
-- Não abri código-fonte do lc0. Só documentação e resumos.
-- Exceções para bibliotecas NVIDIA: não verificadas.
-
-## Fontes consultadas
-
-- API GitHub: https://api.github.com/repos/LeelaChessZero/lc0 (licença, release, commit).
-- https://lczero.org/dev/backend/nn (topologia da rede).
-- https://lczero.org/dev/overview (componentes e treino distribuído).
-- https://lczero.org/blog/2018/10/lc0-training (histórico de treino, 2018).
-- https://computerchess.org.uk/ccrl/404/ (CCRL Blitz).
-- https://www.maiachess.com/ (Maia).
-- https://arxiv.org/abs/1712.01815 (AlphaZero; lido pela API do arXiv, não pelo alphaXiv).
-- https://arxiv.org/pdf/2409.12272 (só resumo de busca, não lido).
-- https://draft.lczero.org/dev/lc0/search/alphazero (só encontrado, não lido).
+## Veja também
+[stockfish](stockfish.md) (tempo e `win_rate_model`), [bullet](https://github.com/jw1912/bullet) e [nnue-pytorch](https://github.com/official-stockfish/nnue-pytorch) (lambda do treino), [síntese](sintese.md).

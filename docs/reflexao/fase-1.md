@@ -1,36 +1,29 @@
 # Reflexão da Fase 1: estudo das engines
-
-Escrita em 2026-12-17, antes de pedir qualquer pesquisa. Ponto de partida do Mapinguari: C++17, alfa-beta com tabela de transposição, PVS e repetição; **sem** lance nulo, LMR, killers, history, aspiration, futility, singular, probcut, SEE, Lazy SMP nem NNUE; ≈ 2018 ±50 na escala `UCI_Elo` do Stockfish 19 (`docs/elo.md`). Hardware: i3-9100 de 4 núcleos, sem GPU útil.
-
+Escrita em 2026-12-18, antes de qualquer nota de pesquisa. Máquina: i3-9100 (4 núcleos, AVX2, sem AVX-512), 16 GB, GT 1030, Windows 11.
+Estado do Mapinguari que a pesquisa precisa respeitar (lido em `engine/src/search.cpp`, 416 linhas): **só PVS + tabela de transposição + repetição + 50 lances**. Não tem null move, LMR, killers, histórico, SEE, aspiration, poda na quiescência nem Lazy SMP. Elo atual ≈ 2018 na escala `UCI_Elo` do Stockfish 19 (`docs/elo.md`).
 ## 1. O que um profissional de ponta faria que eu não pedi?
-
-- **Quantificar cada ideia pelo teste que a aceitou, não por resumo de blog.** O Stockfish grava no texto de cada commit o resultado do SPRT no Fishtest (`STC`/`LTC`, LLR, Elo ± erro). O mesmo vale para o OpenBench, usado por Berserk, Obsidian, Viridithas, Koivisto, Caissa e Ethereal. Todo ganho de Elo da síntese vai ter link para o commit ou teste. Sem link, fica marcado **"não verificado"**.
-- **Ordenar pelo nosso ponto de partida.** Numa engine sem poda, o primeiro lance nulo e o primeiro LMR valem centenas de Elo; um ajuste fino do Stockfish vale 1 ou 2. A síntese ordena por ganho esperado dividido pelo custo de implementar, e não pela fama da engine.
-- **Registrar a licença exata de cada engine**, lida da API do GitHub (`/repos/{dono}/{repo}/license`), e estudar só **ideias** (clean-room): nada de código nem de tabelas de parâmetros afinados. O Stockfish é GPL-3.0 e o repositório é MIT.
-- **Procurar um segundo juiz de força**: uma engine aberta perto de 2000 na lista CCRL, que o prompt pede e a Fase 0 deixou pendente. Entra como uma nona pesquisa.
-
-## 2. Qual material bruto ele usaria?
-
-- **Os repositórios oficiais** (README, documentação, histórico de commits e pull requests), a **Chess Programming Wiki** ([chessprogramming.org](https://www.chessprogramming.org/)), os **testes do Fishtest** (`tests.stockfishchess.org`) e os **artigos**: AlphaZero (arXiv 1712.01815) e o NNUE original de Nasu para shogi, buscados no alphaXiv.
-- **A lista CCRL** ([computerchess.org.uk/ccrl](https://computerchess.org.uk/ccrl/)) para a força de cada engine, com número de partidas.
-- Não usar vídeo, fórum sem autor identificado nem resumo de IA como fonte de número.
-
+- **Trocar "a wiki diz +50 Elo" por ganho medido.** As engines abertas gravam o resultado do SPRT no próprio commit. Contei: Stockfish 2.486 commits com `LLR`, Berserk 440, Ethereal 439, Koivisto 277, Obsidian 172, Caissa 235 (`git log --grep LLR` nos clones). Viridithas e Leela não gravam.
+- **Fixar cada engine num commit** (hash completo em `docs/research/dados/versoes-estudadas.md`) e citar `arquivo:linha` desse commit. "O Berserk faz X" sem hash não é verificável, porque o `master` muda toda semana.
+- **Ler o que cada técnica faz no nosso código antes de recomendá-la.** Uma lista de "o que o Stockfish faz" é inútil se metade já existe aqui. A síntese compara com `search.cpp`.
+- **Conferir a licença na fonte, não de memória.** Conferi pela API do GitHub: Stockfish, Leela, Berserk, Obsidian, Koivisto e Ethereal são GPL-3.0; **Viridithas é AGPL-3.0** (eu lembrava MIT); só o **Caissa é MIT**. O Mapinguari é MIT, então nada é copiado: as ideias são reimplementadas.
+## 2. Que material bruto ele usaria em vez do que já veio digerido?
+- **O código das engines e o histórico do git**, não resumos de blog nem a CPW como fonte principal. Clone parcial (`git clone --filter=blob:none`): histórico completo, sem baixar todos os arquivos antigos.
+- **As mensagens de commit com SPRT**: blocos `Elo | 3.11 +- 1.86 (95%)` e `LLR | 2.91 (-2.25, 2.89) [0.00, 2.00]` do [OpenBench](https://github.com/AndyGrant/OpenBench), e `LLR … Total: N W: L: D:` do [Fishtest](https://github.com/official-stockfish/fishtest). No Fishtest o Elo é **recalculado** de vitórias, empates e derrotas, em vez de confiar no texto.
+- **O commit em que cada técnica entrou** (`git log -S'<símbolo>' --reverse`). Esse é o análogo certo para nós: uma engine fraca ganha muito mais ao receber null move do que uma engine de 3500 ao ajustar uma margem.
 ## 3. Que métodos e ferramentas específicos ele usaria?
-
-- **Subagentes pesquisadores em paralelo** (um por engine, modelo Haiku, no máximo uma página cada em `docs/research/<engine>.md`), conforme a regra 2 do prompt.
-- **Busca web nativa e `curl` na API do GitHub** primeiro (grátis); **Firecrawl** só para ler páginas que a busca nativa não abre (**teto de 6 chamadas por pesquisador**, uma chamada de teste primeiro para saber o preço, e eu paro em ~300 créditos para pedir novo aval); **alphaXiv** para artigos; **Context7** só se uma biblioteca entrar (PyTorch, na Fase 3); skill `deep-research` para a síntese.
-- Cada nota segue o mesmo molde (licença, vantagens por área, desvantagens, custo para nós, fontes), para a síntese poder ser montada sem reler tudo.
-
-## 4. O que, além do Claude e do usuário, mostra que o resultado está certo?
-
-- **A API do GitHub** para as licenças (objetiva) e **os links de commit e teste** para cada ganho de Elo. Vou conferir sozinho uma amostra de afirmações de cada nota (no mínimo 3 por engine) contra a fonte, porque a regra do projeto trata o que o pesquisador devolve como não verificado.
-- **O juiz final de cada ideia é o SPRT da Fase 2**, não a estimativa: a síntese diz o que testar primeiro, não o que "vale" Elo.
-- Resultado desta fase, registrado no `HANDOFF.md`: licenças confirmadas pela API (x de 8) e afirmações de ganho com link (y de z).
-
+- **`tools/pesquisa/minerar_ganhos.py`** (novo): lê o `git log` das 8 engines e grava `docs/research/dados/ganhos-medidos.tsv`: **2.802 medições**, uma por commit (a de controle de tempo mais longo), 1.631 de teste de ganho e 1.099 de simplificação (não regressão, à parte para não contaminar a média). A coluna `ressalva` tira de qualquer estatística as linhas de Chess960, de poucas partidas, de margem alta e de commits com mais de um teste (1.029, conservador). Precisão da classificação por técnica conferida à mão: 94 de 96 linhas amostradas (2 erros, corrigidos nas expressões). A categoria `outros` (29%) é versão, merge e limpeza e não entra em nenhuma mediana.
+- **Um subagente por engine**, cada um com o clone local, o hash fixo e o trecho do TSV da sua engine. Devolve no máximo uma página em `docs/research/<engine>.md`.
+- **Citação verificável por máquina**: cada afirmação sobre código usa `{arquivo:linha | texto exato}` (uma linha só, por causa da GPL). `tools/pesquisa/verificar_citacoes.py` abre o arquivo no hash fixado e confere; cada subagente o roda na própria nota antes de devolver. Testado com uma nota de 4 citações (2 certas, 1 com texto errado, 1 com arquivo falso): achou as 2 falhas.
+- Documentos de apoio: [CPW Search](https://www.chessprogramming.org/Search), [Null Move Pruning](https://www.chessprogramming.org/Null_Move_Pruning), [LMR](https://www.chessprogramming.org/Late_Move_Reductions), [Lazy SMP](https://www.chessprogramming.org/Lazy_SMP); NNUE em [nnue-pytorch](https://github.com/official-stockfish/nnue-pytorch) e [bullet](https://github.com/jw1912/bullet); política humana em [Maia](https://github.com/CSSLab/maia-chess) (feita sobre o Leela, serve à Fase 4).
+- Firecrawl, alphaXiv e `deep-research` (citados pelo usuário e pelo prompt) entram **onde o código não responde**: o artigo original do NNUE (Nasu), o AlphaZero e o treino do Leela, e a Maia para a Fase 4. O `lczero-training`, o `nnue-pytorch` e o `bullet` (treinadores) também foram fixados por hash. Context7 não se aplica (é para documentação de biblioteca). O custo em créditos será registrado ao fim.
+## 4. O que, além do Claude e do usuário, mostra que está certo?
+- **O código das engines no hash fixado**: o verificador de citações roda sem mim. Meta: **100% das citações conferidas**; as que falharem são removidas e contadas.
+- **As medições publicadas nos commits**: toda estimativa de Elo da síntese aponta um hash e um link de commit, e no Fishtest o número é recalculado. Estimativa sem medição é marcada como tal.
+- **O SPRT da Fase 2**, que é o juiz final: a síntese vira uma tabela de previsões (ideia, Elo previsto) e cada patch da Fase 2 a confirma ou refuta. Meta M1: +150 Elo.
+- **Ressalva:** o ganho mediano publicado (2 a 3 Elo) vem de ajustes finos em engines de mais de 3500 Elo. Não é o ganho de introduzir a técnica numa engine de 2000, e os ganhos não se somam. A síntese separa os dois casos.
 ## Como as respostas mudaram o plano
-
-1. Cada pesquisador devolve **ganho com link ou "não verificado"**, licença da API e a **contagem de chamadas** ao Firecrawl (para eu somar o gasto).
-2. **Regra clean-room** no texto de cada tarefa: ideias e mecanismos em prosa; nenhum trecho de código, nenhuma tabela de constantes afinadas.
-3. **Nona pesquisa** (engine aberta de ~2000 Elo para a Fase 0 pendente), fora do prazo de uma página por engine.
-4. A síntese será escrita por mim, depois de conferir amostras, e passará pelo advisor (decisão difícil de desfazer: a ordem do que implementar na Fase 2).
-5. `find-skills` não achou skill confiável (de 1 a 9 instalações, autores desconhecidos): nada a instalar.
+1. Entraram duas ferramentas que o prompt não pedia, o minerador e o verificador de citações, porque "ganho de Elo estimado" sem medição seria chute e nota sem conferência não prova nada.
+2. A síntese é uma **análise de lacuna** contra `search.cpp`, com nível de evidência por ideia: A = medido no commit que introduziu a técnica, B = medido como ajuste em engine madura, C = literatura, D = estimativa minha.
+3. Toda engine foi fixada por hash, e o código clonado fica **fora do repositório** (scratchpad), por causa da GPL.
+4. Licença corrigida (Viridithas AGPL). Decisão de licença do Mapinguari continua do usuário; nada foi mudado.
+5. Treino de rede nesta máquina (sem Rust, GPU GT 1030) **não foi verificado**; a síntese marca o custo de NNUE como "a confirmar na Fase 3".
