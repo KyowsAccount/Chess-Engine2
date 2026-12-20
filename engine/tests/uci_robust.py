@@ -7,6 +7,7 @@ Cada teste usa um processo novo. Só usa a biblioteca padrão; serve no Windows 
 """
 import os
 import queue
+import re
 import subprocess
 import sys
 import threading
@@ -165,6 +166,43 @@ def go_movetime_enorme_nao_estoura(e):
     ok(int(e.last_info().split()[2]) >= 4, "a busca deveria ter passado da profundidade 4 em 1 s")
 
 
+# ---------------------------------------------------------------- relógio da busca (F10)
+
+DAMAS = "2Q1q3/q3q1Q1/1QQ2q2/Q2q4/1q2k3/6QK/1qq2Q2/q4QQ1 w - - 0 1"  # 105 lances; a quiescência explode
+
+
+def lances_legais(e, fen):
+    """Lances legais pelo `go perft 1`, que é independente da busca."""
+    e.send("position fen " + fen)
+    antes = len(e.seen)
+    e.send("go perft 1")
+    ok(e.read_until(lambda l: l.startswith("Nodes:"), T) is not None, "go perft 1 não respondeu")
+    return {l.split(":")[0] for l in e.seen[antes:] if re.match(r"^[a-h][1-8][a-h][1-8][qrbn]?: ", l)}
+
+
+def movetime_curto_nao_estoura_com_muitas_damas(e):
+    ok(e.ready(), "o motor não subiu")  # o tempo abaixo não pode incluir a subida do processo
+    e.send("position fen " + DAMAS)
+    t0 = time.time()
+    e.send("go movetime 50")
+    lance = e.bestmove(15)
+    ms = (time.time() - t0) * 1000
+    ok(lance is not None, "nenhum bestmove em 15 s")
+    ok(ms <= 250, "go movetime 50 levou %.0f ms (limite 250 ms)" % ms)
+
+
+def limite_minusculo_devolve_lance_legal(e):
+    # Guarda contra a regressão do conserto do F10: se a profundidade 1 pode abortar, o plano B tem que ser legal.
+    for fen in (DAMAS, START):
+        legais = lances_legais(e, fen)
+        ok(len(legais) > 0, "perft 1 não listou lances")
+        for comando in ("go movetime 1", "go nodes 1"):
+            e.send("position fen " + fen)
+            e.send(comando)
+            lance = e.bestmove(15)
+            ok(lance in legais, "%s devolveu %r, que não é legal em %s" % (comando, lance, fen.split()[0]))
+
+
 def go_ponder(e):
     e.send("position startpos")
     e.send("go ponder wtime 2000 btime 2000")
@@ -300,7 +338,7 @@ def regra_mate_vindo_da_tt(e):
 
 
 TESTS = [fen_com_excesso_de_pecas, fen_com_byte_nulo, go_com_argumento_ruim, go_nodes, go_mate, go_searchmoves,
-         go_movetime_enorme_nao_estoura, go_ponder, bestmove_leva_o_lance_de_ponder_so_com_a_opcao, position_invalido, position_com_lance_em_maiusculas,
+         go_movetime_enorme_nao_estoura, movetime_curto_nao_estoura_com_muitas_damas, limite_minusculo_devolve_lance_legal, go_ponder, bestmove_leva_o_lance_de_ponder_so_com_a_opcao, position_invalido, position_com_lance_em_maiusculas,
          setoption_hash_durante_busca, setoption_invalido, opcoes_anunciadas, perft_com_limite, bench_determinista,
          regra_mate_no_lance_100, regra_peao_zera_o_relogio, regra_afogamento_nao_e_mate, regra_mate_vindo_da_tt]
 
