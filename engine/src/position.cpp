@@ -28,6 +28,14 @@ constexpr const char* PIECE_CHARS = " PNBRQK  pnbrqk";
 
 }  // namespace
 
+bool Position::insufficient_material() const {
+  if (pieces(PAWN) | pieces(ROOK) | pieces(QUEEN)) return false;
+  const Bitboard knights = pieces(KNIGHT), bishops = pieces(BISHOP);
+  if (knights) return !bishops && !more_than_one(knights);
+  constexpr Bitboard DARK = 0xAA55AA55AA55AA55ULL;  // a1 é escura
+  return !(bishops & DARK) || !(bishops & ~DARK);
+}
+
 uint64_t Position::compute_key() const {
   uint64_t k = 0;
   for (Square s = 0; s < 64; ++s)
@@ -152,7 +160,9 @@ bool Position::set_fen(const std::string& fen) {
     if (epr != (p.side_ == WHITE ? 5 : 2)) return false;
     const Square eps = make_square(epf, epr);
     const Square pawn_sq = eps + (p.side_ == WHITE ? -8 : 8);
-    if (p.board_[eps] == NO_PIECE && p.board_[pawn_sq] == make_piece(them, PAWN)) p.ep_ = eps;
+    if (p.board_[eps] == NO_PIECE && p.board_[pawn_sq] == make_piece(them, PAWN) &&
+        (PawnAttacks[them][eps] & p.pieces(p.side_, PAWN)))  // só conta se algum peão pode capturar (F21)
+      p.ep_ = eps;
   }
 
   p.halfmove_ = halfmove;
@@ -241,7 +251,10 @@ void Position::do_move(Move m, StateInfo& st) {
 
   if (flags == KING_CASTLE) move_piece(to + 1, to - 1);        // torre h -> f
   else if (flags == QUEEN_CASTLE) move_piece(to - 2, to + 1);  // torre a -> d
-  else if (flags == DOUBLE_PUSH) ep_ = (from + to) / 2;
+  else if (flags == DOUBLE_PUSH) {
+    const Square eps = (from + to) / 2;
+    if (PawnAttacks[us][eps] & pieces(~us, PAWN)) ep_ = eps;  // só conta se algum peão pode capturar (F21)
+  }
 
   const int old_castling = castling_;
   castling_ &= kCastleMask.v[from] & kCastleMask.v[to];
@@ -278,6 +291,26 @@ void Position::undo_move(Move m, const StateInfo& st) {
   ep_ = st.ep;
   halfmove_ = st.halfmove;
   key_ = st.key;  // desfazer as peças já mexeu na chave; o valor guardado é o certo (inclui vez, roque e en passant)
+}
+
+void Position::do_null_move(StateInfo& st) {
+  st.key = key_;
+  st.ep = ep_;
+  st.halfmove = halfmove_;
+  if (ep_ != NO_SQUARE) key_ ^= ZobristEp[file_of(ep_)];  // o en passant some: só valia para o lance seguinte
+  ep_ = NO_SQUARE;
+  ++halfmove_;
+  if (side_ == BLACK) ++fullmove_;
+  side_ = ~side_;
+  key_ ^= ZobristSide;
+}
+
+void Position::undo_null_move(const StateInfo& st) {
+  side_ = ~side_;
+  if (side_ == BLACK) --fullmove_;
+  ep_ = st.ep;
+  halfmove_ = st.halfmove;
+  key_ = st.key;
 }
 
 }  // namespace chess

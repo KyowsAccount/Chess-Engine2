@@ -28,7 +28,7 @@ Rascunho da Fase 5, escrito em 2026-12-20 e **revisado no mesmo dia** depois da 
 
 ## Ordem de migração (cada passo mantém `bench` e perft)
 O `bench` de referência é o **valor do último commit da Fase 2**, não o literal 7.620.255: F9, F16 e F21 mudam a saída da busca por desenho.
-1. `Position::insufficient_material()` com os 10 FENs de `docs/research/fase-5/fide-empates.md`, teste vermelho primeiro. Serve ao F9 e ao validador de rótulos.
+1. `Position::insufficient_material()` com os 10 FENs de `docs/research/fase-5/fide-empates.md`, teste vermelho primeiro. **Feito na Fase 2 (2026-12-21):** o método está em `position.cpp` e os 10 FENs são conferidos em `engine/tests/fuzz.cpp`. Serve ao F9 e ao validador de rótulos.
 2. Fuzzing em processo: **feito** (`engine/tests/fuzz.cpp`).
 3. Mover `VALUE_*` e `MAX_PLY` para `types.h`; mover `TTEntry`, `Bound` e a classe `TranspositionTable` para `tt.h` sem mudar semântica (ADR 0002, etapa a). Mecânico, `bench` idêntico.
 4. Fase 2: `Position::do_null_move` (a Fase 2 é dona) e o lance nulo; coordenar com o passo 1, que mexe nos mesmos arquivos.

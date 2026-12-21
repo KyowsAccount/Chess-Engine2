@@ -21,7 +21,7 @@ O `datagen` (Fase 3) gera posições com avaliação e resultado, e o treinador 
 - **Filtro na geração**, dentro do `datagen`, onde existe a lista de chaves da partida: **repetição**, e o contador de meios-lances com **margem a medir** (a busca já puxa a nota para 0 perto de 100, não só em 100).
 - **Teste de espelho de cores** (o validador por linha não vê sinal trocado): espelhar a posição troca o sinal da avaliação estática e vira `1 − r` no resultado.
 - **Teste do arquivo inteiro:** a correlação entre pontuação e resultado tem de ser positiva (limiar a medir). Um arquivo de perspectiva trocada dá correlação negativa e é rejeitado inteiro.
-- **Duplicata:** a chave são os 4 primeiros campos do FEN canônico. **F21 aberto** (a chave Zobrist e o `fen()` guardam a casa de en passant depois de todo avanço duplo, mesmo sem captura possível, e a mesma posição ganha duas chaves): resolver o F21 **antes de gerar dados**.
+- **Duplicata:** a chave são os 4 primeiros campos do FEN canônico. **F21 corrigido em `b6cdffe` (2026-12-21):** a casa de en passant só entra no `fen()` e na chave Zobrist se algum peão pode capturar (antes, todo avanço duplo a gravava e a mesma posição ganhava duas chaves). O FEN canônico tem `-` quando ninguém captura.
 - **Regras de término do `datagen`** (mate, afogamento, material insuficiente, 50 lances, tripla repetição, limite de lances, adjudicação por pontuação) ainda não estão escritas; a tripla repetição precisa de contagem sobre o histórico, diferente da repetição simples da busca. Devem virar uma função compartilhada.
 
 ## Consequências

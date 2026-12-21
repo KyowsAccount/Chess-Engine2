@@ -356,10 +356,134 @@ def regra_mate_vindo_da_tt(e):
     ok(score_of(e.last_info())[0] == "cp", "as pretas se defendem com a2b1: não há mate forçado")
 
 
+def regra_bispo_sozinho_empata(e):
+    # F9: rei e bispo contra rei é posição morta (nenhum mate é possível). Antes da correção a nota era ≈ +372.
+    kind, value = nota_de(e, "8/8/8/4k3/8/8/3K4/6B1 w - - 0 1")
+    ok(kind == "cp" and value == 0, "K+B contra K é empate por material insuficiente (%s %d)" % (kind, value))
+
+
+def regra_bispos_da_mesma_cor_empatam(e):
+    # F9: dois bispos em casas escuras (c1 e g1) não dão mate contra rei nu: posição morta.
+    kind, value = nota_de(e, "8/8/8/4k3/8/8/3K4/2B3B1 w - - 0 1")
+    ok(kind == "cp" and value == 0, "K+B+B (mesma cor) contra K é empate (%s %d)" % (kind, value))
+
+
+def nota_de(e, fen, depth=6):
+    e.send("position fen " + fen)
+    e.send("go depth %d" % depth)
+    e.bestmove()
+    return score_of(e.last_info())
+
+
+def regra_cavalo_sozinho_empata(e):
+    # Guarda (já nasceu verde: a regra generalizada de F9 cobre o cavalo).
+    kind, value = nota_de(e, "8/8/8/4k3/8/8/3K4/6N1 w - - 0 1")
+    ok(kind == "cp" and value == 0, "K+C contra K é empate (%s %d)" % (kind, value))
+
+
+def regra_material_que_da_mate_nao_empata(e):
+    # Guarda contra uma regra de F9 exagerada: bispos de cores opostas (c1 escura, d1 clara) e dois cavalos ainda
+    # permitem mate, então a nota continua vencedora.
+    for fen in ("8/8/8/4k3/8/8/3K4/2BB4 w - - 0 1", "8/8/8/4k3/8/8/3K4/1N4N1 w - - 0 1"):
+        kind, value = nota_de(e, fen)
+        ok(kind == "cp" and value > 300, "material que dá mate não é empate: %s (%s %d)" % (fen, kind, value))
+
+
+def regra_cinquenta_lances_no_horizonte(e):
+    # F16: com 98 meios-lances, a posição dois lances adiante já tem 100 e é empate. Ela é o nó de profundidade 0 de
+    # "go depth 2", que antes ia direto para a quiescência sem olhar a regra. Torre e rei contra rei: nenhuma captura
+    # possível zera o relógio.
+    kind, value = nota_de(e, "8/8/8/4k3/8/8/3K4/R7 w - - 98 80", depth=2)
+    ok(kind == "cp" and value == 0, "a regra dos 50 lances vale no nó de profundidade 0 (%s %d)" % (kind, value))
+
+
+def fen_de(e, comando_position):
+    e.send(comando_position)
+    e.send("d")
+    linha = e.read_until(lambda l: l.startswith("FEN:"), T)
+    return linha[5:] if linha else ""
+
+
+def regra_ep_so_conta_com_peao_para_capturar(e):
+    # F21: depois de e2e4 não há peão preto em d4 nem f4. A casa e3 não pode entrar na posição (nem na chave Zobrist),
+    # senão e2e4 g8f6 d2d3 e d2d3 g8f6 e2e4 dão chaves diferentes para o mesmo tabuleiro.
+    fen = fen_de(e, "position startpos moves e2e4")
+    ok(fen.split()[3] == "-", "sem peão para capturar, o en passant não conta: %s" % fen)
+
+
+def regra_ep_continua_valendo_com_peao_para_capturar(e):
+    # Guarda de F21 (nasceu verde): com o peão branco em e5, d7d5 deixa d6 capturável, e o lance e5d6 tem que existir.
+    fen = fen_de(e, "position startpos moves e2e4 a7a6 e4e5 d7d5")
+    ok(fen.split()[3] == "d6", "com peão para capturar, o en passant vale: %s" % fen)
+    e.send("go perft 1")
+    ok(e.read_until(lambda l: l.startswith("e5d6"), T) is not None, "e5d6 (en passant) tem que ser um lance legal")
+
+
+def regra_ep_do_fen_sem_peao_e_ignorado(e):
+    # Guarda de F21 (nasceu verde): um FEN com e3 mas sem peão preto em d4 ou f4 vira "-", como depois de e2e4.
+    fen = fen_de(e, "position fen rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1")
+    ok(fen.split()[3] == "-", "FEN com en passant sem peão para capturar: %s" % fen)
+
+
+def regra_lance_nulo_poda_nos(e):
+    # Lance nulo: o Kiwipete em profundidade 6 gastava 379.674 nós sem ele (search_baseline.txt). A poda tem que cortar
+    # pelo menos 25% (limite folgado de propósito: o valor exato muda a cada ideia nova da busca).
+    e.send("position fen r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1")
+    e.send("go depth 6")
+    e.bestmove(30)
+    nos = nodes_of(e.last_info())
+    ok(0 < nos < 0.75 * 379674, "o lance nulo deveria cortar nós em Kiwipete d6 (obtido %d, limite %d)" % (nos, 0.75 * 379674))
+
+
+def regra_ordenacao_dos_quietos_poda_nos(e):
+    # Killers, countermove e histórico: neste meio-jogo a profundidade 8 gastava 3.040.041 nós só com capturas ordenadas.
+    # Ordenar bem os lances quietos tem que cortar pelo menos 25% (limite folgado: o valor muda a cada ideia da busca).
+    e.send("position fen r1bq1rk1/pp2ppbp/2np1np1/8/3NP3/2N1BP2/PPPQ2PP/R3KB1R w KQ - 0 9")
+    e.send("go depth 8")
+    e.bestmove(60)
+    nos = nodes_of(e.last_info())
+    ok(0 < nos < 0.75 * 3040041, "a ordenação deveria cortar nós (obtido %d, limite %d)" % (nos, 0.75 * 3040041))
+
+
+def regra_reducao_dos_lances_tardios(e):
+    # LMR: neste meio-jogo a profundidade 8 gastava 1.477.073 nós com killers e histórico e sem redução. Buscar mais raso
+    # os lances quietos tardios tem que cortar pelo menos 40% (limite folgado: o valor muda a cada ideia da busca).
+    e.send("position fen r1bq1rk1/pp2ppbp/2np1np1/8/3NP3/2N1BP2/PPPQ2PP/R3KB1R w KQ - 0 9")
+    e.send("go depth 8")
+    e.bestmove(60)
+    nos = nodes_of(e.last_info())
+    ok(0 < nos < 0.6 * 1477073, "a redução deveria cortar nós (obtido %d, limite %d)" % (nos, 0.6 * 1477073))
+
+
+def regra_mate_com_primeiro_lance_quieto(e):
+    # Mate em 2 de Morphy: 1.Ra6! (quieto, entrega a torre) bxa6 2.b7#. Reduzir ou podar quietos não pode esconder isso.
+    e.send("position fen kbK5/pp6/1P6/8/8/8/8/R7 w - - 0 1")
+    e.send("go depth 6")
+    lance = e.bestmove(30)
+    ok(lance == "a1a6", "mate em 2 com lance quieto: esperado a1a6, obtido %s" % lance)
+    ok("score mate 2" in e.last_info(), "a nota deveria ser mate 2: %s" % e.last_info()[:120])
+
+
+def regra_poda_dos_quietos_do_fim_da_fila(e):
+    # LMP: neste meio-jogo a profundidade 10 gastava 829.533 nós só com a redução. Não buscar os quietos do fim da fila
+    # perto das folhas tem que cortar pelo menos 25% (limite folgado: o valor muda a cada ideia da busca).
+    e.send("position fen r1bq1rk1/pp2ppbp/2np1np1/8/3NP3/2N1BP2/PPPQ2PP/R3KB1R w KQ - 0 9")
+    e.send("go depth 10")
+    e.bestmove(60)
+    nos = nodes_of(e.last_info())
+    ok(0 < nos < 0.75 * 829533, "a poda deveria cortar nós (obtido %d, limite %d)" % (nos, 0.75 * 829533))
+
+
 TESTS = [fen_com_excesso_de_pecas, fen_com_byte_nulo, bom_antes_de_uci, go_com_argumento_ruim, go_nodes, go_mate, go_searchmoves,
          go_movetime_enorme_nao_estoura, movetime_curto_nao_estoura_com_muitas_damas, relogio_de_300_ms_responde_rapido, limite_minusculo_devolve_lance_legal, go_ponder, bestmove_leva_o_lance_de_ponder_so_com_a_opcao, position_invalido, position_com_lance_em_maiusculas,
          setoption_hash_durante_busca, setoption_invalido, opcoes_anunciadas, perft_com_limite, bench_determinista,
-         regra_mate_no_lance_100, regra_peao_zera_o_relogio, regra_afogamento_nao_e_mate, regra_mate_vindo_da_tt]
+         regra_mate_no_lance_100, regra_peao_zera_o_relogio, regra_afogamento_nao_e_mate, regra_mate_vindo_da_tt,
+         regra_bispo_sozinho_empata, regra_bispos_da_mesma_cor_empatam, regra_cavalo_sozinho_empata,
+         regra_material_que_da_mate_nao_empata, regra_cinquenta_lances_no_horizonte,
+         regra_ep_so_conta_com_peao_para_capturar, regra_ep_continua_valendo_com_peao_para_capturar,
+         regra_ep_do_fen_sem_peao_e_ignorado, regra_lance_nulo_poda_nos,
+         regra_ordenacao_dos_quietos_poda_nos, regra_reducao_dos_lances_tardios, regra_mate_com_primeiro_lance_quieto,
+         regra_poda_dos_quietos_do_fim_da_fila]
 
 
 def main():

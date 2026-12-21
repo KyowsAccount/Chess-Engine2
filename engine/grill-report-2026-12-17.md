@@ -88,7 +88,7 @@ agents: grill:recon, grill:architecture, grill:error-handling, grill:security, g
 
 ## MEDIUM
 
-### F9. Material insuficiente não vira empate
+### F9. Material insuficiente não vira empate — **corrigido em `a83c2d5` (2026-12-21)**
 - **Evidência:** `eval.cpp:123-128` só soma tabelas; `search.cpp:242-245` só trata repetição e 50 lances. Medido por dois agentes: K+B vs K = +372 (+353 em outra profundidade), K+N vs K = +399, K+N+N vs K = +785. Todos são empates teóricos.
 - **Impacto:** perda de força e nós gastos em finais mortos. É a regra que o prompt cita ("empate por material").
 - **Fix:** devolver 0 para K vs K, KN vs K, KB vs K e bispos da mesma cor, em `negamax` (ply > 0) e no stand-pat. Muda nós: regravar o `search_baseline.txt` e declarar no commit. Testes: `8/8/8/4k3/8/8/3K4/6B1 w - - 0 1` e a versão com cavalo, esperando `score cp 0`.
@@ -124,7 +124,7 @@ agents: grill:recon, grill:architecture, grill:error-handling, grill:security, g
 - **Fix:** `std::from_chars` exigindo a string toda; erro por `info string` e manter o valor atual; ramo `else` para opção desconhecida.
 - **Effort:** 1 h. **Confiança:** alta.
 
-### F16. Repetição, 50 lances e mate só valem depois da quiescência
+### F16. Repetição, 50 lances e mate só valem depois da quiescência — **corrigido em `a83c2d5` (2026-12-21)**
 - **Evidência:** `if (depth <= 0) return quiescence(...)` (`search.cpp:233`) vem antes de gravar a chave (`:240`) e dos testes de repetição e 50 lances (`:242-245`). **Medido:** `K+T vs K` com `... - 100 80` dá `cp 0` em profundidade 6. A TT guarda notas que dependem do histórico (`:305`).
 - **Fix:** mover as checagens para antes da linha 233 (para ply > 0). Obrigatório antes de LMR e null move.
 - **Effort:** 2 h. **Confiança:** média a alta.
@@ -153,7 +153,7 @@ agents: grill:recon, grill:architecture, grill:error-handling, grill:security, g
 
 ## LOW
 
-- **F21. Casa de en passant na chave Zobrist após todo avanço duplo** (`position.cpp:145,234,243`). **Confirmado e medido:** `e2e4 g8f6 d2d3` e `d2d3 g8f6 e2e4` dão chaves diferentes (`2c5806015eca2829` e `fbf83818874c3d76`) para a mesma posição. Com o patch, nós caem 2 a 4% (startpos d7: 491.392 para 473.475). A repetição logo depois do avanço duplo chega um ply atrasada. Fix: gravar `ep` só com peão capaz de capturar, em `do_move` e `set_fen`; regravar o baseline. Effort 1 h.
+- **F21. Casa de en passant na chave Zobrist após todo avanço duplo** — **corrigido em `b6cdffe` (2026-12-21)** (`position.cpp:145,234,243`). **Confirmado e medido:** `e2e4 g8f6 d2d3` e `d2d3 g8f6 e2e4` dão chaves diferentes (`2c5806015eca2829` e `fbf83818874c3d76`) para a mesma posição. Com o patch, nós caem 2 a 4% (startpos d7: 491.392 para 473.475). A repetição logo depois do avanço duplo chega um ply atrasada. Fix: gravar `ep` só com peão capaz de capturar, em `do_move` e `set_fen`; regravar o baseline. Effort 1 h.
 - **F22. `bestmove` espúrio:** `position` ou `ucinewgame` durante `go infinite` sem `stop` imprime `bestmove e2e3` que a GUI pode tomar como resposta ao próximo `go` (`uci.cpp:164-167,188,319,324`). Fix: só imprimir `bestmove` em `stop`/`quit`/fim natural. Effort 1 h.
 - **F23. Linha de entrada e histórico sem teto** (`uci.cpp:301,215-236`). O agente de segurança viu risco de DoS; o de erros testou uma linha de 30 MB e o motor só respondeu `FEN invalido` em 4 s, sem cair. Rebaixado para LOW. Fix: teto de tokens de lance por `position`. Effort 30 min.
 - **F24. Entrada:** BOM UTF-8 antes de `uci` faz o motor nunca responder `uciok` (reproduzido, afeta quem alimenta o motor por arquivo no Windows); `halfmove` estourado vira `INT_MAX` e `++halfmove_` (`position.cpp:212`) é UB; `setoption name Clear Hash` é ignorado. Effort 1 h.

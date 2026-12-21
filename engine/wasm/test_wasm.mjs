@@ -46,7 +46,7 @@ check('status afogamento', call('w_status', '7k/5Q2/6K1/8/8/8/8/8 b - - 0 1'), 3
 check('status FEN inválido', call('w_status', 'isto não é um FEN'), -1);
 put(w.w_in_ptr(), START); put(w.w_in2_ptr(), 'e2e4');
 check('aplicar e2e4: código', w.w_apply(), 0);
-check('aplicar e2e4: FEN', out(), 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1');
+check('aplicar e2e4: FEN', out(), 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1');
 put(w.w_in2_ptr(), 'e2e5');
 check('aplicar lance ilegal', w.w_apply(), -1);
 check('material início', call('w_material', START), 0);

@@ -2,7 +2,8 @@
 // de transposição e detecção de repetição.
 //
 // Meta 5: cada melhoria da busca só entra se ganhar nos testes entre versões (protocolo em tools/medicoes/fase5.md).
-// Ainda NÃO tem killers, poda por lance nulo, redução de lances tardios nem janelas de aspiração.
+// Tem lance nulo, ordena os quietos com killers, countermove e histórico (ADR 0006), reduz os lances tardios (LMR) e, perto das folhas, pula os quietos do fim da fila (LMP).
+// Ainda NÃO tem janelas de aspiração.
 #pragma once
 
 #include <atomic>

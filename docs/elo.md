@@ -74,3 +74,20 @@ Não há Elo novo do Mapinguari nesta fase: ela não mexeu no motor. O resultado
 | Amostra semântica (3 por nota, feita por Claude, não é juiz externo): a linha sustenta a frase | 20/24 por inteiro, 4/24 em parte (corrigidas) |
 
 O verificador não cobre números sem hash (por exemplo, valores de artigos). A previsão de Elo de cada ideia para o Mapinguari está em `docs/research/sintese.md`, marcada como estimativa; as metas M1 a M5 só valem com o SPRT das fases seguintes. Reproduzir: `tools/pesquisa/LEIAME.md`.
+
+## Fase 2: busca (PC novo: Ryzen 5 5600X, Windows 11)
+**O PC mudou em 2026-12-21** (antes: i3-9100). Elo é da máquina: tudo abaixo é medido neste PC, 5 partidas em paralelo, 8+0,08, `Hash=16`, livro `UHO_Lichess_4852_v1.epd`, fastchess 1.8.3, semente 1. A escala `UCI_Elo` da Fase 0 (≈ 2018 ±50) **não foi refeita** neste PC; ela vem da escada contra o Stockfish 19 (`mingw32-make elo`), pendente para o fim da fase.
+
+**Régua do próprio medidor (teste nulo).** Mesmo binário (`c03027b`) contra ele mesmo, 200 partidas, `tools/medicoes/logs/fase2-nulo-8+0.08-c5-200p-s1.log`: −19,1 ±24,6 Elo (o zero cabe no intervalo), 71 e 86 vitórias de cada cor, **43 empates (21,5%)**, **0 estouros de tempo**, 13 min 12 s, **≈ 909 partidas/hora**. Custo de um SPRT `[0,5]` no pior caso com esse número de empates: ≈ 33 mil partidas (≈ 36 h); só ganhos grandes se resolvem aqui.
+
+**Correções de base, sem SPRT.** F9 (material insuficiente), F16 (empates por regra antes da quiescência) e F21 (en passant só se capturável) são correções de regra, não ideias de busca. Um SPRT `[0,5]` não decide uma mudança neutra, e o custo seria de dezenas de horas. A evidência é outra: teste vermelho antes de cada uma, mutantes pegos, `perft-diff` contra o Stockfish 19 (290 posições, 0 divergências), fuzzing de 10 milhões de posições × 3 sementes com 0 violações. **O dano real, se existir, aparece no match final do M1.** Commits `a83c2d5` e `b6cdffe`.
+
+**Ideias de busca**, cada uma contra o commit anterior (`mingw32-make sprt`, `elo0=0 elo1=5`, `alpha=beta=0,05`, modelo `logistic`). A previsão vem de `docs/research/sintese.md` (hipótese, nível D). O ponto estimado de um SPRT que parou cedo vem **inflado** (todo aceite é viesado para cima); não se somam os ganhos: o M1 sai do match final contra `66cbe2f`.
+
+| # | Ideia | Previsão | Resultado do SPRT | Partidas | Decisão | Arquivo |
+|---|---|---|---|---|---|---|
+| 1 | Lance nulo (`b385aa5`; R = 3 + depth/4, `depth ≥ 3`, só com peça além de rei e peões) | +40 a +100 | **+101,3 ±24,7**, LLR 2,95 em (−2,94; 2,94), 335 V, 158 D, 131 E, Ptnml [17, 38, 96, 73, 88] | 624 | **aceito (H1)** | `tools/medicoes/logs/fase2-sprt-lance-nulo-b385aa5-contra-b6cdffe-c5-tc8+0.08-s1.log` |
+
+`bench` (assinatura da busca, 1 thread): 7.620.255 (Fase 0) → 7.616.616 (F9, F16) → 7.493.922 (F21) → **3.324.716** (lance nulo). Os nós caíram 56% com o lance nulo e os 6 lances do baseline não mudaram.
+
+**Limites conhecidos desta rodada.** (1) A regra do lance nulo "só com peça além de rei e peões" não tem teste próprio: com o Stockfish 19 como juiz, só 1 de 400 finais de peões aleatórios distinguiu o mutante sem a regra, e de forma instável por profundidade. (2) Falta o conjunto de posições táticas (WAC ou STS) como teste de fumaça antes de cada SPRT: baixar é decisão do usuário. (3) O WebAssembly e o `app/` não foram reconstruídos (precisam de Linux e clang): o motor do site continua o antigo.

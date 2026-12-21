@@ -53,6 +53,14 @@ class Position {
   void do_move(Move m, StateInfo& st);
   void undo_move(Move m, const StateInfo& st);
 
+  // Posição morta (FIDE 5.2.2): nenhum mate é possível por sequência alguma de lances legais. Só reis; um cavalo ou um
+  // bispo; ou só bispos, todos em casas da mesma cor.
+  bool insufficient_material() const;
+
+  // Lance nulo: passa a vez sem mexer em peça, só para a busca. Quem chama garante que a vez não está em xeque.
+  void do_null_move(StateInfo& st);
+  void undo_null_move(const StateInfo& st);
+
  private:
   void put_piece(Piece pc, Square s);
   void remove_piece(Square s);
