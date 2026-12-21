@@ -484,6 +484,16 @@ def regra_corte_pela_avaliacao_parada(e):
     ok(0 < nos < 0.85 * 229134, "o corte deveria poupar nós (obtido %d, limite %d)" % (nos, 0.85 * 229134))
 
 
+def regra_futility_dos_quietos(e):
+    # Futility: neste meio-jogo a profundidade 10 gastava 95.175 nós com reverse futility. Não buscar, perto das folhas,
+    # o quieto que não dá xeque quando a avaliação está muito abaixo de alpha tem que poupar pelo menos 7%.
+    e.send("position fen r1bq1rk1/pp2ppbp/2np1np1/8/3NP3/2N1BP2/PPPQ2PP/R3KB1R w KQ - 0 9")
+    e.send("go depth 10")
+    e.bestmove(60)
+    nos = nodes_of(e.last_info())
+    ok(0 < nos < 0.93 * 95175, "a futility deveria poupar nós (obtido %d, limite %d)" % (nos, 0.93 * 95175))
+
+
 TESTS = [fen_com_excesso_de_pecas, fen_com_byte_nulo, bom_antes_de_uci, go_com_argumento_ruim, go_nodes, go_mate, go_searchmoves,
          go_movetime_enorme_nao_estoura, movetime_curto_nao_estoura_com_muitas_damas, relogio_de_300_ms_responde_rapido, limite_minusculo_devolve_lance_legal, go_ponder, bestmove_leva_o_lance_de_ponder_so_com_a_opcao, position_invalido, position_com_lance_em_maiusculas,
          setoption_hash_durante_busca, setoption_invalido, opcoes_anunciadas, perft_com_limite, bench_determinista,
@@ -493,7 +503,8 @@ TESTS = [fen_com_excesso_de_pecas, fen_com_byte_nulo, bom_antes_de_uci, go_com_a
          regra_ep_so_conta_com_peao_para_capturar, regra_ep_continua_valendo_com_peao_para_capturar,
          regra_ep_do_fen_sem_peao_e_ignorado, regra_lance_nulo_poda_nos,
          regra_ordenacao_dos_quietos_poda_nos, regra_reducao_dos_lances_tardios, regra_mate_com_primeiro_lance_quieto,
-         regra_poda_dos_quietos_do_fim_da_fila, regra_corte_pela_avaliacao_parada]
+         regra_poda_dos_quietos_do_fim_da_fila, regra_corte_pela_avaliacao_parada,
+         regra_futility_dos_quietos]
 
 
 def main():

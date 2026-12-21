@@ -368,6 +368,13 @@ struct Searcher {
         continue;
       played[ply] = m;
       pos.do_move(m, st);
+      // Futility: perto das folhas, com a avaliação bem abaixo de alpha, um quieto que não dá xeque não vai alcançá-lo.
+      // Mesmas guardas da LMP, e só depois de um lance buscado.
+      if (ply > 0 && !pv_node && !in_check && quiet && searched > 0 && depth <= 6 && std::abs(alpha) < MATE_BOUND &&
+          static_eval + 100 + 90 * depth <= alpha && !pos.in_check()) {
+        pos.undo_move(m, st);
+        continue;
+      }
       int score;
       if (searched == 0) {
         score = -negamax(depth - 1, -beta, -alpha, ply + 1, on_pv && m == pv_move);
