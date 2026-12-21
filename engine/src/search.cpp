@@ -351,8 +351,12 @@ struct Searcher {
       pick_best(list, scores, i);
       const Move m = list.moves[i];
       if (ply == 0 && (is_excluded(m) || !root_allowed(m))) continue;
-      played[ply] = m;
       const bool quiet = is_quiet(m);
+      // LMP: perto das folhas, um quieto que ficou no fim da fila nem é buscado. Nunca na raiz (o MultiPV e o nível "pior"
+      // do site precisam de todos os lances), em nó PV, em xeque ou enquanto tudo o que se viu leva mate.
+      if (ply > 0 && !pv_node && !in_check && quiet && depth <= 8 && searched >= 3 + depth * depth && best > -MATE_BOUND)
+        continue;
+      played[ply] = m;
       pos.do_move(m, st);
       int score;
       if (searched == 0) {
