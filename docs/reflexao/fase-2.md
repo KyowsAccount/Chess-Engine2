@@ -9,14 +9,14 @@ Escrita em 2026-12-20, antes de mexer em `engine/src/search.cpp`.
 - **Consertar o relógio antes de medir qualquer ideia.** Dois estouros de tempo em 200 partidas (lances de 0,95 s e 0,46 s na profundidade 1) contam como derrota e contaminam todo SPRT. Causa provável: F10; não reproduzida. F9 e F16 também mudam a saída da busca, então entram antes e regravam `search_baseline.txt`.
 - **Medir o próprio medidor no controle de tempo real**: o mesmo binário contra uma cópia, 8+0,08, sem H1 e sem estouro. Na Fase 0 isso foi feito a 1+0,01 (−5 ±43).
 - **Não somar ganhos de SPRTs.** Cada aceite é viesado para cima. O número do M1 vem de um match final contra `66cbe2f`, com intervalo.
-- **Rodar um teste barato antes de cada SPRT**: um subconjunto de posições táticas em profundidade fixa. Ele pega lance nulo quebrado (zugzwang) e mate errado vindo da TT antes de gastar horas de partidas.
+- **Rodar um teste barato antes de cada SPRT**: um conjunto de posições táticas com **nós fixos** (corrigido em 2026-12-21: com profundidade fixa, toda poda nova daria alarme falso). Ele pega parte dos defeitos de busca antes de gastar horas de partidas; o alcance medido está em `docs/ambiente.md`, seção 5.
 
 ## 2. Qual material bruto usar, em vez do digerido?
 
 - Os **testes de SPRT que aceitaram cada ideia**, com link, já listados em `docs/research/` (Fishtest do Stockfish, OpenBench de Berserk, Caissa e outras). Os que não têm link ficam "não verificado".
 - Os **comentários de ganho no código aberto**: "~249 elo" para LMR de lances quietos e "~42 elo" para poda por SEE. São comentários de autor, não medição. Servem para ordenar, não para prometer.
 - As páginas do Chess Programming Wiki para o que as notas cobrem pouco: history de continuação (0 de 9 notas) e delta pruning (0 de 9).
-- Posições de teste: **falta obter** um conjunto (WAC ou STS). Não está no repositório; baixar é decisão do usuário.
+- Posições de teste: **WAC obtido em 2026-12-21** com o aval do usuário, fora do repositório (`Tools/wac/`, origem e SHA-256 em `docs/ambiente.md`).
 
 ## 3. Métodos e ferramentas
 
@@ -32,6 +32,6 @@ Escrita em 2026-12-20, antes de mexer em `engine/src/search.cpp`.
 - **Match final contra `66cbe2f`**, com intervalo de confiança: é o número do M1 (+150 Elo).
 - **Escada contra o Stockfish 19** (`mingw32-make elo`), para voltar à escala `UCI_Elo` do `docs/elo.md`. A engine aberta de força conhecida continua pendente da Fase 0.
 - **Perft publicado** (`mingw32-make perft-deep`) depois de qualquer mudança em geração de lances; só a busca muda, mas o teste custa 1 min 45 s.
-- **Conjunto de posições táticas** como teste de fumaça, quando existir.
+- **WAC** (`tools/medicoes/wac.py`) como teste de fumaça, não como critério de aceite.
 
 **Pronto quando:** o M1 medido e registrado em `docs/elo.md` com intervalo, o `bench` novo no `HANDOFF.md`, e cada técnica aceita ou rejeitada com o LLR do seu SPRT.
