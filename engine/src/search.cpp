@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdlib>
 #include <vector>
 
@@ -112,6 +113,17 @@ constexpr int ORDER_VALUE[7] = {0, 1, 3, 3, 5, 9, 10};
 constexpr int KILLER_1 = 8'000, KILLER_2 = 7'900, COUNTER = 7'800;
 
 bool is_quiet(Move m) { return !m.is_capture() && !m.is_promotion(); }
+
+// Redução dos lances tardios (LMR): quantos plies a menos, crescendo com o logaritmo da profundidade e da posição do
+// lance na ordem.
+struct LmrTable {
+  int8_t plies[64][64] = {};
+  LmrTable() {
+    for (int depth = 1; depth < 64; ++depth)
+      for (int n = 1; n < 64; ++n) plies[depth][n] = int8_t(0.75 + std::log(depth) * std::log(n) / 2.25);
+  }
+};
+const LmrTable LMR;
 
 struct Searcher {
   Position& pos;
@@ -290,6 +302,7 @@ struct Searcher {
     if (aborted) return 0;
 
     const bool pv_node = beta - alpha > 1;  // janela cheia: o valor exato importa e a linha principal sai daqui
+    const bool in_check = pos.in_check();
     // Tabela de transposição. Nó que não é da linha principal pode parar aqui; na raiz não (o MultiPV exclui lances lá) e
     // em nó PV também não (cortaria a linha principal).
     Move tt_move;
@@ -306,7 +319,7 @@ struct Searcher {
     // Lance nulo: se até passando a vez a posição já passa de beta, o adversário não deixa ela acontecer. Fora de nó PV, fora
     // de xeque, sem dois nulos seguidos e só com alguma peça além de rei e peões (em final de peões o zugzwang falsifica o nulo).
     const Color lado = pos.side_to_move();
-    if (allow_null && !pv_node && depth >= 3 && !pos.in_check() &&
+    if (allow_null && !pv_node && depth >= 3 && !in_check &&
         (pos.pieces(lado) & ~(pos.pieces(PAWN) | pos.pieces(KING))) && evaluate(pos) >= beta) {
       StateInfo nst;
       played[ply] = Move();
@@ -339,14 +352,24 @@ struct Searcher {
       const Move m = list.moves[i];
       if (ply == 0 && (is_excluded(m) || !root_allowed(m))) continue;
       played[ply] = m;
+      const bool quiet = is_quiet(m);
       pos.do_move(m, st);
       int score;
       if (searched == 0) {
         score = -negamax(depth - 1, -beta, -alpha, ply + 1, on_pv && m == pv_move);
       } else {
+        // LMR: um quieto tardio quase nunca é o melhor, então é buscado mais raso; se mesmo assim passar de alpha, volta à
+        // profundidade inteira. Sem redução em xeque (dado ou recebido); killers e bom histórico reduzem menos.
+        int r = 0;
+        if (depth >= 3 && quiet && searched >= (pv_node ? 4 : 2) && !in_check && !pos.in_check()) {
+          r = LMR.plies[std::min(depth, 63)][std::min(searched, 63)] - (pv_node ? 1 : 0);
+          r -= scores[i] >= COUNTER ? 1 : scores[i] / 3500;
+          r = std::clamp(r, 0, depth - 2);
+        }
         // PVS: os demais lances só precisam provar que não passam de alpha (janela nula). Se passarem, busca de novo
         // com a janela cheia para saber o valor de verdade.
-        score = -negamax(depth - 1, -alpha - 1, -alpha, ply + 1, false);
+        score = -negamax(depth - 1 - r, -alpha - 1, -alpha, ply + 1, false);
+        if (r > 0 && score > alpha) score = -negamax(depth - 1, -alpha - 1, -alpha, ply + 1, false);
         if (score > alpha && score < beta) score = -negamax(depth - 1, -beta, -alpha, ply + 1, false);
       }
       pos.undo_move(m, st);
@@ -362,12 +385,12 @@ struct Searcher {
           for (int j = ply + 1; j < pv_len[ply + 1]; ++j) pv[ply][j] = pv[ply + 1][j];
           pv_len[ply] = pv_len[ply + 1];
           if (alpha >= beta) {
-            if (is_quiet(m)) reward_quiet(m, ply, depth, quiets, quiet_count);
+            if (quiet) reward_quiet(m, ply, depth, quiets, quiet_count);
             break;
           }
         }
       }
-      if (is_quiet(m) && quiet_count < 64) quiets[quiet_count++] = m;
+      if (quiet && quiet_count < 64) quiets[quiet_count++] = m;
     }
 
     const Bound bound = best >= beta ? BOUND_LOWER : (best > alpha_orig ? BOUND_EXACT : BOUND_UPPER);
