@@ -356,10 +356,53 @@ def regra_mate_vindo_da_tt(e):
     ok(score_of(e.last_info())[0] == "cp", "as pretas se defendem com a2b1: não há mate forçado")
 
 
+def regra_bispo_sozinho_empata(e):
+    # F9: rei e bispo contra rei é posição morta (nenhum mate é possível). Antes da correção a nota era ≈ +372.
+    kind, value = nota_de(e, "8/8/8/4k3/8/8/3K4/6B1 w - - 0 1")
+    ok(kind == "cp" and value == 0, "K+B contra K é empate por material insuficiente (%s %d)" % (kind, value))
+
+
+def regra_bispos_da_mesma_cor_empatam(e):
+    # F9: dois bispos em casas escuras (c1 e g1) não dão mate contra rei nu: posição morta.
+    kind, value = nota_de(e, "8/8/8/4k3/8/8/3K4/2B3B1 w - - 0 1")
+    ok(kind == "cp" and value == 0, "K+B+B (mesma cor) contra K é empate (%s %d)" % (kind, value))
+
+
+def nota_de(e, fen, depth=6):
+    e.send("position fen " + fen)
+    e.send("go depth %d" % depth)
+    e.bestmove()
+    return score_of(e.last_info())
+
+
+def regra_cavalo_sozinho_empata(e):
+    # Guarda (já nasceu verde: a regra generalizada de F9 cobre o cavalo).
+    kind, value = nota_de(e, "8/8/8/4k3/8/8/3K4/6N1 w - - 0 1")
+    ok(kind == "cp" and value == 0, "K+C contra K é empate (%s %d)" % (kind, value))
+
+
+def regra_material_que_da_mate_nao_empata(e):
+    # Guarda contra uma regra de F9 exagerada: bispos de cores opostas (c1 escura, d1 clara) e dois cavalos ainda
+    # permitem mate, então a nota continua vencedora.
+    for fen in ("8/8/8/4k3/8/8/3K4/2BB4 w - - 0 1", "8/8/8/4k3/8/8/3K4/1N4N1 w - - 0 1"):
+        kind, value = nota_de(e, fen)
+        ok(kind == "cp" and value > 300, "material que dá mate não é empate: %s (%s %d)" % (fen, kind, value))
+
+
+def regra_cinquenta_lances_no_horizonte(e):
+    # F16: com 98 meios-lances, a posição dois lances adiante já tem 100 e é empate. Ela é o nó de profundidade 0 de
+    # "go depth 2", que antes ia direto para a quiescência sem olhar a regra. Torre e rei contra rei: nenhuma captura
+    # possível zera o relógio.
+    kind, value = nota_de(e, "8/8/8/4k3/8/8/3K4/R7 w - - 98 80", depth=2)
+    ok(kind == "cp" and value == 0, "a regra dos 50 lances vale no nó de profundidade 0 (%s %d)" % (kind, value))
+
+
 TESTS = [fen_com_excesso_de_pecas, fen_com_byte_nulo, bom_antes_de_uci, go_com_argumento_ruim, go_nodes, go_mate, go_searchmoves,
          go_movetime_enorme_nao_estoura, movetime_curto_nao_estoura_com_muitas_damas, relogio_de_300_ms_responde_rapido, limite_minusculo_devolve_lance_legal, go_ponder, bestmove_leva_o_lance_de_ponder_so_com_a_opcao, position_invalido, position_com_lance_em_maiusculas,
          setoption_hash_durante_busca, setoption_invalido, opcoes_anunciadas, perft_com_limite, bench_determinista,
-         regra_mate_no_lance_100, regra_peao_zera_o_relogio, regra_afogamento_nao_e_mate, regra_mate_vindo_da_tt]
+         regra_mate_no_lance_100, regra_peao_zera_o_relogio, regra_afogamento_nao_e_mate, regra_mate_vindo_da_tt,
+         regra_bispo_sozinho_empata, regra_bispos_da_mesma_cor_empatam, regra_cavalo_sozinho_empata,
+         regra_material_que_da_mate_nao_empata, regra_cinquenta_lances_no_horizonte]
 
 
 def main():
