@@ -154,6 +154,7 @@ struct Searcher {
   Move counters[16][64];             // quieto que refutou o lance (peça, destino) do adversário
   int16_t history[2][64][64] = {};   // [cor][origem][destino]
   Move played[MAX_PLY];              // lance feito em cada ply (vazio no lance nulo)
+  int evals[MAX_PLY];                // avaliação parada de cada ply (-VALUE_INF em xeque)
 
   Searcher(Position& p, const Limits& l, std::atomic<bool>& s) : pos(p), limits(l), stop(s) {}
 
@@ -316,11 +317,20 @@ struct Searcher {
       }
     }
 
+    const int static_eval = in_check ? -VALUE_INF : evaluate(pos);
+    evals[ply] = static_eval;
+    const bool improving = !in_check && ply >= 2 && static_eval > evals[ply - 2];  // melhor que há dois lances nossos
+
+    // Reverse futility: se a avaliação parada passa de beta com folga (80 por ply que falta, um ply a menos se a posição
+    // vem melhorando), o nó é cortado sem buscar. Fora de nó PV, de xeque e de janelas de mate.
+    if (!pv_node && !in_check && depth <= 7 && std::abs(beta) < MATE_BOUND && static_eval - 80 * (depth - improving) >= beta)
+      return static_eval;
+
     // Lance nulo: se até passando a vez a posição já passa de beta, o adversário não deixa ela acontecer. Fora de nó PV, fora
     // de xeque, sem dois nulos seguidos e só com alguma peça além de rei e peões (em final de peões o zugzwang falsifica o nulo).
     const Color lado = pos.side_to_move();
     if (allow_null && !pv_node && depth >= 3 && !in_check &&
-        (pos.pieces(lado) & ~(pos.pieces(PAWN) | pos.pieces(KING))) && evaluate(pos) >= beta) {
+        (pos.pieces(lado) & ~(pos.pieces(PAWN) | pos.pieces(KING))) && static_eval >= beta) {
       StateInfo nst;
       played[ply] = Move();
       pos.do_null_move(nst);
