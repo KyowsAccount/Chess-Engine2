@@ -7,8 +7,10 @@ Não é critério de aceite (isso é o SPRT): serve para ver busca quebrada ante
 O limite é em nós, não em profundidade: lance nulo, LMR e futilidade acertam menos na mesma
 profundidade mesmo deixando o motor mais forte.
 
-Não pega tudo: com a quiescência desligada de propósito, o número SUBIU (ver docs/ambiente.md).
+Alarme fraco: vê uma mudança estragar o que já funcionava, mas um defeito na própria técnica nova
+pode passar, e com a quiescência desligada de propósito o número SUBIU (ver docs/ambiente.md).
 """
+import os
 import re
 import subprocess
 import sys
@@ -46,7 +48,7 @@ def lances_do_san(san, legais, casas):
 def main():
     if len(sys.argv) < 3:
         sys.exit(__doc__)
-    motor, epd = sys.argv[1], sys.argv[2]
+    motor, epd = os.path.abspath(sys.argv[1]), sys.argv[2]  # no Windows o Popen não acha caminho relativo com /
     nos = int(sys.argv[3]) if len(sys.argv) > 3 else 100000
 
     p = subprocess.Popen([motor], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)

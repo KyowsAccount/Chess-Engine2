@@ -34,7 +34,7 @@ Pesquisa de 2026-12-21, com o aval do usuário: Chess Programming Wiki (CPW) pel
 |---|---|---|---|---|
 | [stash `e9c635b8ab`](https://github.com/mhouppin/stash-bot/commit/e9c635b8ab) | introdução | +21,95 ±11,05 | 2.996, [0, 5], 10+0,1 | A |
 | [STRO4K `a3a0355d74`](https://github.com/ONE-RANDOM-HUMAN/STRO4K/commit/a3a0355d74) | introdução (motor de 4 KB) | +11,28 ±8,91 | 3.976, [0, 10], 8+0,08 | A |
-| [weak-chess-engine `754c91e3e6`](https://github.com/Dragjon/weak-chess-engine/commit/754c91e3e6) | introdução (motor fraco) | +14,58 ±10,13 | 2.384, [0, 10], 8+0,08 | A |
+| [weak-chess-engine `754c91e3e6`](https://github.com/Dragjon/weak-chess-engine/commit/754c91e3e6) | introdução | +14,58 ±10,13 | 2.384, [0, 10], 8+0,08 | A |
 | [STRO4K `e3a7beea50`](https://github.com/ONE-RANDOM-HUMAN/STRO4K/commit/e3a7beea50) | **remoção**, mais tarde | −0,61 ±5,70 | 8.494, [−10, 0] | B |
 
 A última linha mostra que, naquela engine, tirar a técnica depois não custou nada mensurável. O motivo eu não apurei.
