@@ -154,6 +154,7 @@ struct Searcher {
   Move counters[16][64];             // quieto que refutou o lance (peça, destino) do adversário
   int16_t history[2][64][64] = {};   // [cor][origem][destino]
   Move played[MAX_PLY];              // lance feito em cada ply (vazio no lance nulo)
+  int evals[MAX_PLY];                // avaliação parada de cada ply (-VALUE_INF em xeque)
 
   Searcher(Position& p, const Limits& l, std::atomic<bool>& s) : pos(p), limits(l), stop(s) {}
 
@@ -206,7 +207,10 @@ struct Searcher {
     int s = 0;
     if (m.is_capture()) {
       const PieceType victim = m.flags() == EP_CAPTURE ? PAWN : type_of(pos.piece_on(m.to()));
-      s += 10'000 + 100 * ORDER_VALUE[victim] - ORDER_VALUE[type_of(pos.piece_on(m.from()))];
+      const PieceType attacker = type_of(pos.piece_on(m.from()));
+      s += 10'000 + 100 * ORDER_VALUE[victim] - ORDER_VALUE[attacker];
+      // Captura que perde material na troca vai para depois de todos os quietos. Só confere quando pode perder.
+      if (ORDER_VALUE[victim] < ORDER_VALUE[attacker] && pos.see(m) < 0) s -= 30'000;
     }
     if (m.is_promotion()) s += 9'000 + 100 * ORDER_VALUE[m.promotion_type()];
     return s;
@@ -259,8 +263,10 @@ struct Searcher {
     for (int i = 0; i < list.count; ++i) {
       const Move m = list.moves[i];
       if (m.is_capture() || m.is_promotion()) {
+        const int s = order_score(m, Move());
+        if (s < 0) continue;  // troca que perde material (SEE): não vale a pena olhar aqui
         list.moves[n] = m;
-        scores[n++] = order_score(m, Move());
+        scores[n++] = s;
       }
     }
     list.count = n;
@@ -316,11 +322,20 @@ struct Searcher {
       }
     }
 
+    const int static_eval = in_check ? -VALUE_INF : evaluate(pos);
+    evals[ply] = static_eval;
+    const bool improving = !in_check && ply >= 2 && static_eval > evals[ply - 2];  // melhor que há dois lances nossos
+
+    // Reverse futility: se a avaliação parada passa de beta com folga (80 por ply que falta, um ply a menos se a posição
+    // vem melhorando), o nó é cortado sem buscar. Fora de nó PV, de xeque e de janelas de mate.
+    if (!pv_node && !in_check && depth <= 7 && std::abs(beta) < MATE_BOUND && static_eval - 80 * (depth - improving) >= beta)
+      return static_eval;
+
     // Lance nulo: se até passando a vez a posição já passa de beta, o adversário não deixa ela acontecer. Fora de nó PV, fora
     // de xeque, sem dois nulos seguidos e só com alguma peça além de rei e peões (em final de peões o zugzwang falsifica o nulo).
     const Color lado = pos.side_to_move();
     if (allow_null && !pv_node && depth >= 3 && !in_check &&
-        (pos.pieces(lado) & ~(pos.pieces(PAWN) | pos.pieces(KING))) && evaluate(pos) >= beta) {
+        (pos.pieces(lado) & ~(pos.pieces(PAWN) | pos.pieces(KING))) && static_eval >= beta) {
       StateInfo nst;
       played[ply] = Move();
       pos.do_null_move(nst);
@@ -358,6 +373,13 @@ struct Searcher {
         continue;
       played[ply] = m;
       pos.do_move(m, st);
+      // Futility: perto das folhas, com a avaliação bem abaixo de alpha, um quieto que não dá xeque não vai alcançá-lo.
+      // Mesmas guardas da LMP, e só depois de um lance buscado.
+      if (ply > 0 && !pv_node && !in_check && quiet && searched > 0 && depth <= 6 && std::abs(alpha) < MATE_BOUND &&
+          static_eval + 100 + 90 * depth <= alpha && !pos.in_check()) {
+        pos.undo_move(m, st);
+        continue;
+      }
       int score;
       if (searched == 0) {
         score = -negamax(depth - 1, -beta, -alpha, ply + 1, on_pv && m == pv_move);
