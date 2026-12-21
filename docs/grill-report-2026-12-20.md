@@ -41,7 +41,7 @@ O rascunho não quebra nada hoje (não muda código do motor), mas tinha **três
 | MEDIUM | Opção A duplicaria a decodificação de roque, en passant e promoção fora da `Position` | `position.cpp:225-244` | **corrigido** (opção C) |
 | MEDIUM | `VALUE_MATE` e `MAX_PLY` em `search.h` forçariam `eval → search` | `search.h:18-20` | **aberto** (mover para `types.h`) |
 | MEDIUM | Estado global além da `g_tt`, e `init_bitboards()` que, esquecida, zera todas as chaves sem erro | `bitboard.h`, `uci.cpp` | **corrigido no texto**; sem teste |
-| MEDIUM | Duplicata e FEN canônico indefinidos; F21 deixa a mesma posição com duas chaves | `position.cpp:244`, relatório de 17/12 F21 | **corrigido no ADR 0003**; F21 **aberto** |
+| MEDIUM | Duplicata e FEN canônico indefinidos; F21 deixa a mesma posição com duas chaves | `position.cpp:244`, relatório de 17/12 F21 | **corrigido no ADR 0003**; F21 **corrigido em `b6cdffe` (2026-12-21)** |
 | MEDIUM | Contaminação de rótulo: a busca puxa para 0 perto dos 100 meios-lances, não só em 100 | `search.cpp:249` | **corrigido no ADR** (margem a medir) |
 | MEDIUM | Lazy SMP é o último item da Fase 2, mas o ADR o usava como motivo para extrair antes | `docs/reflexao/fase-2.md` | **corrigido** (etapas a, b e c) |
 | LOW | `main.cpp` inclui `eval.h` sem usar; módulos `perft`, tempo e `bench` faltavam no quadro; `wasm_api.cpp` tem cópia do perft | `main.cpp:4`, `wasm_api.cpp:43-56` | quadro **corrigido**; resto **aberto** |
@@ -141,6 +141,6 @@ Fase 2: ~1 dia. Fase 3: ~4 a 5 dias. Fase 4: oportunista. **Total:** ~1 semana, 
 - **LLR:** resolvido. O GSPRT exato reproduz os três pontos do fastchess (−0,081, +2,954 e −2,957). A aproximação normal só vale perto do nulo.
 - **Juiz externo dos lances:** `mingw32-make perft-diff` compara o perft por lance com o Stockfish 19 em posições de partidas aleatórias: 290 posições, profundidade 4, 0 divergências. Provado capaz: detecta roque por casa atacada (12 divergências) e promoção errada (47).
 - **F24:** corrigido com teste vermelho primeiro (`bom_antes_de_uci`).
-- **F21:** revisado e prototipado fora do repositório: `bench` 7.620.255 → 7.497.125 (−1,6%), perft idêntico. Não aplicado; entra na Fase 2 com SPRT, antes do `datagen`.
+- **F21:** revisado e prototipado fora do repositório: `bench` 7.620.255 → 7.497.125 (−1,6%), perft idêntico. **Aplicado em `b6cdffe` (2026-12-21):** `bench` 7.616.616 → 7.493.922 (−1,6%), `perft-diff` 290/0; sem SPRT próprio (ver `docs/elo.md`).
 - **ASan:** indisponível neste Windows (o MinGW não tem `libasan`; sem clang nem WSL). Script `scripts/sanitizers.sh` para um PC Linux, **não testado**.
 - **WebAssembly:** `wasm_api.cpp` passa na checagem de sintaxe do g++ com os cabeçalhos atuais; o build real (clang e `wasm-ld`) **não foi feito**.

@@ -28,6 +28,14 @@ constexpr const char* PIECE_CHARS = " PNBRQK  pnbrqk";
 
 }  // namespace
 
+bool Position::insufficient_material() const {
+  if (pieces(PAWN) | pieces(ROOK) | pieces(QUEEN)) return false;
+  const Bitboard knights = pieces(KNIGHT), bishops = pieces(BISHOP);
+  if (knights) return !bishops && !more_than_one(knights);
+  constexpr Bitboard DARK = 0xAA55AA55AA55AA55ULL;  // a1 é escura
+  return !(bishops & DARK) || !(bishops & ~DARK);
+}
+
 uint64_t Position::compute_key() const {
   uint64_t k = 0;
   for (Square s = 0; s < 64; ++s)

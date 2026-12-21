@@ -17,7 +17,7 @@ MUTANTES = [
     ("F1: sem limite de material", "src/position.cpp", "if (popcount(p.pieces(c, PAWN)) + promoted > 8) return false;", "(void)promoted;"),
     ("Zobrist: roque novo fora da chave", "src/position.cpp", "^ ZobristCastle[old_castling] ^ ZobristCastle[castling_];", "^ ZobristCastle[old_castling];"),
     ("Zobrist: en passant novo fora da chave", "src/position.cpp", "  if (ep_ != NO_SQUARE) key_ ^= ZobristEp[file_of(ep_)];\n}", "}"),
-    ("undo: nao restaura o contador de meios-lances", "src/position.cpp", "  halfmove_ = st.halfmove;\n  key_ = st.key;", "  key_ = st.key;"),
+    ("undo: nao restaura o contador de meios-lances", "src/position.cpp", "  halfmove_ = st.halfmove;\n  key_ = st.key;  // desfazer", "  key_ = st.key;  // desfazer"),
     ("undo: torre do roque grande volta errada", "src/position.cpp", "else if (flags == QUEEN_CASTLE) move_piece(to + 1, to - 2);", "else if (flags == QUEEN_CASTLE) move_piece(to + 1, to - 1);"),
     ("en passant: remove o peao na casa errada", "src/position.cpp", "const Square capsq = to + (us == WHITE ? -8 : 8);\n    st.captured = board_[capsq];", "const Square capsq = to + (us == WHITE ? 8 : -8);\n    st.captured = board_[capsq];"),
     # Os quatro que um revisor adversarial achou passando pelo primeiro fuzzer (só consistência interna):
@@ -26,6 +26,8 @@ MUTANTES = [
     ("D: promocao a cavalo vira dama", "src/position.cpp", "    put_piece(make_piece(us, m.promotion_type()), to);", "    put_piece(make_piece(us, QUEEN), to);"),
     ("F21: en passant gravado depois de todo avanco duplo", "src/position.cpp", "if (PawnAttacks[us][eps] & pieces(~us, PAWN)) ep_ = eps;", "ep_ = eps;"),
     ("F21: set_fen guarda en passant sem peao para capturar", "src/position.cpp", "(PawnAttacks[them][eps] & p.pieces(p.side_, PAWN)))", "true)"),
+    ("F9: qualquer bispo-so e posicao morta", "src/position.cpp", "return !(bishops & DARK) || !(bishops & ~DARK);", "return true;"),
+    ("F9: dois cavalos sao posicao morta", "src/position.cpp", "if (knights) return !bishops && !more_than_one(knights);", "if (knights) return !bishops;"),
     ("G: lance de peao nao zera o contador de meios-lances", "src/position.cpp", "if (st.captured != NO_PIECE || type_of(moving) == PAWN) halfmove_ = 0;", "if (st.captured != NO_PIECE) halfmove_ = 0;"),
 ]
 

@@ -38,7 +38,7 @@ Pastas esperadas pelo `Makefile` (Windows): `Tools/fastchess/fastchess-windows-x
 ## 4. Conferir que o PC novo está igual
 
 ```bash
-mingw32-make bench        # tem que imprimir 7620255 nodes (o número independe da máquina; os nós por segundo, não)
+mingw32-make bench        # tem que imprimir 3324716 nodes no HEAD da `fase-2` (era 7620255 na Fase 0, `66cbe2f`; o número independe da máquina, os nós por segundo não, e **muda a cada ideia de busca aceita**: o valor vigente está no `HANDOFF.md`)
 mingw32-make test         # 6 de 6 testes
 mingw32-make perft-deep   # 5 de 5, cerca de 2 minutos
 ```
@@ -66,4 +66,4 @@ Se o `bench` der outro total, o motor compilado não é o do commit (ou o `Hash`
 
 ## 7. Para a revisão final com outra ferramenta (por exemplo o Codex)
 
-Peça que comece por `HANDOFF.md`, depois `engine/grill-report-2026-12-17.md` (os achados F6, F9, F10, F14 e F16 a F20 seguem sem correção) e `docs/research/sintese.md`. Regras que valem para qualquer ferramenta: o Stockfish é só um programa externo (nunca copiar código dele, que é GPL); nenhuma melhora de força entra sem SPRT; toda correção de bug começa por um teste que falha; nada de "pronto" sem rodar o comando e mostrar a saída.
+Peça que comece por `HANDOFF.md`, depois `engine/grill-report-2026-12-17.md` (seguem sem correção: F6, F14 e F17 a F20; **F9, F10, F16 e F21 já foram corrigidos**, ver os commits no `HANDOFF.md`) e `docs/research/sintese.md`. Regras que valem para qualquer ferramenta: o Stockfish é só um programa externo (nunca copiar código dele, que é GPL); nenhuma melhora de força entra sem SPRT; toda correção de bug começa por um teste que falha; nada de "pronto" sem rodar o comando e mostrar a saída.

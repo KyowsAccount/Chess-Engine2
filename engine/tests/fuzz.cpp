@@ -253,6 +253,23 @@ int main(int argc, char** argv) {
   const char* const ep_sem_peao = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1";
   if (!p.set_fen(ep_sem_peao)) violacao("FEN com en passant sem peão foi recusada", ep_sem_peao);
   else estrutura_ok(p, "FEN com en passant sem peão");
+  // F9: as 10 posições de docs/research/fase-5/fide-empates.md (Lei 5.2.2 da FIDE), com a classificação do documento.
+  struct Morta {
+    const char* fen;
+    bool morta;
+  };
+  static const Morta MORTAS[] = {
+      {"8/8/8/4k3/8/8/8/4K3 w - - 0 1", true},     {"8/8/8/4k3/8/8/8/3BK3 w - - 0 1", true},
+      {"8/8/8/4k3/8/8/8/3NK3 w - - 0 1", true},    {"5b2/8/8/4k3/8/8/8/2B1K3 w - - 0 1", true},
+      {"8/5b2/8/4k3/8/8/8/2B1K3 w - - 0 1", false}, {"8/8/8/4k3/8/B7/8/2B1K3 w - - 0 1", true},
+      {"8/8/8/4k3/8/8/8/2NNK3 w - - 0 1", false},  {"8/8/8/4kn2/8/8/8/3NK3 w - - 0 1", false},
+      {"8/8/8/4k3/8/8/p7/2B1K3 w - - 0 1", false}, {"8/8/8/4k3/8/8/8/R3K3 w - - 0 1", false},
+  };
+  for (const Morta& m : MORTAS) {
+    if (!p.set_fen(m.fen)) violacao("FEN de fide-empates.md recusada", m.fen);
+    else if (p.insufficient_material() != m.morta)
+      violacao("posição morta classificada errado", m.fen, m.morta ? "devia ser morta" : "não é morta");
+  }
   std::string com_nul = INICIOS[0];
   com_nul[3] = '\0';
   testar_fen(p, com_nul, rng);

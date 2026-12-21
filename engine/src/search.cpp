@@ -107,16 +107,6 @@ int score_from_tt(int score, int ply) {
 // Valor de cada tipo de peça só para ordenar lances (peão=1 ... rei=10).
 constexpr int ORDER_VALUE[7] = {0, 1, 3, 3, 5, 9, 10};
 
-// Posição morta: nenhum mate é possível, nem com a ajuda do adversário (F9). Só reis; um cavalo ou um bispo; ou só
-// bispos, todos em casas da mesma cor.
-bool insufficient_material(const Position& pos) {
-  if (pos.pieces(PAWN) | pos.pieces(ROOK) | pos.pieces(QUEEN)) return false;
-  const Bitboard knights = pos.pieces(KNIGHT), bishops = pos.pieces(BISHOP);
-  if (knights) return !bishops && !more_than_one(knights);
-  constexpr Bitboard DARK = 0xAA55AA55AA55AA55ULL;  // a1 é escura
-  return !(bishops & DARK) || !(bishops & ~DARK);
-}
-
 struct Searcher {
   Position& pos;
   const Limits& limits;
@@ -207,7 +197,7 @@ struct Searcher {
     if ((++nodes & 1023) == 0) check_abort();
     if (aborted) return 0;
 
-    if (insufficient_material(pos)) return 0;  // posição morta (F9)
+    if (pos.insufficient_material()) return 0;  // posição morta (F9)
     const int stand_pat = evaluate(pos);  // "não capturar" é sempre uma opção
     if (ply >= MAX_PLY - 1 || stand_pat >= beta) return stand_pat;
     alpha = std::max(alpha, stand_pat);
@@ -253,7 +243,7 @@ struct Searcher {
     if (ply > 0) {
       if (is_repetition(ply)) return 0;                          // empate por repetição
       if (pos.halfmove() >= 100 && !pos.in_check()) return 0;    // regra dos 50 lances
-      if (insufficient_material(pos)) return 0;                  // posição morta (F9)
+      if (pos.insufficient_material()) return 0;                 // posição morta (F9)
     }
 
     if (depth <= 0) return quiescence(alpha, beta, ply);
