@@ -15,7 +15,7 @@ Escrita em 2026-12-20, antes de mexer em `engine/src/search.cpp`.
 
 - Os **testes de SPRT que aceitaram cada ideia**, com link, já listados em `docs/research/` (Fishtest do Stockfish, OpenBench de Berserk, Caissa e outras). Os que não têm link ficam "não verificado".
 - Os **comentários de ganho no código aberto**: "~249 elo" para LMR de lances quietos e "~42 elo" para poda por SEE. São comentários de autor, não medição. Servem para ordenar, não para prometer.
-- As páginas do Chess Programming Wiki para o que as notas cobrem pouco: history de continuação (0 de 9 notas) e delta pruning (0 de 9).
+- As páginas do Chess Programming Wiki para o que as notas cobrem pouco: como indexar o history de continuação e delta pruning. **Feito em 2026-12-21:** `docs/research/historico-continuacao-e-delta.md` (corrige a contagem anterior: o history de continuação já aparecia em `obsidian.md` e `stockfish.md`).
 - Posições de teste: **WAC obtido em 2026-12-21** com o aval do usuário, fora do repositório (`Tools/wac/`, origem e SHA-256 em `docs/ambiente.md`).
 
 ## 3. Métodos e ferramentas
