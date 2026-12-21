@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "eval.h"
+#include "history.h"
 #include "movegen.h"
 
 namespace chess {
@@ -107,6 +108,11 @@ int score_from_tt(int score, int ply) {
 // Valor de cada tipo de peça só para ordenar lances (peão=1 ... rei=10).
 constexpr int ORDER_VALUE[7] = {0, 1, 3, 3, 5, 9, 10};
 
+// Quietos especiais: acima de qualquer histórico (±HISTORY_MAX) e abaixo de capturas e promoções (ADR 0006).
+constexpr int KILLER_1 = 8'000, KILLER_2 = 7'900, COUNTER = 7'800;
+
+bool is_quiet(Move m) { return !m.is_capture() && !m.is_promotion(); }
+
 struct Searcher {
   Position& pos;
   const Limits& limits;
@@ -130,6 +136,12 @@ struct Searcher {
   // A linha k é a melhor entre os lances que sobram.
   Move excluded[256];
   int excluded_count = 0;
+
+  // Só para ordenar lances quietos. Nascem vazias a cada busca, então o mesmo "go depth" dá sempre o mesmo resultado.
+  Move killers[MAX_PLY][2];          // quietos que causaram corte neste ply
+  Move counters[16][64];             // quieto que refutou o lance (peça, destino) do adversário
+  int16_t history[2][64][64] = {};   // [cor][origem][destino]
+  Move played[MAX_PLY];              // lance feito em cada ply (vazio no lance nulo)
 
   Searcher(Position& p, const Limits& l, std::atomic<bool>& s) : pos(p), limits(l), stop(s) {}
 
@@ -169,10 +181,16 @@ struct Searcher {
   }
 
   // Ordenação: lance da iteração anterior, depois capturas (maior vítima, menor
-  // atacante primeiro) e promoções, depois o resto.
-  int order_score(Move m, Move pv_move, Move tt_move = Move()) const {
+  // atacante primeiro) e promoções, depois killers, countermove e o resto pelo histórico.
+  int order_score(Move m, Move pv_move, Move tt_move = Move(), int ply = 0, Move counter = Move()) const {
     if (m == pv_move) return 1'000'000;
     if (m == tt_move) return 900'000;
+    if (is_quiet(m)) {
+      if (m == killers[ply][0]) return KILLER_1;
+      if (m == killers[ply][1]) return KILLER_2;
+      if (m == counter) return COUNTER;
+      return history[pos.side_to_move()][m.from()][m.to()];
+    }
     int s = 0;
     if (m.is_capture()) {
       const PieceType victim = m.flags() == EP_CAPTURE ? PAWN : type_of(pos.piece_on(m.to()));
@@ -180,6 +198,26 @@ struct Searcher {
     }
     if (m.is_promotion()) s += 9'000 + 100 * ORDER_VALUE[m.promotion_type()];
     return s;
+  }
+
+  // Onde guardar o countermove do lance anterior; nullptr na raiz e depois de um lance nulo.
+  Move* counter_slot(int ply) {
+    if (ply == 0 || played[ply - 1].data == 0) return nullptr;
+    const Square to = played[ply - 1].to();
+    return &counters[pos.piece_on(to)][to];
+  }
+
+  // Um quieto causou corte: vira killer e countermove e ganha histórico; os quietos tentados antes dele perdem.
+  void reward_quiet(Move m, int ply, int depth, const Move* failed, int failed_count) {
+    if (!(m == killers[ply][0])) {
+      killers[ply][1] = killers[ply][0];
+      killers[ply][0] = m;
+    }
+    if (Move* slot = counter_slot(ply)) *slot = m;
+    const int bonus = std::min(16 * depth * depth, 1200);
+    const Color us = pos.side_to_move();
+    history_update(history[us][m.from()][m.to()], bonus);
+    for (int i = 0; i < failed_count; ++i) history_update(history[us][failed[i].from()][failed[i].to()], -bonus);
   }
 
   // Troca para a posição i o lance de maior pontuação entre i e o fim.
@@ -271,6 +309,7 @@ struct Searcher {
     if (allow_null && !pv_node && depth >= 3 && !pos.in_check() &&
         (pos.pieces(lado) & ~(pos.pieces(PAWN) | pos.pieces(KING))) && evaluate(pos) >= beta) {
       StateInfo nst;
+      played[ply] = Move();
       pos.do_null_move(nst);
       const int score = -negamax(depth - 1 - (3 + depth / 4), -beta, -beta + 1, ply + 1, false, false);
       pos.undo_null_move(nst);
@@ -284,17 +323,22 @@ struct Searcher {
 
     const Move pv_move = (on_pv && ply < prev_pv_len) ? prev_pv[ply] : Move();
     int scores[256];
-    for (int i = 0; i < list.count; ++i) scores[i] = order_score(list.moves[i], pv_move, tt_move);
+    const Move* slot = counter_slot(ply);
+    const Move counter = slot ? *slot : Move();
+    for (int i = 0; i < list.count; ++i) scores[i] = order_score(list.moves[i], pv_move, tt_move, ply, counter);
 
     const int alpha_orig = alpha;
     int best = -VALUE_INF;
     Move best_move;
     int searched = 0;
+    Move quiets[64];  // quietos já tentados, para perderem histórico se outro causar o corte
+    int quiet_count = 0;
     StateInfo st;
     for (int i = 0; i < list.count; ++i) {
       pick_best(list, scores, i);
       const Move m = list.moves[i];
       if (ply == 0 && (is_excluded(m) || !root_allowed(m))) continue;
+      played[ply] = m;
       pos.do_move(m, st);
       int score;
       if (searched == 0) {
@@ -317,9 +361,13 @@ struct Searcher {
           pv[ply][ply] = m;
           for (int j = ply + 1; j < pv_len[ply + 1]; ++j) pv[ply][j] = pv[ply + 1][j];
           pv_len[ply] = pv_len[ply + 1];
-          if (alpha >= beta) break;
+          if (alpha >= beta) {
+            if (is_quiet(m)) reward_quiet(m, ply, depth, quiets, quiet_count);
+            break;
+          }
         }
       }
+      if (is_quiet(m) && quiet_count < 64) quiets[quiet_count++] = m;
     }
 
     const Bound bound = best >= beta ? BOUND_LOWER : (best > alpha_orig ? BOUND_EXACT : BOUND_UPPER);

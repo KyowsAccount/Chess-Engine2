@@ -435,6 +435,16 @@ def regra_lance_nulo_poda_nos(e):
     ok(0 < nos < 0.75 * 379674, "o lance nulo deveria cortar nós em Kiwipete d6 (obtido %d, limite %d)" % (nos, 0.75 * 379674))
 
 
+def regra_ordenacao_dos_quietos_poda_nos(e):
+    # Killers, countermove e histórico: neste meio-jogo a profundidade 8 gastava 3.040.041 nós só com capturas ordenadas.
+    # Ordenar bem os lances quietos tem que cortar pelo menos 25% (limite folgado: o valor muda a cada ideia da busca).
+    e.send("position fen r1bq1rk1/pp2ppbp/2np1np1/8/3NP3/2N1BP2/PPPQ2PP/R3KB1R w KQ - 0 9")
+    e.send("go depth 8")
+    e.bestmove(60)
+    nos = nodes_of(e.last_info())
+    ok(0 < nos < 0.75 * 3040041, "a ordenação deveria cortar nós (obtido %d, limite %d)" % (nos, 0.75 * 3040041))
+
+
 TESTS = [fen_com_excesso_de_pecas, fen_com_byte_nulo, bom_antes_de_uci, go_com_argumento_ruim, go_nodes, go_mate, go_searchmoves,
          go_movetime_enorme_nao_estoura, movetime_curto_nao_estoura_com_muitas_damas, relogio_de_300_ms_responde_rapido, limite_minusculo_devolve_lance_legal, go_ponder, bestmove_leva_o_lance_de_ponder_so_com_a_opcao, position_invalido, position_com_lance_em_maiusculas,
          setoption_hash_durante_busca, setoption_invalido, opcoes_anunciadas, perft_com_limite, bench_determinista,
@@ -442,7 +452,8 @@ TESTS = [fen_com_excesso_de_pecas, fen_com_byte_nulo, bom_antes_de_uci, go_com_a
          regra_bispo_sozinho_empata, regra_bispos_da_mesma_cor_empatam, regra_cavalo_sozinho_empata,
          regra_material_que_da_mate_nao_empata, regra_cinquenta_lances_no_horizonte,
          regra_ep_so_conta_com_peao_para_capturar, regra_ep_continua_valendo_com_peao_para_capturar,
-         regra_ep_do_fen_sem_peao_e_ignorado, regra_lance_nulo_poda_nos]
+         regra_ep_do_fen_sem_peao_e_ignorado, regra_lance_nulo_poda_nos,
+         regra_ordenacao_dos_quietos_poda_nos]
 
 
 def main():

@@ -55,6 +55,9 @@ else()
 endif()
 
 enable_testing()
+
+add_executable(history_test tests/history_test.cpp)
+add_test(NAME history COMMAND history_test)
 # A soma de verificação das chaves da rodada confere a reprodutibilidade (mesma semente, mesmo resultado, em qualquer PC).
 # Mudar o fuzzer, o corpus ou o gerador de números aleatórios muda a soma: reconferir e atualizar aqui.
 add_test(NAME fuzz_curto COMMAND fuzz 300000 1)
