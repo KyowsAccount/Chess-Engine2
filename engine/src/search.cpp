@@ -243,7 +243,7 @@ struct Searcher {
     return best;
   }
 
-  int negamax(int depth, int alpha, int beta, int ply, bool on_pv) {
+  int negamax(int depth, int alpha, int beta, int ply, bool on_pv, bool allow_null = true) {
     pv_len[ply] = ply;
     if (ply >= MAX_PLY - 1) return evaluate(pos);
     const uint64_t key = pos.key();
@@ -273,6 +273,19 @@ struct Searcher {
         if (tte.bound == BOUND_EXACT || (tte.bound == BOUND_LOWER && s >= beta) || (tte.bound == BOUND_UPPER && s <= alpha))
           return s;
       }
+    }
+
+    // Lance nulo: se até passando a vez a posição já passa de beta, o adversário não deixa ela acontecer. Fora de nó PV, fora
+    // de xeque, sem dois nulos seguidos e só com alguma peça além de rei e peões (em final de peões o zugzwang falsifica o nulo).
+    const Color lado = pos.side_to_move();
+    if (allow_null && !pv_node && depth >= 3 && !pos.in_check() &&
+        (pos.pieces(lado) & ~(pos.pieces(PAWN) | pos.pieces(KING))) && evaluate(pos) >= beta) {
+      StateInfo nst;
+      pos.do_null_move(nst);
+      const int score = -negamax(depth - 1 - (3 + depth / 4), -beta, -beta + 1, ply + 1, false, false);
+      pos.undo_null_move(nst);
+      if (aborted) return 0;
+      if (score >= beta) return score >= MATE_BOUND ? beta : score;  // um mate achado depois de passar a vez não está provado
     }
 
     MoveList list;

@@ -285,4 +285,24 @@ void Position::undo_move(Move m, const StateInfo& st) {
   key_ = st.key;  // desfazer as peças já mexeu na chave; o valor guardado é o certo (inclui vez, roque e en passant)
 }
 
+void Position::do_null_move(StateInfo& st) {
+  st.key = key_;
+  st.ep = ep_;
+  st.halfmove = halfmove_;
+  if (ep_ != NO_SQUARE) key_ ^= ZobristEp[file_of(ep_)];  // o en passant some: só valia para o lance seguinte
+  ep_ = NO_SQUARE;
+  ++halfmove_;
+  if (side_ == BLACK) ++fullmove_;
+  side_ = ~side_;
+  key_ ^= ZobristSide;
+}
+
+void Position::undo_null_move(const StateInfo& st) {
+  side_ = ~side_;
+  if (side_ == BLACK) --fullmove_;
+  ep_ = st.ep;
+  halfmove_ = st.halfmove;
+  key_ = st.key;
+}
+
 }  // namespace chess
