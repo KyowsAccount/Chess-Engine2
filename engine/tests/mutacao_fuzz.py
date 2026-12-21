@@ -24,6 +24,8 @@ MUTANTES = [
     ("A: undo nao devolve o numero do lance completo", "src/position.cpp", "  if (us == BLACK) --fullmove_;\n", ""),
     ("C: roque sem checar a casa de passagem f1/f8", "src/movegen.cpp", "&& !attacked(base + 5) &&", "&&"),
     ("D: promocao a cavalo vira dama", "src/position.cpp", "    put_piece(make_piece(us, m.promotion_type()), to);", "    put_piece(make_piece(us, QUEEN), to);"),
+    ("F21: en passant gravado depois de todo avanco duplo", "src/position.cpp", "if (PawnAttacks[us][eps] & pieces(~us, PAWN)) ep_ = eps;", "ep_ = eps;"),
+    ("F21: set_fen guarda en passant sem peao para capturar", "src/position.cpp", "(PawnAttacks[them][eps] & p.pieces(p.side_, PAWN)))", "true)"),
     ("G: lance de peao nao zera o contador de meios-lances", "src/position.cpp", "if (st.captured != NO_PIECE || type_of(moving) == PAWN) halfmove_ = 0;", "if (st.captured != NO_PIECE) halfmove_ = 0;"),
 ]
 

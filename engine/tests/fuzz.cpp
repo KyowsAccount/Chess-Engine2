@@ -94,6 +94,15 @@ bool estrutura_ok(const Position& p, const char* contexto) {
     violacao("o lado que acabou de jogar deixou o rei em xeque", p.fen(), contexto);
     return false;
   }
+  // F21: a casa de en passant só existe se o lado da vez tem um peão ao lado do peão que acabou de avançar.
+  if (p.ep_square() != NO_SQUARE) {
+    const Square avancou = p.ep_square() + (vez == WHITE ? -8 : 8);
+    const Piece meu = make_piece(vez, PAWN);
+    if (!((file_of(avancou) > 0 && p.piece_on(avancou - 1) == meu) || (file_of(avancou) < 7 && p.piece_on(avancou + 1) == meu))) {
+      violacao("en passant sem peão para capturar", p.fen(), contexto);
+      return false;
+    }
+  }
   return true;
 }
 
@@ -134,7 +143,14 @@ void pos_condicoes(const Position& p, const Foto& antes, Move m) {
   if (p.piece_on(para) != esperada) violacao("peça errada na casa de destino", p.fen(), lance);
   const int meios = (captura || type_of(movida) == PAWN) ? 0 : antes.meios + 1;
   if (p.halfmove() != meios) violacao("contador de meios-lances errado", p.fen(), lance);
-  const Square ep = m.flags() == DOUBLE_PUSH ? Square((de + para) / 2) : NO_SQUARE;
+  // F21: a casa de en passant só entra na posição se um peão adversário está ao lado do peão que avançou (olhando o
+  // tabuleiro, sem usar PawnAttacks, que é o que a Position usa).
+  bool peao_ao_lado = false;
+  if (m.flags() == DOUBLE_PUSH) {
+    const Piece inimigo = make_piece(~eu, PAWN);
+    peao_ao_lado = (file_of(para) > 0 && p.piece_on(para - 1) == inimigo) || (file_of(para) < 7 && p.piece_on(para + 1) == inimigo);
+  }
+  const Square ep = peao_ao_lado ? Square((de + para) / 2) : NO_SQUARE;
   if (p.ep_square() != ep) violacao("casa de en passant errada", p.fen(), lance);
   if (p.castling_rights() & ~antes.roque) violacao("direito de roque apareceu do nada", p.fen(), lance);
   if (popcount(p.occupied()) != popcount(antes.ocupadas) - (captura ? 1 : 0)) violacao("quantidade de peças errada", p.fen(), lance);
@@ -233,6 +249,10 @@ int main(int argc, char** argv) {
   for (const char* fen : CONHECIDAS) {
     if (p.set_fen(fen)) violacao("FEN com material impossível foi aceita", fen, "F1");
   }
+  // F21: FEN com casa de en passant que ninguém pode capturar é aceito, e a casa é ignorada (estrutura_ok confere).
+  const char* const ep_sem_peao = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1";
+  if (!p.set_fen(ep_sem_peao)) violacao("FEN com en passant sem peão foi recusada", ep_sem_peao);
+  else estrutura_ok(p, "FEN com en passant sem peão");
   std::string com_nul = INICIOS[0];
   com_nul[3] = '\0';
   testar_fen(p, com_nul, rng);

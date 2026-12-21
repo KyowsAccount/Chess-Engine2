@@ -59,7 +59,7 @@ enable_testing()
 # Mudar o fuzzer, o corpus ou o gerador de números aleatórios muda a soma: reconferir e atualizar aqui.
 add_test(NAME fuzz_curto COMMAND fuzz 300000 1)
 set_tests_properties(fuzz_curto PROPERTIES TIMEOUT 120
-                     PASS_REGULAR_EXPRESSION "violacoes=0 checksum=7da4594024c397c3")
+                     PASS_REGULAR_EXPRESSION "violacoes=0 checksum=31ac916610c230d7")
 add_test(NAME perft_quick
          COMMAND bash ${CMAKE_SOURCE_DIR}/tests/perft.sh $<TARGET_FILE:chess_engine> quick)
 add_test(NAME perft_keys

@@ -397,12 +397,42 @@ def regra_cinquenta_lances_no_horizonte(e):
     ok(kind == "cp" and value == 0, "a regra dos 50 lances vale no nó de profundidade 0 (%s %d)" % (kind, value))
 
 
+def fen_de(e, comando_position):
+    e.send(comando_position)
+    e.send("d")
+    linha = e.read_until(lambda l: l.startswith("FEN:"), T)
+    return linha[5:] if linha else ""
+
+
+def regra_ep_so_conta_com_peao_para_capturar(e):
+    # F21: depois de e2e4 não há peão preto em d4 nem f4. A casa e3 não pode entrar na posição (nem na chave Zobrist),
+    # senão e2e4 g8f6 d2d3 e d2d3 g8f6 e2e4 dão chaves diferentes para o mesmo tabuleiro.
+    fen = fen_de(e, "position startpos moves e2e4")
+    ok(fen.split()[3] == "-", "sem peão para capturar, o en passant não conta: %s" % fen)
+
+
+def regra_ep_continua_valendo_com_peao_para_capturar(e):
+    # Guarda de F21 (nasceu verde): com o peão branco em e5, d7d5 deixa d6 capturável, e o lance e5d6 tem que existir.
+    fen = fen_de(e, "position startpos moves e2e4 a7a6 e4e5 d7d5")
+    ok(fen.split()[3] == "d6", "com peão para capturar, o en passant vale: %s" % fen)
+    e.send("go perft 1")
+    ok(e.read_until(lambda l: l.startswith("e5d6"), T) is not None, "e5d6 (en passant) tem que ser um lance legal")
+
+
+def regra_ep_do_fen_sem_peao_e_ignorado(e):
+    # Guarda de F21 (nasceu verde): um FEN com e3 mas sem peão preto em d4 ou f4 vira "-", como depois de e2e4.
+    fen = fen_de(e, "position fen rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1")
+    ok(fen.split()[3] == "-", "FEN com en passant sem peão para capturar: %s" % fen)
+
+
 TESTS = [fen_com_excesso_de_pecas, fen_com_byte_nulo, bom_antes_de_uci, go_com_argumento_ruim, go_nodes, go_mate, go_searchmoves,
          go_movetime_enorme_nao_estoura, movetime_curto_nao_estoura_com_muitas_damas, relogio_de_300_ms_responde_rapido, limite_minusculo_devolve_lance_legal, go_ponder, bestmove_leva_o_lance_de_ponder_so_com_a_opcao, position_invalido, position_com_lance_em_maiusculas,
          setoption_hash_durante_busca, setoption_invalido, opcoes_anunciadas, perft_com_limite, bench_determinista,
          regra_mate_no_lance_100, regra_peao_zera_o_relogio, regra_afogamento_nao_e_mate, regra_mate_vindo_da_tt,
          regra_bispo_sozinho_empata, regra_bispos_da_mesma_cor_empatam, regra_cavalo_sozinho_empata,
-         regra_material_que_da_mate_nao_empata, regra_cinquenta_lances_no_horizonte]
+         regra_material_que_da_mate_nao_empata, regra_cinquenta_lances_no_horizonte,
+         regra_ep_so_conta_com_peao_para_capturar, regra_ep_continua_valendo_com_peao_para_capturar,
+         regra_ep_do_fen_sem_peao_e_ignorado]
 
 
 def main():

@@ -152,7 +152,9 @@ bool Position::set_fen(const std::string& fen) {
     if (epr != (p.side_ == WHITE ? 5 : 2)) return false;
     const Square eps = make_square(epf, epr);
     const Square pawn_sq = eps + (p.side_ == WHITE ? -8 : 8);
-    if (p.board_[eps] == NO_PIECE && p.board_[pawn_sq] == make_piece(them, PAWN)) p.ep_ = eps;
+    if (p.board_[eps] == NO_PIECE && p.board_[pawn_sq] == make_piece(them, PAWN) &&
+        (PawnAttacks[them][eps] & p.pieces(p.side_, PAWN)))  // só conta se algum peão pode capturar (F21)
+      p.ep_ = eps;
   }
 
   p.halfmove_ = halfmove;
@@ -241,7 +243,10 @@ void Position::do_move(Move m, StateInfo& st) {
 
   if (flags == KING_CASTLE) move_piece(to + 1, to - 1);        // torre h -> f
   else if (flags == QUEEN_CASTLE) move_piece(to - 2, to + 1);  // torre a -> d
-  else if (flags == DOUBLE_PUSH) ep_ = (from + to) / 2;
+  else if (flags == DOUBLE_PUSH) {
+    const Square eps = (from + to) / 2;
+    if (PawnAttacks[us][eps] & pieces(~us, PAWN)) ep_ = eps;  // só conta se algum peão pode capturar (F21)
+  }
 
   const int old_castling = castling_;
   castling_ &= kCastleMask.v[from] & kCastleMask.v[to];
