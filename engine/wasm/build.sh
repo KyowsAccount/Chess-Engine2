@@ -5,7 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 mkdir -p build-wasm
-clang++-18 --target=wasm32-wasi --sysroot=/usr -stdlib=libc++ -std=c++17 -O2 -DNDEBUG \
+# No Windows, sem pacote do sistema: CXX, SYSROOT e TARGET apontam para o wasi-sdk (docs/ambiente.md).
+"${CXX:-clang++-18}" --target="${TARGET:-wasm32-wasi}" --sysroot="${SYSROOT:-/usr}" -stdlib=libc++ -std=c++17 -O2 -DNDEBUG \
   -fno-exceptions -fno-rtti -Wall -Wextra -mexec-model=reactor \
   -Wl,--no-entry -Wl,--strip-all -Wl,-z,stack-size=8388608 -Wl,--initial-memory=33554432 \
   engine/src/bitboard.cpp engine/src/position.cpp engine/src/movegen.cpp \

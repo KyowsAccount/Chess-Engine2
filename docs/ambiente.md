@@ -33,6 +33,15 @@ O `Makefile` procura em `$(TOOLS)`, que no Windows é `%USERPROFILE%/Tools`. Par
 | Livro `UHO_Lichess_4852_v1.epd` (SPRT entre versões) | repositório `official-stockfish/books` (CC0) | `https://raw.githubusercontent.com/official-stockfish/books/master/UHO_Lichess_4852_v1.epd.zip` | `4e298f11e8acfa106babe02968f2e61582145e7874c59284690b20b9650e0e07` | `Tools/books/` (descompactar) |
 | Livro `8moves_v3.pgn` (escada contra o Stockfish) | idem | `.../8moves_v3.pgn.zip` | `7e1e9dd118b4bb97d8a8b5b8a790c86e21f8509d59a27d2883767d94477be02e` | `Tools/books/` (descompactar) |
 | `wac.epd` (*Win At Chess*, 300 posições táticas, para o teste de fumaça da seção 5) | cópia fixada no commit `b7942c1` | `https://raw.githubusercontent.com/lithander/MinimalChessEngine/b7942c1ed22d2486f5a7e01d9a0f4d822059e8b3/MinimalChessBoard/wac.epd` (repositório MIT; byte a byte igual à de `kervinck/floyd`) | `9bfb7b42cf5bbc7f3d60ff767ca3be460e0ae4d9110ef9a71ddf0bd7071d4d46` (22.862 bytes) | `Tools/wac/` |
+| wasi-sdk 35.0 (só para o site: compila o motor para WebAssembly) | `wasi-sdk-35` (publicada em 2026-12-11) | `https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-35/wasi-sdk-35.0-x86_64-windows.tar.gz` | `1b7b1a913800d15a033e70ec0d2ea5809023e683e08d0d57fd88c752545935ab` (674.205.817 bytes) | `Tools/wasi-sdk/` (extrair) |
+
+**Motor em WebAssembly no Windows** (não precisa de Linux; no Git Bash, da raiz do projeto):
+
+```bash
+S=$(cygpath -m "$HOME/Tools/wasi-sdk/wasi-sdk-35.0-x86_64-windows")
+CXX="$S/bin/clang++.exe" SYSROOT="$S/share/wasi-sysroot" TARGET=wasm32-wasip1 bash engine/wasm/build.sh
+node --no-warnings engine/wasm/test_wasm.mjs   # 40 verificações, 0 falhas
+```
 
 Pastas esperadas pelo `Makefile` (Windows): `Tools/fastchess/fastchess-windows-x86-64/fastchess.exe`, `Tools/stockfish19/stockfish/stockfish-windows-x86-64-universal.exe`, `Tools/books/UHO_Lichess_4852_v1.epd`, `Tools/books/8moves_v3.pgn`. Confira o Stockfish com `printf 'uci\nquit\n' | <stockfish> | grep "id name"`: tem que dizer `Stockfish 19`.
 
