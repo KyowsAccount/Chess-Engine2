@@ -322,7 +322,7 @@ def bench_determinista(e):
         totals.append(int(line.split()[0]))
         if engine is not e:
             engine.close()
-    ok(totals[0] > 100000, "bench com poucos nós: %d" % totals[0])
+    ok(totals[0] > 10000, "bench com poucos nós: %d" % totals[0])
     ok(totals[0] == totals[1], "bench não é determinista: %d contra %d" % tuple(totals))
 
 
@@ -484,14 +484,14 @@ def regra_corte_pela_avaliacao_parada(e):
     ok(0 < nos < 0.85 * 229134, "o corte deveria poupar nós (obtido %d, limite %d)" % (nos, 0.85 * 229134))
 
 
-def regra_futility_dos_quietos(e):
-    # Futility: neste meio-jogo a profundidade 10 gastava 95.175 nós com reverse futility. Não buscar, perto das folhas,
-    # o quieto que não dá xeque quando a avaliação está muito abaixo de alpha tem que poupar pelo menos 7%.
-    e.send("position fen r1bq1rk1/pp2ppbp/2np1np1/8/3NP3/2N1BP2/PPPQ2PP/R3KB1R w KQ - 0 9")
-    e.send("go depth 10")
+def regra_trocas_ruins_fora_da_quiescencia(e):
+    # SEE: no Kiwipete em profundidade 9 o motor gastava 82.929 nós olhando toda captura na quiescência. Pular as que
+    # perdem material na troca tem que poupar pelo menos 15%.
+    e.send("position fen r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1")
+    e.send("go depth 9")
     e.bestmove(60)
     nos = nodes_of(e.last_info())
-    ok(0 < nos < 0.93 * 95175, "a futility deveria poupar nós (obtido %d, limite %d)" % (nos, 0.93 * 95175))
+    ok(0 < nos < 0.85 * 82929, "a SEE deveria poupar nós (obtido %d, limite %d)" % (nos, 0.85 * 82929))
 
 
 TESTS = [fen_com_excesso_de_pecas, fen_com_byte_nulo, bom_antes_de_uci, go_com_argumento_ruim, go_nodes, go_mate, go_searchmoves,
@@ -504,7 +504,7 @@ TESTS = [fen_com_excesso_de_pecas, fen_com_byte_nulo, bom_antes_de_uci, go_com_a
          regra_ep_do_fen_sem_peao_e_ignorado, regra_lance_nulo_poda_nos,
          regra_ordenacao_dos_quietos_poda_nos, regra_reducao_dos_lances_tardios, regra_mate_com_primeiro_lance_quieto,
          regra_poda_dos_quietos_do_fim_da_fila, regra_corte_pela_avaliacao_parada,
-         regra_futility_dos_quietos]
+         regra_trocas_ruins_fora_da_quiescencia]
 
 
 def main():

@@ -2,7 +2,7 @@
 // de transposição e detecção de repetição.
 //
 // Meta 5: cada melhoria da busca só entra se ganhar nos testes entre versões (protocolo em tools/medicoes/fase5.md).
-// Tem lance nulo, futility e reverse futility, ordena os quietos com killers, countermove e histórico (ADR 0006), reduz os lances tardios (LMR) e, perto das folhas, pula os quietos do fim da fila (LMP).
+// Tem lance nulo, futility e reverse futility, SEE para as capturas, ordena os quietos com killers, countermove e histórico (ADR 0006), reduz os lances tardios (LMR) e, perto das folhas, pula os quietos do fim da fila (LMP).
 // Ainda NÃO tem janelas de aspiração.
 #pragma once
 

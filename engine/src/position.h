@@ -57,6 +57,10 @@ class Position {
   // bispo; ou só bispos, todos em casas da mesma cor.
   bool insufficient_material() const;
 
+  // SEE: quanto material quem joga ganha (negativo: perde) se os dois lados trocarem na casa de destino até onde valer a
+  // pena, cada um recapturando com a peça mais barata. Ignora cravadas. O lance precisa ser legal na posição.
+  int see(Move m) const;
+
   // Lance nulo: passa a vez sem mexer em peça, só para a busca. Quem chama garante que a vez não está em xeque.
   void do_null_move(StateInfo& st);
   void undo_null_move(const StateInfo& st);

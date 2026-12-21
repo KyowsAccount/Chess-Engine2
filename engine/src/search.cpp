@@ -207,7 +207,10 @@ struct Searcher {
     int s = 0;
     if (m.is_capture()) {
       const PieceType victim = m.flags() == EP_CAPTURE ? PAWN : type_of(pos.piece_on(m.to()));
-      s += 10'000 + 100 * ORDER_VALUE[victim] - ORDER_VALUE[type_of(pos.piece_on(m.from()))];
+      const PieceType attacker = type_of(pos.piece_on(m.from()));
+      s += 10'000 + 100 * ORDER_VALUE[victim] - ORDER_VALUE[attacker];
+      // Captura que perde material na troca vai para depois de todos os quietos. Só confere quando pode perder.
+      if (ORDER_VALUE[victim] < ORDER_VALUE[attacker] && pos.see(m) < 0) s -= 30'000;
     }
     if (m.is_promotion()) s += 9'000 + 100 * ORDER_VALUE[m.promotion_type()];
     return s;
@@ -260,8 +263,10 @@ struct Searcher {
     for (int i = 0; i < list.count; ++i) {
       const Move m = list.moves[i];
       if (m.is_capture() || m.is_promotion()) {
+        const int s = order_score(m, Move());
+        if (s < 0) continue;  // troca que perde material (SEE): não vale a pena olhar aqui
         list.moves[n] = m;
-        scores[n++] = order_score(m, Move());
+        scores[n++] = s;
       }
     }
     list.count = n;

@@ -28,6 +28,44 @@ constexpr const char* PIECE_CHARS = " PNBRQK  pnbrqk";
 
 }  // namespace
 
+int Position::see(Move m) const {
+  static constexpr int VALUE[7] = {0, 100, 300, 300, 500, 900, 10'000};
+  const Square to = m.to();
+  Bitboard occ = occupied() ^ bit(m.from());
+  PieceType attacker = type_of(board_[m.from()]);  // quem está na casa e pode ser capturado a seguir
+  int gain[32];
+  int d = 0;
+  gain[0] = VALUE[type_of(board_[to])];
+  if (m.flags() == EP_CAPTURE) {
+    gain[0] = VALUE[PAWN];
+    occ ^= bit(to + (side_ == WHITE ? -8 : 8));
+  }
+  if (m.is_promotion()) {
+    attacker = m.promotion_type();
+    gain[0] += VALUE[attacker] - VALUE[PAWN];
+  }
+  Color color = side_;
+  while (true) {
+    color = ~color;
+    // Calculado de novo a cada passo, com a ocupação atual: peças deslizantes que estavam atrás aparecem.
+    const Bitboard attackers = attackers_to(to, occ) & occ;
+    const Bitboard mine = attackers & pieces(color);
+    if (!mine) break;
+    PieceType next = PAWN;
+    while (!(mine & pieces(next))) next = PieceType(next + 1);
+    if (next == KING && (attackers & pieces(~color))) break;  // o rei não entra em casa defendida
+    ++d;
+    gain[d] = VALUE[attacker] - gain[d - 1];
+    attacker = next;
+    occ ^= bit(lsb(mine & pieces(next)));
+  }
+  while (d > 0) {  // de trás para a frente: cada lado só recaptura se isso melhorar o resultado dele
+    gain[d - 1] = -std::max(-gain[d - 1], gain[d]);
+    --d;
+  }
+  return gain[0];
+}
+
 bool Position::insufficient_material() const {
   if (pieces(PAWN) | pieces(ROOK) | pieces(QUEEN)) return false;
   const Bitboard knights = pieces(KNIGHT), bishops = pieces(BISHOP);
