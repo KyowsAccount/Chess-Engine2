@@ -1,0 +1,11 @@
+motor=c40343a (rede mapinguari-g1 como padrao) stockfish19 UCI_Elo=2700 tc=2+0.03 partidas=100 concorrencia=4 livro=8moves_v3 semente=11
+estouros de tempo, lances ilegais ou quedas: 0
+Results of mapinguari vs stockfish19 (2+0.03, NULL - 1t, 16MB, 8moves_v3.pgn):
+Elo: 10.43 +/- 56.20, nElo: 12.75 +/- 68.10
+LOS: 64.32 %, DrawRatio: 38.00 %, PairsRatio: 0.94
+Games: 100, Wins: 40, Losses: 37, Draws: 23, Points: 51.5 (51.50 %)
+Ptnml(0-2): [4, 12, 19, 7, 8], WL/DD Ratio: 8.50
+--------------------------------------------------
+Finished match
+Total Time: 00:03:04 (hours:minutes:seconds)
+

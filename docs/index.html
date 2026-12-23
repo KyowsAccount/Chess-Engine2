@@ -442,7 +442,8 @@ tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --
           <tr><td>UCI, busca alfa-beta e avaliação simples</td><td class="estado-feita">feita</td></tr>
           <tr><td>Análise contínua, <code>stop</code> e MultiPV</td><td class="estado-feita">feita</td></tr>
           <tr><td>Ferramenta em Rust: partidas entre versões e contra o Stockfish</td><td class="estado-feita">feita</td></tr>
-          <tr><td>Melhorias de força, uma por vez, mantidas só se ganharem partidas</td><td>meta da Fase 5 (+150 Elo, limite inferior acima de zero) atingida no primeiro passo: tabela de transposição, busca de variação principal e repetição deram +164 Elo (de +135 a +196); killers, poda por lance nulo, redução de lances tardios, janelas de aspiração não foram tentados (a avaliação melhor foi a Fase 7, abaixo)</td></tr>
+          <tr><td>Melhorias de força, mantidas só se ganharem partidas</td><td>entraram: tabela de transposição, variação principal e repetição (+164 Elo), poda por lance nulo (+101), lances matadores e histórico (+107) e redução e poda de lances (+391); janelas de aspiração não foram tentadas. <a href="forca.html">Os intervalos</a></td></tr>
+          <tr><td>Rede neural própria para avaliar posições (NNUE)</td><td class="estado-feita">feita: +246 Elo contra a avaliação anterior. O motor deste site ainda não a usa</td></tr>
           <tr><td>App para jogar contra o motor, com rótulos nos lances</td><td class="estado-feita">feito</td></tr>
           <tr><td>Exportar a partida em PGN, setas e marcas no tabuleiro, setas do melhor lance na revisão</td><td class="estado-feita">feito</td></tr>
           <tr><td>Aprender com partidas reais (livro de aberturas feito de partidas do Lichess)</td><td>testado e <strong>não entrou</strong>: sete livros, nenhum ganhou de forma clara (os de Elo mais alto apontam para uns +15 Elo, mas são os melhores de seis, com o intervalo ainda incluindo o zero); as contagens ficam guardadas fora do motor, para usar se um dia a medida for clara</td></tr>
@@ -452,13 +453,13 @@ tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --
     </div>
     <h3>Ainda não foi testado</h3>
     <ul>
-      <li>Compilar o motor no Windows e no macOS.</li>
+      <li>Compilar o motor no macOS.</li>
       <li>Usar o motor numa interface gráfica UCI.</li>
       <li>O app no Firefox e no Safari.</li>
       <li>O binário estático em outra máquina.</li>
     </ul>
     <h3>Limites conhecidos do motor</h3>
-    <p>A base ainda é simples de propósito, para ter o que melhorar e medir. Com a tabela de transposição e a detecção de repetição, as partidas do motor contra si mesmo, com 1 s mais 20 ms por lance, terminaram em tripla repetição 13 vezes em 100 (semente 200); a versão anterior, nas mesmas condições, terminou 39 em 100 (as duas rodadas estão em <code>tools/medicoes/logs/</code>). O motor ainda não tem killers, poda por lance nulo, redução de lances tardios nem janelas de aspiração. E o motor em WebAssembly, que o app e a análise usam, recebe só a posição (um FEN), não o histórico da partida: ele só enxerga repetição dentro da própria busca. O motor nativo recebe o histórico pelo comando <code>position … moves</code>.</p>
+    <p>A base ainda é simples de propósito, para ter o que melhorar e medir. Com a tabela de transposição e a detecção de repetição, as partidas do motor contra si mesmo, com 1 s mais 20 ms por lance, terminaram em tripla repetição 13 vezes em 100 (semente 200); a versão anterior, nas mesmas condições, terminou 39 em 100 (as duas rodadas estão em <code>tools/medicoes/logs/</code>). O motor nativo ainda não tem janelas de aspiração. Com a rede neural, ele não vê o mate em 2 de Morphy, um zugzwang: passar a vez não perderia, então o atalho do lance nulo corta a linha. O motor deste site é o anterior, sem a busca nova e sem a rede. E o motor em WebAssembly, que o app e a análise usam, recebe só a posição (um FEN), não o histórico da partida: ele só enxerga repetição dentro da própria busca. O motor nativo recebe o histórico pelo comando <code>position … moves</code>.</p>
   </section>
 
   <section id="repositorio">
