@@ -48,8 +48,8 @@ Pastas esperadas pelo `Makefile` (Windows): `Tools/fastchess/fastchess-windows-x
 ## 4. Conferir que o PC novo está igual
 
 ```bash
-mingw32-make bench        # tem que imprimir 3324716 nodes no HEAD da `fase-2` (era 7620255 na Fase 0, `66cbe2f`; o número independe da máquina, os nós por segundo não, e **muda a cada ideia de busca aceita**: o valor vigente está no `HANDOFF.md`)
-mingw32-make test         # 6 de 6 testes
+mingw32-make bench        # tem que imprimir 74119 nodes desde `c40343a`, com a rede embutida (era 3324716 no HEAD da `fase-2` e 7620255 na Fase 0, `66cbe2f`; o número independe da máquina, os nós por segundo não, e **muda a cada ideia de busca aceita**: o valor vigente está no `HANDOFF.md`)
+mingw32-make test         # 11 de 11 testes
 mingw32-make perft-deep   # 5 de 5, cerca de 2 minutos
 ```
 
@@ -59,7 +59,7 @@ Se o `bench` der outro total, o motor compilado não é o do commit (ou o `Hash`
 
 - **Elo é da máquina.** Os 2018 ±50 de `docs/elo.md` valem para o i3-9100 com 3 partidas em paralelo e 2 s + 0,03 s. Em outro PC, registre CPU, partidas em paralelo e controle de tempo, e não compare número com número sem isso. O que **não** muda de PC para PC: o `bench`, o perft e o resultado de um SPRT entre duas versões rodadas no mesmo PC.
 - **Mudança na busca:** só entra com SPRT aceito (`mingw32-make sprt OLD=<binário da versão anterior> ELO1=3`). O binário OLD tem que ser compilado do commit anterior, no mesmo PC.
-- **Teste de fumaça antes de cada SPRT** (uns 7 s; o mesmo resultado em toda rodada): `py tools/medicoes/wac.py build/chess_engine.exe "$USERPROFILE/Tools/wac/wac.epd"` (no Git Bash). Com o padrão de 100 mil nós: `b6cdffe` 144/300, com o lance nulo (código de `9d97e3a`) **162/300**. Compare com a versão anterior: **queda é sinal para investigar antes de gastar horas de SPRT**; subir não prova nada, quem decide é o SPRT. **É um alarme fraco** (cópias com defeito de propósito, 2026-12-21): serve para ver uma mudança estragar o que já funcionava (sinal invertido no lance nulo: 162 → 147), mas um defeito na técnica que está entrando pode passar, porque 147 ainda é **mais** que os 144 da versão sem lance nulo; e com a quiescência desligada o número **subiu** para 173 (com os mesmos nós a busca vai mais fundo).
+- **Teste de fumaça antes de cada SPRT** (uns 7 s; o mesmo resultado em toda rodada): `py tools/medicoes/wac.py build/chess_engine.exe "$USERPROFILE/Tools/wac/wac.epd"` (no Git Bash). Com o padrão de 100 mil nós: `b6cdffe` 144/300, com o lance nulo (código de `9d97e3a`) **162/300**; com a rede embutida (`c40343a`), 236/300. Compare com a versão anterior: **queda é sinal para investigar antes de gastar horas de SPRT**; subir não prova nada, quem decide é o SPRT. **É um alarme fraco** (cópias com defeito de propósito, 2026-12-21): serve para ver uma mudança estragar o que já funcionava (sinal invertido no lance nulo: 162 → 147), mas um defeito na técnica que está entrando pode passar, porque 147 ainda é **mais** que os 144 da versão sem lance nulo; e com a quiescência desligada o número **subiu** para 173 (com os mesmos nós a busca vai mais fundo).
 - **Contra o Stockfish:** `Move Overhead=20` e `Threads=1` (o `make elo` já faz). Com `Move Overhead=50` e relógio curto o Stockfish joga em profundidade 1 e a rodada não vale. Se o Stockfish estourar o tempo, descarte a rodada.
 - **Estouro de tempo do Mapinguari** conta como derrota e deve ser anotado (hoje há 2 em 200 partidas, ver `docs/elo.md`).
 
