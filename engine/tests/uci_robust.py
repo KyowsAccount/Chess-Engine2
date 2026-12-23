@@ -564,6 +564,15 @@ TESTS = [rede_embutida_e_o_padrao, rede_do_evalfile_entra_na_avaliacao, fen_com_
          regra_trocas_ruins_fora_da_quiescencia]
 
 
+# Calibrados (lances e contagens de nós) na avaliação clássica. Os outros, inclusive os de regras de empate e de mate, rodam com a
+# rede embutida, como o motor sai. Com a rede o mate em 2 de Morphy some: é zugzwang, e o lance nulo corta a linha.
+CALIBRADOS_NA_CLASSICA = {
+    regra_lance_nulo_poda_nos, regra_ordenacao_dos_quietos_poda_nos, regra_reducao_dos_lances_tardios,
+    regra_mate_com_primeiro_lance_quieto, regra_poda_dos_quietos_do_fim_da_fila, regra_corte_pela_avaliacao_parada,
+    regra_trocas_ruins_fora_da_quiescencia,
+}
+
+
 def main():
     if len(sys.argv) != 2:
         print(__doc__)
@@ -571,9 +580,7 @@ def main():
     failures = 0
     for test in TESTS:
         e = Engine(sys.argv[1])
-        # As regras de busca foram calibradas (lances e limites de nós) com a avaliação clássica. Com a rede, o mate em 2 de
-        # Morphy some: é zugzwang, e o lance nulo corta a linha porque passar a vez não perderia.
-        if test.__name__.startswith("regra_"):
+        if test in CALIBRADOS_NA_CLASSICA:
             e.send("setoption name EvalFile value <empty>")
         try:
             test(e)

@@ -30,6 +30,7 @@ const rng = (() => { let a = 20261209; return () => { a = (a + 0x6D2B79F5) >>> 0
 const eng = spawn(motor, [], { stdio: ['pipe', 'pipe', 'inherit'] });
 const lines = readline.createInterface({ input: eng.stdout });
 const waiting = [], waitingFeat = [];
+eng.stdin.write('setoption name EvalFile value <empty>\n');   // a extração é da avaliação clássica; sem isto o "eval" usa a rede
 lines.on('line', (l) => {
   if (l.startsWith('evalfeat ') && waitingFeat.length) waitingFeat.shift()(l);
   else if (l.startsWith('eval ') && waiting.length) waiting.shift()(l);

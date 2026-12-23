@@ -102,6 +102,7 @@ def conferir_motor(posicoes, motor, params, n=30000):
     fens = open(posicoes + '.fens', encoding='utf-8').read().split('\n')[:len(rec)]
     idx = np.unique(np.linspace(0, len(rec) - 1, n).astype(int))
     p = subprocess.Popen([motor], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+    p.stdin.write('setoption name EvalFile value <empty>\n')   # sem isto o "eval" responde com a rede embutida
     obtido = []
     for i in range(0, len(idx), 500):
         lote = idx[i:i + 500]

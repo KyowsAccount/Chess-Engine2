@@ -17,18 +17,19 @@ for i in $(seq 0 $((procs - 1))); do
   [ -e "$out/autojogo-$((seed + i)).txt" ] && { echo "$out/autojogo-$((seed + i)).txt já existe"; exit 1; }
 done
 # Roda uma cópia: no Windows, o programa em uso dentro de build/ impede a próxima compilação.
-bin=build/datagen
-[ -e "$bin.exe" ] && bin="$bin.exe"
-cp "$bin" "$out/"
+ext=""
+[ -e build/datagen.exe ] && ext=".exe"
+copia="$out/datagen-$seed$ext"   # nome pela semente: outra geração em andamento na mesma pasta não trava esta
+cp "build/datagen$ext" "$copia"
 pids=()
 for i in $(seq 0 $((procs - 1))); do
   s=$((seed + i))
-  "$out/${bin##*/}" play "$out/autojogo-$s.txt" "$each" "$nodes" "$s" "mapinguari $commit" 2>"$out/autojogo-$s.log" &
+  "$copia" play "$out/autojogo-$s.txt" "$each" "$nodes" "$s" "mapinguari $commit" 2>"$out/autojogo-$s.log" &
   pids+=($!)
 done
 # No Windows, prioridade abaixo do normal: o computador continua usável.
 command -v powershell >/dev/null && powershell -NoProfile -Command \
-  "Start-Sleep 2; Get-Process datagen -ErrorAction SilentlyContinue | ForEach-Object { \$_.PriorityClass = 'BelowNormal' }" || true  # se já terminaram, não há o que baixar
+  "Start-Sleep 2; Get-Process datagen* -ErrorAction SilentlyContinue | ForEach-Object { \$_.PriorityClass = 'BelowNormal' }" || true  # se já terminaram, não há o que baixar
 falhas=0
 for pid in "${pids[@]}"; do wait "$pid" || falhas=$((falhas + 1)); done
 [ "$falhas" -eq 0 ] || { echo "$falhas processo(s) do datagen falharam (ver os .log em $out)"; exit 1; }

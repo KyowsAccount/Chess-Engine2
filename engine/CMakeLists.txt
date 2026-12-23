@@ -25,6 +25,8 @@ endif()
 option(CHESS_AVX2 "Compila a rede com AVX2 (a CPU precisa ter AVX2)" ON)
 if(CHESS_AVX2 AND CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
   set_source_files_properties(src/nnue.cpp PROPERTIES COMPILE_FLAGS "-mavx2")
+  # o uci.cpp confere a CPU antes de carregar a rede embutida
+  set_source_files_properties(src/uci.cpp PROPERTIES COMPILE_DEFINITIONS CHESS_REDE_AVX2)
 endif()
 
 set(CHESS_CORE src/bitboard.cpp src/position.cpp src/movegen.cpp src/nnue.cpp)

@@ -32,7 +32,7 @@ fi
 if [[ -n "$sha" ]]; then
   cp "$EVAL_NOVO" "$dir/rede.mnue"   # retreinar durante o teste não muda o resultado
   extra=(option.EvalFile="$(cygpath -m "$root/$dir/rede.mnue")")
-  # uma rede recusada deixaria o teste medir clássica contra clássica, calado
+  # uma rede recusada deixaria o teste medir o motor contra ele mesmo, calado
   saida=$(printf 'setoption name EvalFile value %s\nquit\n' "${extra[0]#option.EvalFile=}" | "$a")
   if grep -q "info string erro" <<<"$saida"; then echo "rede recusada: $saida"; exit 1; fi
 fi

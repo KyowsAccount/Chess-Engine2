@@ -332,6 +332,13 @@ bool cmd_position(Position& pos, std::vector<uint64_t>& history, std::istringstr
 
 // A rede que vai dentro do executável: é a avaliação padrão.
 void use_embedded_net() {
+#if defined(CHESS_REDE_AVX2) && defined(__GNUC__)
+  // nnue.cpp foi compilado com AVX2: numa CPU sem ele o programa cairia aqui, então fica a avaliação clássica.
+  if (!__builtin_cpu_supports("avx2")) {
+    out("info string CPU sem AVX2: rede embutida desligada");
+    return;
+  }
+#endif
   auto net = std::make_unique<nnue::Network>();
   const std::string error = net->load_bytes(REDE_EMBUTIDA, sizeof(REDE_EMBUTIDA));
   if (error.empty()) g_net = std::move(net);

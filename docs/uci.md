@@ -17,7 +17,7 @@ UCI é o protocolo de texto que as interfaces gráficas e os programas de partid
 
 ## Opções
 
-`Hash` (1 a 1024 MB, padrão 16), `Clear Hash` (botão), `MultiPV` (1 a 256), `Ponder` (liga o lance de ponder no `bestmove`), `Move Overhead` (0 a 5000 ms, padrão 30).
+`Hash` (1 a 1024 MB, padrão 16), `Clear Hash` (botão), `MultiPV` (1 a 256), `Ponder` (liga o lance de ponder no `bestmove`), `Move Overhead` (0 a 5000 ms, padrão 30), `EvalFile` (`<embutida>`, o padrão, usa a rede neural que vai dentro do executável; `<empty>` usa a avaliação clássica; um caminho carrega um arquivo `.mnue`). Num processador x86-64 sem AVX2 a rede embutida fica desligada e o motor avisa; para usar redes nele, compile com `-DCHESS_AVX2=OFF`.
 
 ## O que não existe, e por quê
 
