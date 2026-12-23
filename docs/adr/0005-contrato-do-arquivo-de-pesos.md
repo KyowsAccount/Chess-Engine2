@@ -34,7 +34,7 @@ Cada perspectiva soma em `int32` (com N ≤ 256 e `|w| ≤ 127` o máximo é 2,1
 ## Carregamento
 Opção UCI `EvalFile`: `<embutida>` (padrão) usa a rede que vai dentro do executável, um caminho carrega um arquivo `.mnue`, e vazio ou `<empty>` liga a avaliação clássica. A rede é um objeto explícito ligado à posição (ADR 0001). Arquivo inválido (mágico, versão, tamanho ou soma errados) é recusado com `info string` e a avaliação não muda.
 
-A rede embutida é `engine/nets/mapinguari-g1.mnue`, posta no binário pelo CMake (`engine/cmake/embutir.cmake`). Virou o padrão em 2026-12-23, depois de vencer a clássica no SPRT (`docs/elo.md`, Fase 3), e o `bench` passou de 70.062 para 74.119 nós. O motor do site (WebAssembly) não compila a parte UCI e continua com a clássica. O `datagen` também usa a clássica.
+A rede embutida é `engine/nets/mapinguari-g1.mnue`, posta no binário pelo CMake (`engine/cmake/embutir.cmake`). Virou o padrão em 2026-12-23, depois de vencer a clássica no SPRT (`docs/elo.md`, Fase 3), e o `bench` passou de 70.062 para 74.119 nós. Num processador x86-64 sem AVX2 a rede embutida fica desligada e o motor avisa (simulado neste PC; não testado num processador desses). O motor do site (WebAssembly) não compila a parte UCI e continua com a clássica. O `datagen` também usa a clássica.
 
 Limitação conhecida: com a rede, o motor não vê o mate em 2 de Morphy (`kbK5/pp6/1P6/8/8/8/8/R7 w`). É zugzwang, e o lance nulo corta a linha porque passar a vez não perderia. Com o lance nulo desligado o mate aparece. A busca de verificação do lance nulo resolveria e precisa de SPRT próprio.
 

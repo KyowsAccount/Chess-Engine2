@@ -13,7 +13,7 @@ Pedido do usuário: fechar o que sobrou, construir as Fases 3 (rede NNUE) e 4 (a
 - **Fase 3 (NNUE): M2 cumprido.** Rede `engine/nets/mapinguari-g1.mnue` ((768→64)x2→1, 10.075.842 posições): SPRT +246,5 ±34,7 em 426 partidas. É o **padrão**, dentro do executável (`c40343a`); `setoption name EvalFile value <empty>` volta à clássica. Escada com a rede: **≈ 2730 ±43** (`docs/elo.md`). `bench` 74.119 (clássica 70.062); `bench 13` 1.987.736 (clássica 1.987.419).
 - **Fase 4 não terminada:** explorador de aberturas e 18 armadilhas com dados reais (Stockfish 19 confirmou 16). A política humana (item b) **não foi começada**.
 - **Fase 6:** site e app remodelados, Lighthouse 100 nos dois temas, `e2e_site` 31/31. **Falta a aprovação das capturas** (`build/telas/`). O motor do site é o antigo, sem a busca nova nem a rede.
-- **grill:roast:** `docs/grill-report-2026-12-23.md`.
+- **grill:roast:** `docs/grill-report-2026-12-23.md`. **code-review:** uma passada na branch antes do grill e outra na mudança da rede como padrão; consertos da segunda em `e0c8c1a` (o `eval` das ferramentas de Texel usava a rede; CPU sem AVX2 caía).
 - **Como testar:** `cmake --build build` e `ctest --test-dir build` (11/11). App: `node app/test/e2e_site.cjs` e `scripts/verify.sh` (a parte em Rust não roda aqui: sem `cargo`; a última rodada do resto foi antes de `c40343a`).
 
 ### Próximo passo
