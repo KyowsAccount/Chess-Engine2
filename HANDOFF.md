@@ -11,14 +11,15 @@ Pedido do usuário: fechar o que sobrou, construir as Fases 3 (rede NNUE) e 4 (a
 - **Branch `mapinguari-v2/fases-3-4-6`**, só local: nada foi enviado ao GitHub nem publicado.
 - **Fase 2 (busca):** pacote de 5 ideias aceito (+390,7 ±44,1); **M1 cumprido** (+564 ±115 contra `66cbe2f`); escada contra o Stockfish 19 sem a rede: ≈ 2600 ±46.
 - **Fase 3 (NNUE): M2 cumprido.** Rede `engine/nets/mapinguari-g1.mnue` ((768→64)x2→1, 10.075.842 posições): SPRT +246,5 ±34,7 em 426 partidas. É o **padrão**, dentro do executável (`c40343a`); `setoption name EvalFile value <empty>` volta à clássica. Escada com a rede: **≈ 2730 ±43** (`docs/elo.md`). `bench` 74.119 (clássica 70.062); `bench 13` 1.987.736 (clássica 1.987.419).
-- **Fase 4:** explorador de aberturas e 18 armadilhas com dados reais (Stockfish 19 confirmou 16). **Falta** a política humana (item b).
+- **Fase 4 não terminada:** explorador de aberturas e 18 armadilhas com dados reais (Stockfish 19 confirmou 16). A política humana (item b) **não foi começada**.
 - **Fase 6:** site e app remodelados, Lighthouse 100 nos dois temas, `e2e_site` 31/31. **Falta a aprovação das capturas** (`build/telas/`). O motor do site é o antigo, sem a busca nova nem a rede.
 - **grill:roast:** `docs/grill-report-2026-12-23.md`.
 - **Como testar:** `cmake --build build` e `ctest --test-dir build` (11/11). App: `node app/test/e2e_site.cjs` e `scripts/verify.sh` (a parte em Rust não roda aqui: sem `cargo`; a última rodada do resto foi antes de `c40343a`).
 
 ### Próximo passo
-Pedir a aprovação das capturas. Aprovadas, **apagar só `C:\Users\<usuário>\Tools\mapinguari-temp`** (7,6 GB: venv do PyTorch, Node, navegadores, dados de treino e rótulos humanos); o resto de `Tools` existia antes. Gerar os dados de novo é o custo de uma segunda rede.
-Pendentes: segunda geração da rede (o `datagen` ainda rotula com a clássica); política humana; busca de verificação no lance nulo (zugzwang); delta pruning, aspiração + IIR, buckets na TT, históricos de continuação e capturas, singulares, ProbCut, correction history, Lazy SMP (só com autorização); CI; teste do `datagen` no `ctest`; M3 (1.000 partidas contra Stockfish 2800); pôr o motor novo no site (exige remedir os níveis); itens abertos do relatório do grill.
+Perguntar duas coisas, em separado: (1) se o usuário aprova as capturas; (2) se apaga `C:\Users\<usuário>\Tools\mapinguari-temp` já ou só depois da política humana e da segunda rede. **"Aprovado" nas capturas não autoriza apagar.** A pasta tem 7,6 GB (venv do PyTorch, Node, navegadores, dados de treino, rótulos e a rede de 128); apagada, gerar os dados de novo leva horas. O resto de `Tools` existia antes.
+Antes de publicar o site: fazer o merge na `main`, porque a página de força manda o leitor aos registros em `tree/main/tools/medicoes` e os logs novos só estão nesta branch.
+Pendentes: segunda geração da rede (o `datagen` ainda rotula com a clássica); política humana; busca de verificação no lance nulo (zugzwang); delta pruning, aspiração + IIR, buckets na TT, históricos de continuação e capturas, singulares, ProbCut, correction history, Lazy SMP (só com autorização); CI; teste do `datagen` no `ctest`; M3 (1.000 partidas contra Stockfish 2800); pôr o motor novo no site (exige remedir os níveis); itens abertos do relatório do grill (o único `[HIGH]` aberto é a falta de CI; nenhum `[CRITICAL]`).
 
 ### O que funcionou
 - `tools/nnue/portao.py` e `verificar.py` medem pelo motor real; com 10 milhões de posições, N=64 leva ~6 s por época na RTX 3050.
