@@ -47,7 +47,7 @@ A rede no motor está bem feita: o carregador valida tudo antes de mudar o estad
 | 14 | `engine/datagen/datagen.cpp:378` | `explore` cortava partidas com lance não entendido sem contar | Consertado |
 | 15 | `tools/lichess/montar.mjs:46` | Site e app mostravam porcentagens diferentes para a mesma armadilha | Consertado: 20 comparações iguais |
 | 16 | `app/src/gente.js`, `docs/herois.js` | Dados publicados quase sem validação | `e2e_site.cjs` confere quebra-cabeças e armadilhas |
-| 17 | `tools/nnue/gerar.sh:22` | Roda o `datagen` de dentro de `build/`, e no Windows isso trava o `cmake --build` | Aberto: o script está em execução |
+| 17 | `tools/nnue/gerar.sh:22` | Roda o `datagen` de dentro de `build/`, e no Windows isso trava o `cmake --build` | Consertado depois da geração: roda uma cópia na pasta de saída. Um teste curto mostrou outro defeito (saía com erro se os processos acabassem antes de 2 s), também consertado |
 | 18 | `engine/datagen/datagen.cpp` | Sem teste do `datagen` no `ctest` | Aberto |
 | 19 | `app/src/main.js:530` | Promoção no modo de explorar sem teste | Aberto |
 
@@ -60,7 +60,7 @@ A rede no motor está bem feita: o carregador valida tudo antes de mudar o estad
 | `tools/medicoes/sprt_ideia.sh:48` | Caminho local num log versionado | Consertado |
 | `docs/adr/0004...md`, `docs/reflexao/fase-3.md` | Caminho local em documento | Consertado |
 | `docs/forca.html:187`, `docs/index.html:485` | "Stockfish só como adversário externo", mas o site o distribui em `docs/stockfish/` | Consertado |
-| `tools/nnue/gerar.sh:14` | Erro de compilação vai para `/dev/null` | Aberto, junto com o 17 |
+| `tools/nnue/gerar.sh:14` | Erro de compilação vai para `/dev/null` | Consertado: a saída da compilação aparece |
 | `tools/nnue/train.py:201` | Só grava no fim e a rede não registra dados nem parâmetros | Aberto |
 | `engine/src/uci.cpp:334` | `EvalFile` aceito não imprime qual rede ficou ativa | Aberto |
 | `app/src/main.js:784` | `j.elo` entra no HTML sem `esc()` (anterior à branch) | Aberto |
@@ -81,14 +81,13 @@ O que rende mais por hora é o CI (item 6) e o teste do `datagen` (18): juntos c
 |---|---|---|---|---|
 | 1 | CI (6) | alto | baixo | meio dia |
 | 2 | Teste do `datagen` (18) | alto | baixo | 2 h |
-| 3 | `gerar.sh` (17 e o `/dev/null`) | médio | baixo | 15 min |
-| 4 | Sanitizers no Linux | médio | nenhum | 30 min |
-| 5 | Registro de dados e parâmetros no `train.py` | médio | baixo | 1 h |
-| 6 | `info string` do `EvalFile` | baixo | baixo | 10 min |
-| 7 | Parcial e tempo limite no `armadilhas.mjs` | baixo | baixo | 2 h |
-| 8 | Promoção no `e2e_site.cjs` | baixo | nenhum | 30 min |
-| 9 | `esc()` no `j.elo` | baixo | nenhum | 5 min |
-| 10 | Rede sem AVX2 no teste | baixo | baixo | 1 h |
+| 3 | Sanitizers no Linux | médio | nenhum | 30 min |
+| 4 | Registro de dados e parâmetros no `train.py` | médio | baixo | 1 h |
+| 5 | `info string` do `EvalFile` | baixo | baixo | 10 min |
+| 6 | Parcial e tempo limite no `armadilhas.mjs` | baixo | baixo | 2 h |
+| 7 | Promoção no `e2e_site.cjs` | baixo | nenhum | 30 min |
+| 8 | `esc()` no `j.elo` | baixo | nenhum | 5 min |
+| 9 | Rede sem AVX2 no teste | baixo | baixo | 1 h |
 
 ## Sinais de alerta
 
@@ -109,20 +108,17 @@ Nenhum achado `[CRITICAL]`.
 - **CI** (item 6): adicionar um workflow do GitHub Actions com `cmake`, `ctest` e os testes `app/test/*.test.cjs`. Arquivo novo em `.github/workflows/`. Meio dia.
 
 ### Fase 3: médios
-- **`gerar.sh`** (17): copiar `datagen` para a pasta de saída e rodar a cópia. `tools/nnue/gerar.sh`. 10 min.
 - **Teste do `datagen`** (18): `add_test` que roda `play`, `sample`, `label` e `check` com poucos nós. `engine/CMakeLists.txt` e um script em `engine/tests/`. 2 h.
 - **Parcial no `armadilhas.mjs`** (11): gravar a cada N posições e limitar a espera pelo motor. `tools/lichess/armadilhas.mjs`. 2 h.
 - **Promoção** (19): um caso a mais em `app/test/e2e_site.cjs`. 30 min.
 
 ### Fase 4: baixos, quando mexer no arquivo
-- `tools/nnue/gerar.sh`: deixar o erro do `cmake` aparecer.
 - `tools/nnue/train.py`: gravar argumentos, cabeçalhos dos dados e perdas ao lado da rede.
 - `engine/src/uci.cpp`: `info string` no sucesso do `EvalFile`.
 - `app/src/main.js`: `esc()` em `j.elo`.
 - `engine/tests/nnue_test.cpp`: compilar também sem AVX2.
 
 ### Dependências
-- O conserto do `gerar.sh` espera a geração atual terminar.
 - O CI depende de autorização para push.
 
 ### Esforço total
