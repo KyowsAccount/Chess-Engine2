@@ -5,36 +5,40 @@ Passagem de bastão entre sessões. Leia este arquivo antes de continuar; não r
 ## Atualização 2026-12-23 (Fases 3, 4 e 6): leia primeiro
 
 ### Objetivo
-Pedido do usuário: fechar o que sobrou, construir as Fases 3 (rede NNUE) e 4 (aprender com partidas do Lichess) e fazer a Fase 6 (site). Fontes: o prompt "Mapinguari Chess Engine" do usuário e `docs/reflexao/fase-3.md`, `fase-4.md`, `fase-6.md`.
+Pedido do usuário: fechar o que sobrou, construir as Fases 3 (rede NNUE) e 4 (aprender com partidas do Lichess) e fazer a Fase 6 (site). Fontes: o prompt "Mapinguari Chess Engine" do usuário e `docs/reflexao/fase-3.md`, `fase-4.md`, `fase-6.md`. A Fase 6 só termina quando o usuário aprovar as capturas de computador e celular.
 
 ### Estado atual
 - **Branch `mapinguari-v2/fases-3-4-6`**, só local: nada foi enviado ao GitHub nem publicado.
-- **Fase 2 (busca):** pacote de 5 ideias aceito (H1, +390,7 ±44,1); **M1 cumprido** (+564 ±115 contra `66cbe2f`); escada contra o Stockfish 19: cerca de 2600 ±46 (`docs/elo.md`).
-- **Fase 3 (NNUE):** inferência, `datagen`, treinador e portão prontos. Rótulos conferidos (`docs/labels.md`). Treino piloto com 2,3 milhões de posições: exportação sem divergência; empata com a avaliação clássica. Falta treinar com tudo, passar no portão e no SPRT (**M2 não cumprido ainda**). A avaliação padrão continua a clássica.
+- **Fase 2 (busca):** pacote de 5 ideias aceito (+390,7 ±44,1); **M1 cumprido** (+564 ±115 contra `66cbe2f`); escada contra o Stockfish 19 sem a rede: ≈ 2600 ±46.
+- **Fase 3 (NNUE): M2 cumprido.** Rede `engine/nets/mapinguari-g1.mnue` ((768→64)x2→1, 10.075.842 posições): SPRT +246,5 ±34,7 em 426 partidas. É o **padrão**, dentro do executável (`c40343a`); `setoption name EvalFile value <empty>` volta à clássica. Escada com a rede: **≈ 2730 ±43** (`docs/elo.md`). `bench` 74.119 (clássica 70.062); `bench 13` 1.987.736 (clássica 1.987.419).
 - **Fase 4:** explorador de aberturas e 18 armadilhas com dados reais (Stockfish 19 confirmou 16). **Falta** a política humana (item b).
-- **Fase 6:** site e app remodelados, Lighthouse 100 nos dois temas. **Falta a aprovação das capturas** pelo usuário (`build/telas/`). O motor do site ainda é o antigo (trocar exige remedir os níveis).
-- **grill:roast:** `docs/grill-report-2026-12-23.md`; consertos em `757c41e`.
+- **Fase 6:** site e app remodelados, Lighthouse 100 nos dois temas, `e2e_site` 31/31. **Falta a aprovação das capturas** (`build/telas/`). O motor do site é o antigo, sem a busca nova nem a rede.
+- **grill:roast:** `docs/grill-report-2026-12-23.md`.
+- **Como testar:** `cmake --build build` e `ctest --test-dir build` (11/11). App: `node app/test/e2e_site.cjs` e `scripts/verify.sh` (a parte em Rust não roda aqui: sem `cargo`; a última rodada do resto foi antes de `c40343a`).
 
 ### Próximo passo
-Quando a geração acabar (`tools/nnue/gerar.sh` em `Tools/mapinguari-temp/dados/treino`, previsão 02:10): `datagen check`, `train.py prepare` (treino = `treino/*.txt` + `rotuladas-0[0-3].txt`; validação = `val/`, segunda validação = `rotuladas-04.txt`), treinar N 64 e 128 com wdl 0,4, `portao.py`, `verificar.py`, SPRT com `EVAL_NOVO=rede.mnue FASE=3 CONC=4`. No máximo duas tentativas; se falhar, fica a clássica.
-Depois: consertar `gerar.sh` (copiar o `datagen` para fora de `build/`), rodar `scripts/verify.sh` inteiro, registrar em `docs/elo.md`, apagar `Tools/mapinguari-temp`.
-Pendentes: política humana; ideias de busca restantes (delta pruning, aspiração + IIR, buckets na TT, históricos, singulares, ProbCut, correction history, Lazy SMP só com autorização); CI; teste do `datagen` no `ctest`.
+Pedir a aprovação das capturas. Aprovadas, **apagar só `C:\Users\<usuário>\Tools\mapinguari-temp`** (7,6 GB: venv do PyTorch, Node, navegadores, dados de treino e rótulos humanos); o resto de `Tools` existia antes. Gerar os dados de novo é o custo de uma segunda rede.
+Pendentes: segunda geração da rede (o `datagen` ainda rotula com a clássica); política humana; busca de verificação no lance nulo (zugzwang); delta pruning, aspiração + IIR, buckets na TT, históricos de continuação e capturas, singulares, ProbCut, correction history, Lazy SMP (só com autorização); CI; teste do `datagen` no `ctest`; M3 (1.000 partidas contra Stockfish 2800); pôr o motor novo no site (exige remedir os níveis); itens abertos do relatório do grill.
 
 ### O que funcionou
-- `tools/nnue/portao.py` e `verificar.py` medem pelo motor real; treinar 2,3 milhões leva 2 s por época na RTX 3050.
+- `tools/nnue/portao.py` e `verificar.py` medem pelo motor real; com 10 milhões de posições, N=64 leva ~6 s por época na RTX 3050.
+- `tools/medicoes/wac.py` como fumaça tática (1 milhão de nós: clássica 279/300, rede 282/300).
 - Teste local do app: `NODE_PATH` e `PLAYWRIGHT_BROWSERS_PATH` apontando para `Tools/mapinguari-temp/{node/node_modules,browsers}`.
 
 ### Não repetir
 - Compilar C++ sem `-static` e rodar pelo Git Bash → DLL errada (`0xC0000139`); o teste de mutação contava isso como sucesso.
-- `cmake --build build` com o `datagen` rodando de `build/` → o Windows não deixa sobrescrever; usar outra pasta.
+- Medir a "clássica" sem mandar `EvalFile <empty>` → mede a rede embutida. Testes calibrados (`search_baseline.sh`, `regra_*`) fixam a clássica.
+- N=128 com esses dados → sobreajusta depois da época 5 e não passa a N=64.
 
 ### Erros em aberto
+- Com a rede, o mate em 2 de Morphy (`kbK5/pp6/1P6/8/8/8/8/R7 w`) não aparece: zugzwang cortado pelo lance nulo (desligado, o mate aparece).
 - `scripts/sanitizers.sh` não roda neste MinGW: `cannot find -lubsan`.
 
 ### Decisões
-- Instalações só em `C:\Users\<usuário>\Tools\mapinguari-temp` e apagadas no fim (pedido do usuário).
+- Instalações só em `Tools\mapinguari-temp` e apagadas no fim (pedido do usuário).
 - Um SPRT único para o pacote de ideias de busca (escolha do usuário).
-- `--wdl` fixo em 0,4 ao comparar N: a perda de validação não é comparável entre wdl diferentes.
+- `--wdl` 0,4 fixo ao comparar N; N=64 (melhor validação que 128).
+- Rede como padrão e dentro do executável; o WebAssembly do site fica clássico até remedir os níveis.
 
 ### Detalhes importantes
 - Perguntar antes de: push de branch nova, PR, merge, publicar o site, Lazy SMP.
