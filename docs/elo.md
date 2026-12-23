@@ -58,8 +58,8 @@ Livro de aberturas do Lichess (Elo ≥ 2300): −7 (IC −35 a +21) em 400 parti
 
 | Marco | Critério | Estado |
 |---|---|---|
-| M1 | +150 Elo sobre a Fase 0 (busca) | não começou (base: ≈ 2018 ±50, `bench` 7.620.255) |
-| M2 | NNUE própria vence a avaliação clássica no SPRT | não começou |
+| M1 | +150 Elo sobre a Fase 0 (busca) | **cumprido** (2026-12-23): +564 ±115 contra `66cbe2f` em 200 partidas (ver "M1" no fim) |
+| M2 | NNUE própria vence a avaliação clássica no SPRT | em andamento: inferência, datagen e treinador prontos; nenhuma rede treinada com dados de verdade |
 | M3 | Empata ou vence 1.000 partidas contra Stockfish a 2800 | não começou (hoje ≈ 2018, uns 780 abaixo) |
 | M4 | A menos de 100 Elo do Stockfish 19 completo, mesma máquina e tempo | não começou |
 | M5 | Vence os bots mais fortes do chess.com | não começou |
@@ -95,3 +95,5 @@ O verificador não cobre números sem hash (por exemplo, valores de artigos). A 
 **Limites conhecidos desta rodada.** (1) A regra do lance nulo "só com peça além de rei e peões" não tem teste próprio: com o Stockfish 19 como juiz, só 1 de 400 finais de peões aleatórios distinguiu o mutante sem a regra, e de forma instável por profundidade. (2) O WAC como teste de fumaça só entrou depois desta rodada (`docs/ambiente.md`, seção 5). (3) O WebAssembly e o `app/` não foram reconstruídos (precisam de Linux e clang): o motor do site continua o antigo.
 
 **O pacote (2026-12-23).** As cinco ideias entraram juntas, então não se sabe quanto cada uma dá. O teste rodou com 4 partidas em paralelo, e não 5, enquanto a mesma máquina instalava e compilava outras coisas: os dois lados sofreram a mesma carga e não houve estouro de tempo, mas as condições não são idênticas às das linhas de cima. O ponto estimado de um SPRT que para cedo vem inflado.
+
+**M1, match final (2026-12-23).** `657378b` (mesma busca de `38531ce`) contra `66cbe2f`, 200 partidas, 8+0,08, 4 em paralelo, livro UHO, semente 1: **188 V, 3 D, 9 E (96,25%), +564 ±115 Elo**, Ptnml [0, 0, 3, 9, 88], 0 estouros. Log: `tools/medicoes/logs/fase2-m1-657378b-contra-66cbe2f-tc8+0.08-200p-s1.log`. O critério (+150) passa com folga. O número em si diz pouco: com placar de 96% a escala de Elo fica imprecisa, e partida contra a versão antiga do mesmo motor costuma exagerar o ganho que aparece contra outros adversários. Durante o match a máquina também rodava a busca de armadilhas, carga igual para os dois lados. A força na escala do Stockfish limitado ainda não foi remedida neste PC.

@@ -14,6 +14,7 @@ a { color: inherit; }
 .marca { display: flex; align-items: center; gap: 0.6rem; margin: 0; margin-right: auto; font: 400 2.1rem/1 var(--titulo); }
 .marca svg { width: 2.4rem; height: 1.6rem; color: var(--tinta); }
 .top nav { display: flex; gap: 1.25rem; }
+.top nav[hidden] { display: none; }
 .top nav a { text-decoration: none; font-weight: 500; padding: 0.25rem 0; border-bottom: 2px solid transparent; }
 .top nav a:hover { border-color: var(--acento); }
 .tema { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--linha); border-radius: 4px; background: transparent; }

@@ -29,6 +29,7 @@ for (const line of fs.readFileSync(tsv, 'utf8').split('\n')) {
   const [fen, move, band, w, d, b] = line.split('\t');
   const key = keyOf(fen);
   if (!positions.has(key)) positions.set(key, { fen, moves: new Map() });
+  if (fen.split(' ')[3] !== '-') positions.get(key).fen = fen;   // a chave ignora en passant: vale a FEN que o permite
   const moves = positions.get(key).moves;
   if (!moves.has(move)) moves.set(move, new Array(12).fill(0));
   [w, d, b].forEach((n, i) => { moves.get(move)[+band * 3 + i] += +n; });
@@ -40,14 +41,14 @@ const gente = {};
 for (const [key, p] of [...positions].sort((a, b) => sum(b[1]) - sum(a[1])).slice(0, MAX_POSICOES)) {
   const all = sum(p);
   gente[key] = [...p.moves].filter(([, c]) => total(c) / all >= MIN_PARTE).sort((a, b) => total(b[1]) - total(a[1]))
-    .map(([move, c]) => [move, core.step(p.fen, move).san, c]);
+    .flatMap(([move, c]) => { const step = core.step(p.fen, move); return step ? [[move, step.san, c]] : []; });
 }
 
 const data = JSON.parse(fs.readFileSync(traps, 'utf8'));
 const confirmed = data.armadilhas.filter((t) => t.confirmada && t.linha.length > 1);
 const armadilhas = {};
 for (const t of confirmed) {
-  (armadilhas[keyOf(t.fen)] ||= []).push({ u: t.move, perda: t.perdaJuiz, linha: t.linhaSan });
+  (armadilhas[keyOf(t.fen)] ||= []).push({ u: t.move, perda: t.perdaJuiz, mate: t.mate, linha: t.linhaSan });
 }
 
 const mes = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
@@ -68,7 +69,7 @@ for (const t of confirmed.map((x) => ({ ...x, pior: x.bands.reduce((a, b) => (b.
   herois.push({
     fen: after.fen, legais: after.legal, erro: { uci: t.move, san: t.san }, castigo: t.linha[1], castigoSan: t.linhaSan[1],
     depois: core.step(after.fen, t.linha[1]).fen, linha: t.linhaSan.slice(1), parte: Math.round(100 * t.pior.parte), faixa: faixas[t.pior.faixa], jogos: t.pior.jogos,
-    perda: t.perdaJuiz,
+    perda: t.perdaJuiz, mate: t.mate,
   });
 }
 fs.writeFileSync(path.join(root, 'docs/herois.js'), '// Gerado por tools/lichess/montar.mjs. Não editar à mão.\n'

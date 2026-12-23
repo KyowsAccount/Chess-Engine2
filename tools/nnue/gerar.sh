@@ -14,11 +14,17 @@ commit=$(git rev-parse --short HEAD)
 cmake --build build --target datagen -j 1 >/dev/null
 mkdir -p "$out"
 for i in $(seq 0 $((procs - 1))); do
+  [ -e "$out/autojogo-$((seed + i)).txt" ] && { echo "$out/autojogo-$((seed + i)).txt já existe"; exit 1; }
+done
+pids=()
+for i in $(seq 0 $((procs - 1))); do
   s=$((seed + i))
-  [ -e "$out/autojogo-$s.txt" ] && { echo "$out/autojogo-$s.txt já existe"; exit 1; }
   ./build/datagen play "$out/autojogo-$s.txt" "$each" "$nodes" "$s" "mapinguari $commit" 2>"$out/autojogo-$s.log" &
+  pids+=($!)
 done
 # No Windows, prioridade abaixo do normal: o computador continua usável.
 command -v powershell >/dev/null && powershell -NoProfile -Command \
   "Start-Sleep 2; Get-Process datagen -ErrorAction SilentlyContinue | ForEach-Object { \$_.PriorityClass = 'BelowNormal' }"
-wait
+falhas=0
+for pid in "${pids[@]}"; do wait "$pid" || falhas=$((falhas + 1)); done
+[ "$falhas" -eq 0 ] || { echo "$falhas processo(s) do datagen falharam (ver os .log em $out)"; exit 1; }

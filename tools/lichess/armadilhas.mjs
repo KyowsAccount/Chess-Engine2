@@ -2,9 +2,11 @@
 // "Armadilhas": lances que muita gente joga numa posição e que perdem muito. O Mapinguari acha; o Stockfish confere.
 //
 //   node tools/lichess/armadilhas.mjs explore.tsv saida.json --motor build/chess_engine.exe [--juiz stockfish.exe]
+//        [--min-jogos 100] [--min-parte 0.08] [--perda 150]
 //
 // explore.tsv vem de `datagen explore`. Um candidato é um lance com pelo menos MIN_JOGOS partidas e MIN_PARTE do total
-// numa faixa de rating. É armadilha se perde PERDA centipeões em relação ao melhor, numa posição que não estava perdida.
+// numa faixa de rating. É armadilha se perde PERDA centipeões em relação ao melhor, numa posição que não estava perdida,
+// e deixa quem o jogou pelo menos RUIM centipeões atrás (deixar passar um mate e continuar ganhando não é armadilha).
 // O juiz (Stockfish, GPL, usado como programa externo e nunca redistribuído) mede a mesma perda: "confirmada" diz se
 // ele concorda. A saída traz a taxa de concordância.
 import { spawn } from 'node:child_process';
@@ -14,12 +16,13 @@ import path from 'node:path';
 import readline from 'node:readline';
 
 const require = createRequire(import.meta.url);
-const MIN_JOGOS = 100, MIN_PARTE = 0.08, PERDA = 150, PERDA_JUIZ = 100;
 const NOS = 300000, NOS_JUIZ = 600000;
 
 const args = process.argv.slice(2);
 const option = (name) => { const i = args.indexOf(name); return i < 0 ? null : args.splice(i, 2)[1]; };
 const motor = option('--motor'), juiz = option('--juiz');
+const MIN_JOGOS = +(option('--min-jogos') || 100), MIN_PARTE = +(option('--min-parte') || 0.08);
+const PERDA = +(option('--perda') || 150), PERDA_JUIZ = 100, RUIM = 100;
 const [input, output] = args;
 if (!input || !output || !motor) {
   console.error('Uso: node tools/lichess/armadilhas.mjs explore.tsv saida.json --motor MOTOR [--juiz STOCKFISH]');
@@ -94,8 +97,8 @@ for (const c of candidates.values()) {
   if (++done % 200 === 0) console.error(`${done}/${candidates.size}, ${found.length} armadilhas`);
   if (best.cp < -100 || best.pv[0] === c.move) continue;
   const played = await engine.search(c.fen, NOS, c.move);
-  if (best.cp - played.cp < PERDA) continue;
-  found.push({ ...c, melhor: best.pv[0], perda: best.cp - played.cp, linha: played.pv.slice(0, 6) });
+  if (best.cp - played.cp < PERDA || played.cp > -RUIM) continue;
+  found.push({ ...c, melhor: best.pv[0], perda: best.cp - played.cp, mate: played.cp <= -9000, linha: played.pv.slice(0, 6) });
 }
 engine.quit();
 
@@ -107,8 +110,8 @@ if (juiz) {
     const best = await judge.search(t.fen, NOS_JUIZ);
     const played = await judge.search(t.fen, NOS_JUIZ, t.move);
     t.perdaJuiz = best.cp - played.cp;
-    t.confirmada = t.perdaJuiz >= PERDA_JUIZ;
-    if (t.confirmada) { concordam++; t.melhor = best.pv[0]; t.linha = played.pv.slice(0, 6); }
+    t.confirmada = t.perdaJuiz >= PERDA_JUIZ && played.cp <= -RUIM;
+    if (t.confirmada) { concordam++; t.melhor = best.pv[0]; t.mate = played.cp <= -9000; t.linha = played.pv.slice(0, 6); }
   }
   judge.quit();
 }

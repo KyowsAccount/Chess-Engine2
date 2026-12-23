@@ -52,7 +52,7 @@
   }
 
   function say(text, cls) { $('castigo-r').textContent = text; $('castigo-r').className = `resposta ${cls || ''}`; }
-  const cost = () => (puzzle.perda >= 9000 ? 'O erro leva mate.' : `O erro custa o equivalente a ${(puzzle.perda / 100).toFixed(1).replace('.', ',')} peões.`);
+  const cost = () => (puzzle.mate ? 'O erro leva mate.' : `O erro custa o equivalente a ${(puzzle.perda / 100).toFixed(1).replace('.', ',')} peões.`);
 
   function solve(found) {
     done = true; selected = null;

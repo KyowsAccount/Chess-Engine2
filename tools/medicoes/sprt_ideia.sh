@@ -24,6 +24,15 @@ a="$(cygpath -m "$(scripts/build_version.sh "$novo")")"; a="${a%.exe}.exe"
 b="$(cygpath -m "$(scripts/build_version.sh "$antigo")")"; b="${b%.exe}.exe"
 dir="build/sprt/$nome"
 mkdir -p "$dir"
+if [[ -n "${EVAL_NOVO:-}" ]]; then   # uma rede recusada deixaria o teste medir clássica contra clássica, calado
+  saida=$(printf 'setoption name EvalFile value %s\nquit\n' "${extra[0]#option.EvalFile=}" | "$a")
+  if grep -q "info string erro" <<<"$saida"; then echo "rede recusada: $saida"; exit 1; fi
+fi
+params="$novo $antigo $conc ${extra[*]-}"
+if [[ -f "$dir/params.txt" && "$(cat "$dir/params.txt")" != "$params" ]]; then
+  echo "este teste começou com outros parâmetros ($(cat "$dir/params.txt")); use outro nome"; exit 1
+fi
+echo "$params" > "$dir/params.txt"
 cd "$dir"
 if [[ -f config.json ]]; then
   "$fc" -config file=config.json >> completo.log 2>&1

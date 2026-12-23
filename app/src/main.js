@@ -429,7 +429,7 @@ function renderSummary() {
     const acc = accuracy(mine.filter((p) => p.label !== 'livro').map((p) => p.loss));
     return { rows, acc };
   };
-  const eve = S.mode === 'motores', ana = S.mode === 'analise';
+  const eve = S.mode === 'motores' || S.mode === 'livre', ana = S.mode === 'analise';  // sem "você": brancas e pretas
   const you = side(eve || ana ? true : S.human === 'w'), eng = side(eve || ana ? false : S.human !== 'w');
   const names = ana ? [esc(playerName('w')), esc(playerName('b'))] : eve ? ['Brancas', 'Pretas'] : ['Você', 'Motor'];
   const lower = (t) => (ana ? t : t.toLowerCase());
@@ -504,7 +504,7 @@ function renderGente() {
   }).join('');
   const why = traps.map((t) => {
     const r = rows.find((x) => x.uci === t.u);
-    const cost = t.perda >= 9000 ? 'leva mate' : `perde o equivalente a ${(t.perda / 100).toFixed(1).replace('.', ',')} peões`;
+    const cost = t.mate ? 'leva mate' : `perde o equivalente a ${(t.perda / 100).toFixed(1).replace('.', ',')} peões`;
     return `<p class="armadilha"><b>${r.san}</b>: ${pct(r.jogos, total)}% jogam isso aqui e o lance ${cost}. O castigo é <b>${t.linha[1] || t.linha[0]}</b> (${t.linha.join(' ')}).</p>`;
   }).join('');
   $('gente-corpo').innerHTML = `<table><thead><tr><th scope="col">Lance</th><th scope="col">Quantos jogam</th><th scope="col">Quem ganhou</th></tr></thead><tbody>${body}</tbody></table>${why}<p class="fonte">${GENTE_FONTE}</p>`;
@@ -713,10 +713,10 @@ $('analysis-by').onchange = () => {
 // ---------- exportar a partida (PGN) ----------
 const pad2 = (n) => String(n).padStart(2, '0');
 function currentPgn() {
-  const eve = S.mode === 'motores', d = new Date();
+  const eve = S.mode === 'motores', free = S.mode === 'livre', d = new Date();
   const result = S.over ? (S.over.winner === 'w' ? '1-0' : S.over.winner === 'b' ? '0-1' : '1/2-1/2') : '*';
-  const name = (c) => (!eve && c === S.human ? 'Você' : engineName(c));
-  const tags = [['Event', eve ? 'Motor contra motor' : 'Partida contra o motor'], ['Site', 'Mapinguari'],
+  const name = (c) => (free ? (c === 'w' ? 'Brancas' : 'Pretas') : !eve && c === S.human ? 'Você' : engineName(c));
+  const tags = [['Event', free ? 'Exploração de abertura' : eve ? 'Motor contra motor' : 'Partida contra o motor'], ['Site', 'Mapinguari'],
     ['Date', `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`], ['Round', '-'], ['White', name('w')], ['Black', name('b')], ['Result', result]];
   if (S.fens[0] !== START_FEN) tags.push(['SetUp', '1'], ['FEN', S.fens[0]]);
   return buildPgn({ tags, sans: S.plies.map((p) => p.san), result, startFen: S.fens[0] });

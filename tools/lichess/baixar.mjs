@@ -18,12 +18,16 @@ if (!/^\d{4}-\d{2}$/.test(month || '') || !(+wanted > 0) || !out) {
 }
 const url = `https://database.lichess.org/standard/lichess_db_standard_rated_${month}.pgn.zst`;
 const abort = new AbortController();
-const res = await fetch(url, { signal: abort.signal, headers: { 'User-Agent': 'mapinguari-tools' } });
+const res = await fetch(url, { signal: abort.signal, headers: { 'User-Agent': 'pgn-downloader' } });
 if (!res.ok) throw new Error(`${res.status} em ${url}`);
 
 const source = Readable.fromWeb(res.body);
 const text = source.pipe(zlib.createZstdDecompress());
-source.on('error', () => {});
+source.on('error', (error) => {   // o abort() do fim passa por aqui; qualquer outra queda tem de aparecer
+  if (error.name === 'AbortError') return;
+  console.error(`o download caiu: ${error.message}`);
+  process.exit(1);
+});
 const file = fs.createWriteStream(out);
 let tags = {};
 let read = 0, kept = 0;

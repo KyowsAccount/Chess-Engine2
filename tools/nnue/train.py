@@ -7,8 +7,8 @@ Entrada: linhas "FEN | centipeões | resultado" (ADR 0003), do ponto de vista da
 """
 
 import argparse
+import hashlib
 import math
-import os
 import struct
 import time
 from multiprocessing import Pool
@@ -56,7 +56,8 @@ def parse_chunk(lines):
         stm[count] = side == "b"
         score[count] = int(cp)
         result[count] = RESULTS[res]
-        key[count] = hash((board, side, castling, ep)) & 0xFFFFFFFFFFFFFFFF
+        # determinístico: a chave é comparada entre arquivos preparados em execuções diferentes (--val)
+        key[count] = int.from_bytes(hashlib.blake2b(f"{board} {side} {castling} {ep}".encode(), digest_size=8).digest(), "little")
         count += 1
     return feats[:count], stm[:count], score[:count], result[:count], key[:count]
 
@@ -77,15 +78,13 @@ def chunks(paths, size=100_000):
 
 
 def prepare(out_path, paths):
-    # hash() muda a cada execução do Python: os processos filhos precisam da mesma semente para a dedup valer.
-    os.environ.setdefault("PYTHONHASHSEED", "0")
     start = time.time()
     with Pool(6) as pool:
         parts = list(pool.imap(parse_chunk, chunks(paths)))
     feats, stm, score, result, key = (np.concatenate([p[i] for p in parts]) for i in range(5))
     _, first = np.unique(key, return_index=True)
     keep = np.sort(first)  # mantém a ordem original: a validação é um trecho contínuo de partidas
-    np.savez(out_path, feats=feats[keep], stm=stm[keep], score=score[keep], result=result[keep])
+    np.savez(out_path, feats=feats[keep], stm=stm[keep], score=score[keep], result=result[keep], key=key[keep])
     print(f"lidas={len(key)} unicas={len(keep)} em {time.time() - start:.0f}s -> {out_path}")
 
 
@@ -129,6 +128,8 @@ def fit(data_path, out_path, hidden, epochs, wdl, seed, batch, val_path=None, li
     arrays = {name: data[name][:limit] for name in names}
     if val_path:  # validação fixa, a mesma nos treinos que se quer comparar
         val = np.load(val_path)
+        fresh = ~np.isin(data["key"][:limit], val["key"])  # posição de validação não entra no treino
+        arrays = {name: arrays[name][fresh] for name in names}
         n_val = len(val["score"])
         arrays = {name: np.concatenate([arrays[name], val[name]]) for name in names}
     else:

@@ -1,0 +1,12 @@
+novo=657378b (busca de 38531ce) antigo=66cbe2f tc=8+0.08 concorrencia=4 livro=UHO_Lichess_4852_v1.epd semente=1 partidas=200
+--
+Results of novo vs fase0 (8+0.08, NULL, 16MB, UHO_Lichess_4852_v1.epd):
+Elo: 563.75 +/- 115.24, nElo: 1049.62 +/- 48.15
+LOS: 100.00 %, DrawRatio: 3.00 %, PairsRatio: inf
+Games: 200, Wins: 188, Losses: 3, Draws: 9, Points: 192.5 (96.25 %)
+Ptnml(0-2): [0, 0, 3, 9, 88], WL/DD Ratio: inf
+--------------------------------------------------
+Finished match
+Total Time: 00:12:24 (hours:minutes:seconds)
+
+estouros de tempo, lances ilegais ou quedas: 0
