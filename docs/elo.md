@@ -110,13 +110,13 @@ A Fase 0 deu ≈ 2018 ±50 em outro computador, então a diferença mistura o mo
 
 ## Fase 3: a rede NNUE (2026-12-23)
 
-Primeira rede própria, `(768 → 64)×2 → 1`, treinada com 10.087.025 posições (`engine/nets/README.md`). SPRT `[0, 5]`, mesmo binário nos dois lados (`052c275`), só o lado novo com a rede, 8+0,08, 4 em paralelo, livro UHO, semente 1:
+Primeira rede própria, `(768 → 64)×2 → 1`, treinada com 10.075.842 posições (`engine/nets/README.md`). SPRT `[0, 5]`, mesmo binário nos dois lados (`052c275`), só o lado novo com a rede, 8+0,08, 4 em paralelo, livro UHO, semente 1:
 
 | Teste | Resultado | Partidas | Decisão |
 |---|---|---|---|
 | `mapinguari-g1.mnue` contra a avaliação clássica | **+246 ±35 Elo**, LLR 2,95 em (−2,94; 2,94), 305 V, 45 D, 76 E, Ptnml [2, 7, 40, 57, 107], 0 estouros | 426 | **aceito (H1)** |
 
-Log: `tools/medicoes/logs/fase3-sprt-nnue-n64-052c275-contra-052c275-c4-tc8+0.08-s1.log`. Na mesma máquina e posição, o motor busca 3,35 milhões de nós por segundo com a rede e 2,46 milhões sem (`bench 13`). O ganho medido é contra o próprio motor, e o ponto estimado de um SPRT que para cedo vem inflado.
+Depois disso a rede virou a avaliação padrão do motor (`c40343a`), dentro do executável: `bench` 74.119 (`bench 13`: 1.987.736 nós). O motor do site continua com a clássica. Log do SPRT: `tools/medicoes/logs/fase3-sprt-nnue-n64-052c275-contra-052c275-c4-tc8+0.08-s1.log`. Na mesma máquina e posição, o motor busca 3,35 milhões de nós por segundo com a rede e 2,46 milhões sem (`bench 13`). O ganho medido é contra o próprio motor, e o ponto estimado de um SPRT que para cedo vem inflado.
 
 ## Fase 4: aprender com as pessoas (2026-12-23)
 

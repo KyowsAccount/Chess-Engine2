@@ -1,6 +1,6 @@
 # Redes do Mapinguari
 
-Cada arquivo aqui venceu a avaliação anterior num SPRT. O formato está no [ADR 0005](../../docs/adr/0005-contrato-do-arquivo-de-pesos.md). Para jogar com uma delas, `setoption name EvalFile value <caminho>`.
+Cada arquivo aqui venceu a avaliação anterior num SPRT. O formato está no [ADR 0005](../../docs/adr/0005-contrato-do-arquivo-de-pesos.md). A mais nova vai dentro do executável e é a avaliação padrão; para jogar com outra, `setoption name EvalFile value <caminho>`.
 
 ## mapinguari-g1.mnue (primeira geração)
 
@@ -8,7 +8,7 @@ Cada arquivo aqui venceu a avaliação anterior num SPRT. O formato está no [AD
 
 ### Dados
 
-10.087.025 posições únicas, todas com nota de 5.000 nós da busca do próprio Mapinguari (`b2b38f5`):
+10.087.025 posições únicas, todas com nota de 5.000 nós da busca do próprio Mapinguari (`b2b38f5`). O treino usou 10.075.842: as que também estavam na validação saíram. Origem:
 
 - 10.000.226 linhas de autojogo, sementes 1 a 5 (`tools/nnue/gerar.sh`, 2.000.000 por processo);
 - 4 das 5 partes das posições tiradas de partidas do Lichess de 2026-11 (CC0), 485.692 linhas. A quinta parte ficou de fora para validar.
