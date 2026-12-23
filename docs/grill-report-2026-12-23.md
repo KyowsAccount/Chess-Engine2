@@ -39,7 +39,7 @@ A rede no motor está bem feita: o carregador valida tudo antes de mudar o estad
 |---|---|---|---|
 | 7 | `engine/datagen/datagen.cpp:403` | `5e3` nós virava 5, e `0` significava busca sem limite | Consertado |
 | 8 | `engine/datagen/datagen.cpp:148` | Nome errado na entrada zerava a saída anterior | Consertado |
-| 9 | `tools/medicoes/sprt_ideia.sh:16` | Retomar um SPRT aceitava outra rede no mesmo caminho (dois revisores) | Consertado: cópia da rede e sha256 |
+| 9 | `tools/medicoes/sprt_ideia.sh:16` | Retomar um SPRT aceitava outra rede no mesmo caminho (dois revisores) | Consertado: cópia da rede e sha256. Controle com rede fraca: perdeu 9 de 9, `EvalFile` só no lado novo |
 | 10 | `tools/lichess/montar.mjs:41` | Sem `--juiz`, gravava zero armadilhas dizendo que o Stockfish as confirmou | Consertado |
 | 11 | `tools/lichess/armadilhas.mjs:120` | Caminho errado só estourava no fim, perdendo a análise | Falha cedo agora; ainda não salva parcial nem tem tempo limite |
 | 12 | `app/src/main.js:402` | No modo de explorar, rever um lance mostrava "Vez das..." da última posição | Consertado, com teste |
@@ -97,7 +97,7 @@ O que rende mais por hora é o CI (item 6) e o teste do `datagen` (18): juntos c
 
 ## Confiança
 
-- Alta nos itens consertados: cada um foi executado, menos a falha de disco (5) e o sanitizers (2).
+- Alta nos itens consertados que foram executados. Não testados: a falha de disco (5), o sanitizers (2) e o `verify.sh` inteiro (os testes de app dele rodaram um a um; o script recompila `build/`, que estava em uso).
 - Média nos abertos: saíram de leitura do código.
 
 ## Fixing Plan
