@@ -37,15 +37,16 @@ for (const line of fs.readFileSync(tsv, 'utf8').split('\n')) {
 
 const total = (counts) => counts.reduce((s, n) => s + n, 0);
 const sum = (p) => [...p.moves.values()].reduce((s, c) => s + total(c), 0);
+const data = JSON.parse(fs.readFileSync(traps, 'utf8'));
+const confirmed = data.armadilhas.filter((t) => t.confirmada && t.linha.length > 1);
+const comArmadilha = new Set(confirmed.map((t) => keyOf(t.fen)));   // entram mesmo sendo pouco jogadas
 const gente = {};
-for (const [key, p] of [...positions].sort((a, b) => sum(b[1]) - sum(a[1])).slice(0, MAX_POSICOES)) {
+for (const [key, p] of [...positions].sort((a, b) => sum(b[1]) - sum(a[1])).filter(([key], i) => i < MAX_POSICOES || comArmadilha.has(key))) {
   const all = sum(p);
   gente[key] = [...p.moves].filter(([, c]) => total(c) / all >= MIN_PARTE).sort((a, b) => total(b[1]) - total(a[1]))
     .flatMap(([move, c]) => { const step = core.step(p.fen, move); return step ? [[move, step.san, c]] : []; });
 }
 
-const data = JSON.parse(fs.readFileSync(traps, 'utf8'));
-const confirmed = data.armadilhas.filter((t) => t.confirmada && t.linha.length > 1);
 const armadilhas = {};
 for (const t of confirmed) {
   (armadilhas[keyOf(t.fen)] ||= []).push({ u: t.move, perda: t.perdaJuiz, mate: t.mate, linha: t.linhaSan });
@@ -58,10 +59,11 @@ fs.writeFileSync(path.join(root, 'app/src/gente.js'), '// Gerado por tools/liche
   + `const GENTE = ${JSON.stringify(gente)};\nconst ARMADILHAS = ${JSON.stringify(armadilhas)};\nconst GENTE_FONTE = ${JSON.stringify(fonte)};\n`);
 
 // Quebra-cabeças: a posição depois do erro; a pessoa acha o castigo. Os mais jogados primeiro, um por posição.
+// Fica de fora o castigo que só recaptura a peça que acabou de chegar: não há o que procurar.
 const herois = [];
 const seen = new Set();
 const faixas = ['até 1399', 'de 1400 a 1799', 'de 1800 a 2199', 'de 2200 ou mais'];
-for (const t of confirmed.map((x) => ({ ...x, pior: x.bands.reduce((a, b) => (b.jogos > a.jogos ? b : a)) }))
+for (const t of confirmed.filter((x) => x.linha[1].slice(2, 4) !== x.move.slice(2, 4)).map((x) => ({ ...x, pior: x.bands.reduce((a, b) => (b.jogos > a.jogos ? b : a)) }))
   .sort((a, b) => b.pior.jogos - a.pior.jogos)) {
   if (herois.length >= HEROIS || seen.has(keyOf(t.fen))) continue;
   seen.add(keyOf(t.fen));

@@ -84,7 +84,7 @@
     last = [puzzle.erro.uci.slice(0, 2), puzzle.erro.uci.slice(2, 4)];
     cursor = last[1];
     $('castigo-p').textContent = `O lance marcado foi ${puzzle.erro.san}. Nas partidas do Lichess com rating ${puzzle.faixa}, ele é jogado em ${puzzle.parte}% das vezes em que essa posição aparece, e é um erro. Você joga de ${side === 'w' ? 'brancas' : 'pretas'}: ache o castigo.`;
-    say('Clique na peça e depois na casa de destino.');
+    say('Escolha a peça e depois a casa de destino.');
     $('castigo-ver').disabled = false;
     draw();
   }
