@@ -142,6 +142,7 @@ a { color: inherit; }
 .arrows .arrow polygon { fill: var(--c); }
 .arrows .arrow.previa { opacity: 0.5; }
 .sq .co { position: absolute; font-size: 0.68rem; font-weight: 700; line-height: 1; color: #17150f; pointer-events: none; }
+.sq .co::after { content: attr(data-c); }
 .sq .co.r { left: 0.18rem; top: 0.16rem; } .sq .co.f { right: 0.22rem; bottom: 0.14rem; }
 .sq.dark .co { background: var(--casa-escura); padding: 0 0.1rem; }
 .sq.last::before { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 0.22rem #a22f19; }
@@ -408,7 +409,7 @@ input:checked + .opt small { color: var(--fundo); opacity: 0.8; }
         <div class="endband" id="endband" role="status" hidden></div>
       </div>
       <div class="who" id="who-bottom"></div>
-      <div class="strip" id="strip" aria-label="Linha do jogo: um traço por lance, na cor do rótulo"></div>
+      <div class="strip" id="strip" role="group" aria-label="Linha do jogo: um traço por lance, na cor do rótulo"></div>
     </div>
   </section>
   <aside class="notebook" aria-label="Partida">
@@ -1841,7 +1842,7 @@ function renderBoard() {
     const bd = name === lastTo && ply ? badge(ply.label && ply.label !== 'nenhum' ? ply.label : null, 'badge-board') : '';
     html += `<div class="${cls.join(' ')}" role="gridcell" data-sq="${name}" tabindex="${name === cursor ? 0 : -1}" aria-selected="${name === S.selected}" aria-label="${label}">` +
       (name === lastFrom && !ch ? footprint(lastFrom, lastTo, flip) : '') +
-      (col === 0 ? `<span class="co r">${r + 1}</span>` : '') + (row === 7 ? `<span class="co f">${'abcdefgh'[f]}</span>` : '') +
+      (col === 0 ? `<span class="co r" data-c="${r + 1}"></span>` : '') + (row === 7 ? `<span class="co f" data-c="${'abcdefgh'[f]}"></span>` : '') +
       (ch ? pieceSvg(ch, fx[ch] ? fx[ch].cls : '', fx[ch] ? fx[ch].style : '') : '') + bd + (ch && fx[ch] ? fx[ch].badge : '') + '</div>';
     if (col === 7) html += '</div>';
   }

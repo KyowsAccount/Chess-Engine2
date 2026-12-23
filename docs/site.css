@@ -81,6 +81,7 @@ footer p { max-width: 44rem; margin: 0 0 0.5rem; }
 .sq:focus-visible { outline: 3px solid var(--acento); outline-offset: -4px; z-index: 3; }
 .sq .piece { width: 92%; height: 92%; z-index: 2; pointer-events: none; }
 .sq .co { position: absolute; font-size: 0.68rem; font-weight: 700; line-height: 1; color: #17150f; pointer-events: none; }
+.sq .co::after { content: attr(data-c); }
 .sq .co.r { left: 0.18rem; top: 0.16rem; }
 .sq .co.f { right: 0.22rem; bottom: 0.14rem; }
 .sq.dark .co { background: var(--casa-escura); padding: 0 0.1rem; }

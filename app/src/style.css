@@ -50,6 +50,7 @@ a { color: inherit; }
 .arrows .arrow polygon { fill: var(--c); }
 .arrows .arrow.previa { opacity: 0.5; }
 .sq .co { position: absolute; font-size: 0.68rem; font-weight: 700; line-height: 1; color: #17150f; pointer-events: none; }
+.sq .co::after { content: attr(data-c); }
 .sq .co.r { left: 0.18rem; top: 0.16rem; } .sq .co.f { right: 0.22rem; bottom: 0.14rem; }
 .sq.dark .co { background: var(--casa-escura); padding: 0 0.1rem; }
 .sq.last::before { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 0.22rem #a22f19; }

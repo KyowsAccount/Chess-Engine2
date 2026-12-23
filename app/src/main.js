@@ -294,7 +294,7 @@ function renderBoard() {
     const bd = name === lastTo && ply ? badge(ply.label && ply.label !== 'nenhum' ? ply.label : null, 'badge-board') : '';
     html += `<div class="${cls.join(' ')}" role="gridcell" data-sq="${name}" tabindex="${name === cursor ? 0 : -1}" aria-selected="${name === S.selected}" aria-label="${label}">` +
       (name === lastFrom && !ch ? footprint(lastFrom, lastTo, flip) : '') +
-      (col === 0 ? `<span class="co r">${r + 1}</span>` : '') + (row === 7 ? `<span class="co f">${'abcdefgh'[f]}</span>` : '') +
+      (col === 0 ? `<span class="co r" data-c="${r + 1}"></span>` : '') + (row === 7 ? `<span class="co f" data-c="${'abcdefgh'[f]}"></span>` : '') +
       (ch ? pieceSvg(ch, fx[ch] ? fx[ch].cls : '', fx[ch] ? fx[ch].style : '') : '') + bd + (ch && fx[ch] ? fx[ch].badge : '') + '</div>';
     if (col === 7) html += '</div>';
   }

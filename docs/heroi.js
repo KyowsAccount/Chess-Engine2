@@ -40,8 +40,8 @@
         const label = (ch ? `${NOMES[ch.toUpperCase()]} ${color} em ${sq}` : `${sq}, vazia`) + (targets.has(sq) ? ', destino possível' : '');
         html += `<div class="${cls.join(' ')}" role="gridcell" data-sq="${sq}" tabindex="${sq === cursor ? 0 : -1}" aria-selected="${sq === selected}" aria-label="${label}">`
           + (sq === last[0] && !ch ? footprint(last[0], last[1]) : '')
-          + (col === 0 ? `<span class="co r" aria-hidden="true">${rank + 1}</span>` : '')
-          + (row === 7 ? `<span class="co f" aria-hidden="true">${'abcdefgh'[file]}</span>` : '')
+          + (col === 0 ? `<span class="co r" aria-hidden="true" data-c="${rank + 1}"></span>` : '')
+          + (row === 7 ? `<span class="co f" aria-hidden="true" data-c="${'abcdefgh'[file]}"></span>` : '')
           + (ch ? `<svg class="piece ${ch === ch.toUpperCase() ? 'w' : 'b'}" viewBox="0 0 100 100" aria-hidden="true"><use href="#${ch.toUpperCase()}"/></svg>` : '')
           + '</div>';
       }
