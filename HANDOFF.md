@@ -8,7 +8,7 @@ Passagem de bastão entre sessões. Leia este arquivo antes de continuar; não r
 Pedido do usuário: fechar o que sobrou, construir as Fases 3 (rede NNUE) e 4 (aprender com partidas do Lichess) e fazer a Fase 6 (site). Fontes: o prompt "Mapinguari Chess Engine" do usuário e `docs/reflexao/fase-3.md`, `fase-4.md`, `fase-6.md`. A Fase 6 só termina quando o usuário aprovar as capturas de computador e celular.
 
 ### Estado atual
-- **Branch `mapinguari-v2/fases-3-4-6`** no GitHub (push autorizado). Sem merge na `main`, site não publicado. Dados de treino no Release `dados-nnue-g1` (52 arquivos conferidos por download anônimo). Os dados e o PyTorch já foram apagados do PC.
+- **Branch `mapinguari-v2/fases-3-4-6`** no GitHub e **juntada na `main`** em 2026-12-23 (autorizado; avanço direto). Site não publicado: o Pages sai de `claude/fervent-hawking-q60ryq`, pasta `/docs`. Dados de treino no Release `dados-nnue-g1` (52 arquivos conferidos por download anônimo). Os dados e o PyTorch já foram apagados do PC.
 - **Fase 2 (busca):** pacote de 5 ideias aceito (+390,7 ±44,1); **M1 cumprido** (+564 ±115 contra `66cbe2f`); escada contra o Stockfish 19 sem a rede: ≈ 2600 ±46.
 - **Fase 3 (NNUE): M2 cumprido.** Rede `engine/nets/mapinguari-g1.mnue` ((768→64)x2→1, 10.075.842 posições): SPRT +246,5 ±34,7 em 426 partidas. É o **padrão**, dentro do executável (`c40343a`); `setoption name EvalFile value <empty>` volta à clássica. Escada com a rede: **≈ 2730 ±43** (`docs/elo.md`). `bench` 74.119 (clássica 70.062); `bench 13` 1.987.736 (clássica 1.987.419).
 - **Fase 4 não terminada:** explorador de aberturas e 18 armadilhas com dados reais (Stockfish 19 confirmou 16). A política humana (item b) **não foi começada**.
@@ -22,14 +22,14 @@ Quando o usuário pedir para continuar (não rodar partidas sem ele pedir), falt
 1. Medir Casual (contra SF 1400, 200 partidas, 25 min), Forte (SF 2800) e Máximo (SF 2900), 40 partidas cada, 30+3 (uns 40 min cada). Com `tools/medicoes/medir_nivel_fastchess.sh`; `CONCORRENCIA` 2 aquece menos e dobra o tempo. Placar fora de 25–75% pede outro adversário.
 2. Elos novos em `levels.js`, tabela do `docs/index.html` (inclusive "profundidade 6" e os dois itens de como foi medido), `niveis.md`, `elo.md`. Degraus já medidos com o motor novo (200 partidas cada, de cima para baixo): Amador −279 ±51 (contra Casual), Int III −63 ±40, Int II −98 ±47, Int I −186 ±47, Ini II −158 ±43, Ini I −191 ±45. Avançado: +31 ±56 contra SF 1800 (≈ 1830).
 3. `py app/build.py`, `test_wasm`, e2e e Lighthouse; commit e push.
-4. Apagar `C:\Users\<usuário>\Tools\mapinguari-temp` (1,3 GB: Playwright, Node, navegadores), que só serve ao passo 3, e a pasta `clone/` do scratchpad. O `npm-cache` do usuário já existia: não apagar.
-Antes de publicar o site: merge na `main` (a página de força aponta para registros em `tree/main/tools/medicoes`; quem baixa o repositório só recebe a rede depois do merge). Merge e publicação **não** foram autorizados.
+4. A pasta temporária (`Tools\mapinguari-temp`: Playwright, Node, navegadores) **foi apagada** em 2026-12-23 a pedido. As partidas não precisam dela; o passo 3 (e2e e Lighthouse) precisa instalar de novo, então perguntar antes. O `npm-cache` de 1,3 GB em `AppData\Local` já existia antes: não apagar.
+Publicar o site **não** foi autorizado. A `main` já tem a rede e os registros para onde a página de força aponta.
 Pendentes: segunda geração da rede (o `datagen` ainda rotula com a clássica); política humana; busca de verificação no lance nulo (zugzwang); delta pruning, aspiração + IIR, buckets na TT, históricos de continuação e capturas, singulares, ProbCut, correction history, Lazy SMP (só com autorização); CI; teste do `datagen` no `ctest`; M3 (1.000 partidas contra Stockfish 2800); itens abertos do relatório do grill (o único `[HIGH]` aberto é a falta de CI; nenhum `[CRITICAL]`).
 
 ### O que funcionou
 - `tools/nnue/portao.py` e `verificar.py` medem pelo motor real; com 10 milhões de posições, N=64 leva ~6 s por época na RTX 3050.
 - `tools/medicoes/wac.py` como fumaça tática (1 milhão de nós: clássica 279/300, rede 282/300).
-- Teste local do app: `NODE_PATH` e `PLAYWRIGHT_BROWSERS_PATH` apontando para `Tools/mapinguari-temp/{node/node_modules,browsers}`.
+- Teste local do app: `NODE_PATH` e `PLAYWRIGHT_BROWSERS_PATH` apontando para uma instalação temporária de Playwright (a pasta antiga foi apagada).
 - Rótulos de lances (393, 5 partidas, referência Stockfish 19 d12): motor antigo d6 51,4% iguais, 29/53 erros, 12 alarmes falsos, 90 ms; novo d6 54,7%, 32/53, 6, 2,4 ms. `LABEL_DEPTH` fica 6.
 - Calibração do Avançado: novo d6 contra antigo d5 = 0 ±33 (200 partidas); d7 = +162.
 
@@ -46,7 +46,7 @@ Pendentes: segunda geração da rede (o `datagen` ainda rotula com a clássica);
 - `scripts/sanitizers.sh` não roda neste MinGW: `cannot find -lubsan`.
 
 ### Decisões
-- Instalações só em `Tools\mapinguari-temp` e apagadas no fim (pedido do usuário).
+- Instalações só em `Tools\mapinguari-temp` e apagadas no fim (pedido do usuário; feito em 2026-12-23).
 - Um SPRT único para o pacote de ideias de busca (escolha do usuário).
 - `--wdl` 0,4 fixo ao comparar N; N=64 (melhor validação que 128).
 - Rede como padrão e dentro do executável; no site ela só entra junto com os Elos remedidos.
