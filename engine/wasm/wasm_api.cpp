@@ -14,8 +14,10 @@
 #include "../src/bitboard.h"
 #include "../src/eval.h"
 #include "../src/movegen.h"
+#include "../src/nnue.h"
 #include "../src/position.h"
 #include "../src/search.h"
+#include "rede_embutida.h"  // gerado pelo build.sh a partir de engine/nets/
 
 using namespace chess;
 
@@ -30,6 +32,9 @@ namespace {
 char g_in[4096];
 char g_in2[256];
 char g_out[1 << 16];
+
+nnue::Network g_rede;   // a mesma rede do motor nativo (ADR 0005)
+bool g_com_rede = false;
 
 int out_text(const std::string& s) {
   const size_t n = s.size() < sizeof(g_out) - 1 ? s.size() : sizeof(g_out) - 1;
@@ -59,7 +64,8 @@ uint32_t perft(Position& pos, int depth) {
 
 EXPORT(w_init) int w_init() {
   init_bitboards();
-  return 1;
+  g_com_rede = g_rede.load_bytes(REDE_EMBUTIDA, sizeof(REDE_EMBUTIDA)).empty();
+  return g_com_rede;
 }
 
 EXPORT(w_in_ptr) char* w_in_ptr() { return g_in; }
@@ -133,6 +139,7 @@ EXPORT(w_perft) uint32_t w_perft(int depth) {
 // (0 = sem lance legal, -1 = FEN inválido).
 EXPORT(w_analyze) int w_analyze(int depth, int movetime_ms, int multipv) {
   Position pos;
+  if (g_com_rede) pos.attach(&g_rede);  // ligada antes do FEN, que mantém a rede
   if (!load(pos)) return -1;
 
   // Tabela de transposição zerada a cada análise: o resultado de uma posição não depende do que foi analisado antes

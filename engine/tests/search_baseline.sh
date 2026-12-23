@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Uso: search_baseline.sh <motor> [--record]
+# Uso: search_baseline.sh <motor> [check|--record] [rede]
+# Sem "rede", a avaliação clássica (search_baseline.txt). Com "rede", a rede embutida (search_baseline_rede.txt), que é também
+# a referência do motor do site. Rede nova: regrave com "--record rede".
 # A busca é determinística: com profundidade fixa, o lance escolhido e o número
 # de nós são sempre os mesmos. Este teste compara com os valores gravados em
 # search_baseline.txt e pega qualquer mudança ACIDENTAL na busca (por exemplo,
@@ -9,7 +11,9 @@ set -u
 
 engine="$1"
 mode="${2:-check}"
+eval_file="<empty>"
 file="$(dirname "$0")/search_baseline.txt"
+if [[ "${3:-}" == "rede" ]]; then eval_file="<embutida>"; file="$(dirname "$0")/search_baseline_rede.txt"; fi
 
 positions=(
   "startpos;rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1;7"
@@ -22,8 +26,7 @@ positions=(
 
 measure() {  # fen, profundidade -> "lance;nós"
   local out
-  # Avaliação clássica: os números não mudam quando a rede muda, e o motor do site (WebAssembly) confere com eles.
-  out="$(printf 'setoption name EvalFile value <empty>\nposition fen %s\ngo depth %s\n' "$1" "$2" | "${engine}")"
+  out="$(printf 'setoption name EvalFile value %s\nposition fen %s\ngo depth %s\n' "${eval_file}" "$1" "$2" | "${engine}")"
   local best nodes
   best="$(printf '%s\n' "${out}" | awk '/^bestmove/ {print $2}')"
   nodes="$(printf '%s\n' "${out}" | grep -E "^info depth $2 " | head -1 | sed -n 's/.* nodes \([0-9]*\).*/\1/p')"

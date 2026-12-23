@@ -105,6 +105,8 @@ add_test(NAME uci_tactics
          COMMAND bash ${CMAKE_SOURCE_DIR}/tests/uci_tactics.sh $<TARGET_FILE:chess_engine>)
 add_test(NAME search_baseline
          COMMAND bash ${CMAKE_SOURCE_DIR}/tests/search_baseline.sh $<TARGET_FILE:chess_engine>)
+add_test(NAME search_baseline_rede
+         COMMAND bash ${CMAKE_SOURCE_DIR}/tests/search_baseline.sh $<TARGET_FILE:chess_engine> check rede)
 add_test(NAME perft_full
          COMMAND bash ${CMAKE_SOURCE_DIR}/tests/perft.sh $<TARGET_FILE:chess_engine> full)
 

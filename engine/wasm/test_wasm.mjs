@@ -52,9 +52,9 @@ check('aplicar lance ilegal', w.w_apply(), -1);
 check('material início', call('w_material', START), 0);
 check('material sem a dama branca', call('w_material', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNB1KBNR w KQkq - 0 1'), -9);
 
-// 3) a busca tem que dar o MESMO lance e o MESMO número de nós do motor nativo
+// 3) a busca tem que dar o MESMO lance e o MESMO número de nós do motor nativo com a mesma rede
 //    (igualdade de nós é o que denunciaria corrupção de memória, por exemplo pilha pequena)
-const baseline = readFileSync(path.join(here, '../tests/search_baseline.txt'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#'));
+const baseline = readFileSync(path.join(here, '../tests/search_baseline_rede.txt'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#'));
 for (const line of baseline) {
   const [name, fen, depth, best, nodes] = line.split(';');
   const t0 = performance.now();

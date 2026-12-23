@@ -1,0 +1,11 @@
+motor do site (WebAssembly com -msimd128): rede contra classica, mesma busca (5636c9d + wasm_api), movetime 100 ms, sem livro do app, livro UHO_Lichess_4852_v1.epd, semente 1, 200 partidas, concorrencia 4
+estouros de tempo, lances ilegais ou quedas: 0
+Results of rede vs classica (120+1, NULL, NULL, UHO_Lichess_4852_v1.epd):
+Elo: 149.26 +/- 41.30, nElo: 197.63 +/- 48.15
+LOS: 100.00 %, DrawRatio: 26.00 %, PairsRatio: 5.73
+Games: 200, Wins: 109, Losses: 28, Draws: 63, Points: 140.5 (70.25 %)
+Ptnml(0-2): [1, 10, 26, 33, 30], WL/DD Ratio: 1.60
+--------------------------------------------------
+Finished match
+Total Time: 00:04:45 (hours:minutes:seconds)
+
