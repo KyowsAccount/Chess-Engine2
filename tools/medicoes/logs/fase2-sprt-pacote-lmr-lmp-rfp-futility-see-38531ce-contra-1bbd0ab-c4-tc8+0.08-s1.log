@@ -1,0 +1,13 @@
+novo=38531ce antigo=1bbd0ab tc=8+0.08 concorrencia=4 livro=UHO_Lichess_4852_v1.epd semente=1 sprt=[0,5] teto=12000
+estouros de tempo, lances ilegais ou quedas: 0
+Results of novo vs antigo (8+0.08, NULL, 16MB, UHO_Lichess_4852_v1.epd):
+Elo: 390.74 +/- 44.06, nElo: 628.45 +/- 33.47
+LOS: 100.00 %, DrawRatio: 6.76 %, PairsRatio: 192.00
+Games: 414, Wins: 349, Losses: 14, Draws: 51, Points: 374.5 (90.46 %)
+Ptnml(0-2): [0, 1, 14, 48, 144], WL/DD Ratio: 13.00
+LLR: 2.96 (100.4%) (-2.94, 2.94) [0.00, 5.00]
+--------------------------------------------------
+SPRT ([0.00, 5.00]) completed - H1 was accepted
+Finished match
+Total Time: 00:27:06 (hours:minutes:seconds)
+

@@ -1,25 +1,41 @@
 # ADR 0005: o contrato do arquivo de pesos da rede
 
-**Status:** **aberto**, nenhuma decisão tomada · **Data:** 2026-12-20 · **Quem decide:** usuário, na Fase 3
+**Status:** aceito em 2026-12-22 · **Data da proposta:** 2026-12-20
 
 ## Contexto
-O arquivo de pesos é a verdadeira interface entre o motor e o treinador, e nenhum dos ADRs 0001 a 0004 o define. Sem ele, não dá para escrever o código de inferência nem o treinador. O ADR 0004 adia só a escolha da ferramenta de treino; este contrato precisa existir antes de qualquer código de inferência, e vale para as três ferramentas.
+O arquivo de pesos é a interface entre o treinador (`tools/nnue/train.py`) e o motor (`engine/src/nnue.cpp`). Os dois precisam calcular **o mesmo inteiro** para a mesma posição.
 
-## O que precisa ser decidido (e o que impede decidir hoje)
-| Ponto | Estado |
-|---|---|
-| Camadas e tamanho da entrada: `(768 → N)×2 → 1`, com N a escolher | N depende da medição de velocidade (ADR 0004) |
-| Ativação (CReLU ou SCReLU) | sem fonte primária lida |
-| Quantização: constantes QA, QB e SCALE | **não verificadas** (`docs/research/fase-5/nnue-arquitetura-treino.md`); o que se leu foi 127/64/400 num modelo secundário |
-| Cabeçalho: número mágico, versão, identificador da arquitetura, tamanhos, constantes de quantização, SHA-256 dos pesos | a definir |
-| Carregamento: embutido no executável ou arquivo externo; como o WebAssembly o recebe | a definir |
-| Opção UCI (`EvalFile`) e o que acontece sem arquivo | a definir; a rede **não pode ser estado global escondido** |
-| Efeito no `bench` | a avaliação clássica continua sendo a padrão até a rede vencer em SPRT |
+## Arquitetura
+`(768 → N)×2 → 1`, ativação SCReLU. Uma característica por (cor relativa, tipo de peça, casa), vista de cada lado:
 
-## Verificação exigida
-Existem hoje o espelho em Python da avaliação clássica (`tools/avaliacao/modelo.py`) e o código C++ dela. A inferência da rede terá um segundo espelho no treinador, e **os dois têm de bater bit a bit**. Critério: um verificador em Python lê o arquivo de pesos, calcula a saída de um conjunto fixo de posições em aritmética inteira e compara com um arquivo de valores de referência (golden) gerado pelo C++.
+`índice = (peça_da_outra_cor ? 384 : 0) + (tipo − 1)·64 + casa`, onde a visão das pretas espelha a casa (`casa ^ 56`) e troca a cor relativa. Tipo: peão 1 … rei 6.
 
-## Passos
-1. Ler a documentação do Stockfish sobre o formato `.nnue` e a do Bullet **antes** de fixar a quantização (cuidado de licença: descrever, não copiar).
-2. Fixar o layout e escrever o verificador em Python.
-3. Só então a inferência em C++.
+## Arquivo (little-endian)
+| Campo | Tipo | Valor |
+|---|---|---|
+| mágico | 4 bytes | `MNUE` |
+| versão | u32 | 1 |
+| entradas | u32 | 768 |
+| N | u32 | neurônios por perspectiva |
+| QA, QB, SCALE | i32 ×3 | 255, 64, e a escala medida nos dados |
+| pesos de entrada | i16 ×768·N | característica por característica (coluna de N valores) |
+| viés de entrada | i16 ×N | escala QA |
+| pesos de saída | i16 ×2N | primeiro a perspectiva de quem joga; escala QB, \|w\| ≤ 127 |
+| viés de saída | i32 | escala QA·QB |
+| soma de verificação | u64 | FNV-1a de todos os bytes anteriores |
+
+## Inferência (inteiros, divisão truncada para zero como em C++)
+```
+soma  = Σ screlu(us[i])·w[i] + Σ screlu(them[i])·w[N+i]      screlu(v) = clamp(v, 0, QA)²
+saida = (soma / QA + vies) · SCALE / (QA · QB)              centipeões, do lado a jogar
+```
+Cada perspectiva soma em `int32` (com N ≤ 256 e `|w| ≤ 127` o máximo é 2,11·10⁹ < 2³¹); o total é `int64`.
+
+## Carregamento
+Opção UCI `EvalFile`: caminho de um arquivo `.mnue`, ou vazio para a avaliação clássica. A rede é um objeto explícito ligado à posição (ADR 0001). Arquivo inválido (mágico, versão, tamanho ou soma errados) é recusado com `info string` e a avaliação não muda. Enquanto a rede não vencer no SPRT, o padrão continua sendo a avaliação clássica, e o `bench` não muda.
+
+## Verificação
+`tools/nnue/verificar.py` calcula a saída inteira em Python para um conjunto fixo de FENs e o teste compara com o `eval` do motor carregado com a mesma rede.
+
+## Consequências
+- Trocar N ou a escala não muda o código; baldes de rei ou de saída exigem versão 2 do formato.

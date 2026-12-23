@@ -89,6 +89,7 @@ void Position::put_piece(Piece pc, Square s) {
   board_[s] = pc;
   by_type_[type_of(pc)] |= bit(s);
   by_color_[color_of(pc)] |= bit(s);
+  if (net_) net_->add(acc_, pc, s);
 }
 
 void Position::remove_piece(Square s) {
@@ -97,6 +98,7 @@ void Position::remove_piece(Square s) {
   by_type_[type_of(pc)] ^= bit(s);
   by_color_[color_of(pc)] ^= bit(s);
   board_[s] = NO_PIECE;
+  if (net_) net_->sub(acc_, pc, s);
 }
 
 void Position::move_piece(Square from, Square to) {
@@ -107,6 +109,18 @@ void Position::move_piece(Square from, Square to) {
   by_color_[color_of(pc)] ^= both;
   board_[to] = pc;
   board_[from] = NO_PIECE;
+  if (net_) {
+    net_->sub(acc_, pc, from);
+    net_->add(acc_, pc, to);
+  }
+}
+
+void Position::attach(const nnue::Network* net) {
+  net_ = net;
+  if (!net_) return;
+  net_->reset(acc_);
+  for (Square s = 0; s < 64; ++s)
+    if (board_[s] != NO_PIECE) net_->add(acc_, board_[s], s);
 }
 
 Bitboard Position::attackers_to(Square s, Bitboard occ) const {
@@ -206,6 +220,7 @@ bool Position::set_fen(const std::string& fen) {
   p.halfmove_ = halfmove;
   p.fullmove_ = fullmove;
   p.key_ = p.compute_key();
+  p.attach(net_);  // um FEN novo não desliga a rede
   *this = p;
   return true;
 }

@@ -4,6 +4,7 @@
 #include <string>
 
 #include "bitboard.h"
+#include "nnue.h"
 #include "types.h"
 
 namespace chess {
@@ -65,11 +66,19 @@ class Position {
   void do_null_move(StateInfo& st);
   void undo_null_move(const StateInfo& st);
 
+  // Liga (ou desliga, com nullptr) a rede de avaliação: o acumulador passa a acompanhar cada lance, como a chave Zobrist
+  // (ADR 0001). A rede tem de viver mais que a posição e suas cópias.
+  void attach(const nnue::Network* net);
+  const nnue::Network* net() const { return net_; }
+  const nnue::Accumulator& accumulator() const { return acc_; }
+
  private:
   void put_piece(Piece pc, Square s);
   void remove_piece(Square s);
   void move_piece(Square from, Square to);
 
+  nnue::Accumulator acc_{};
+  const nnue::Network* net_ = nullptr;
   uint64_t key_ = 0;
   Piece board_[64] = {};
   Bitboard by_type_[8] = {};

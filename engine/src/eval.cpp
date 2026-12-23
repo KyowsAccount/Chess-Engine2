@@ -121,6 +121,7 @@ int terms(const Position& pos, Sink& sink) {
 }  // namespace
 
 int evaluate(const Position& pos) {
+  if (const nnue::Network* net = pos.net()) return net->evaluate(pos.accumulator(), pos.side_to_move());  // ADR 0005
   ScoreSink sink;
   const int phase = std::min(terms(pos, sink), 24);
   const int score = (sink.mg * phase + sink.eg * (24 - phase)) / 24;

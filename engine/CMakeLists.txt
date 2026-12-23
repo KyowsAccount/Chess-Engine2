@@ -15,11 +15,23 @@ add_compile_options(-Wall -Wextra)
 find_package(Threads REQUIRED)
 set(CMAKE_CXX_FLAGS_RELEASE "-O3 -DNDEBUG")
 
+# MinGW: as bibliotecas vão dentro do executável. Sem isso ele carrega a libstdc++ que estiver primeiro no PATH (a do Git,
+# por exemplo) e cai ao abrir um arquivo, como o do EvalFile.
+if(MINGW)
+  add_link_options(-static)
+endif()
+
+# A rede (ADR 0005) usa AVX2 quando ligado; sem ele o mesmo código calcula os mesmos inteiros, só mais devagar.
+option(CHESS_AVX2 "Compila a rede com AVX2 (a CPU precisa ter AVX2)" ON)
+if(CHESS_AVX2 AND CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
+  set_source_files_properties(src/nnue.cpp PROPERTIES COMPILE_FLAGS "-mavx2")
+endif()
+
+set(CHESS_CORE src/bitboard.cpp src/position.cpp src/movegen.cpp src/nnue.cpp)
+
 add_executable(chess_engine
   src/main.cpp
-  src/bitboard.cpp
-  src/position.cpp
-  src/movegen.cpp
+  ${CHESS_CORE}
   src/perft.cpp
   src/eval.cpp
   src/search.cpp
@@ -31,13 +43,20 @@ target_link_libraries(chess_engine PRIVATE Threads::Threads)
 # Fuzzing em processo (Fase 5): partidas aleatórias, FENs corrompidos e buscas curtas, conferindo invariantes da Position.
 add_executable(fuzz
   tests/fuzz.cpp
-  src/bitboard.cpp
-  src/position.cpp
-  src/movegen.cpp
+  ${CHESS_CORE}
   src/eval.cpp
   src/search.cpp
 )
 target_link_libraries(fuzz PRIVATE Threads::Threads)
+
+# Gera posições de autojogo para treinar a rede (ADR 0003). Ferramenta à parte: não entra no motor nem no site.
+add_executable(datagen
+  datagen/datagen.cpp
+  ${CHESS_CORE}
+  src/eval.cpp
+  src/search.cpp
+)
+target_link_libraries(datagen PRIVATE Threads::Threads)
 
 # Só neste alvo: comportamento indefinido vira parada imediata (modo trap, sem biblioteca de execução, então liga também no
 # MinGW) e a libstdc++ confere os índices dos contêineres. O Release define NDEBUG, que desliga os assert. O ASan (memória)
@@ -59,8 +78,11 @@ enable_testing()
 add_executable(history_test tests/history_test.cpp)
 add_test(NAME history COMMAND history_test)
 
-add_executable(see_test tests/see_test.cpp src/bitboard.cpp src/position.cpp src/movegen.cpp)
+add_executable(see_test tests/see_test.cpp ${CHESS_CORE})
 add_test(NAME see COMMAND see_test)
+
+add_executable(nnue_test tests/nnue_test.cpp ${CHESS_CORE})
+add_test(NAME nnue COMMAND nnue_test)
 # A soma de verificação das chaves da rodada confere a reprodutibilidade (mesma semente, mesmo resultado, em qualquer PC).
 # Mudar o fuzzer, o corpus ou o gerador de números aleatórios muda a soma: reconferir e atualizar aqui.
 add_test(NAME fuzz_curto COMMAND fuzz 300000 1)

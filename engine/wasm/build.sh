@@ -9,7 +9,7 @@ mkdir -p build-wasm
 "${CXX:-clang++-18}" --target="${TARGET:-wasm32-wasi}" --sysroot="${SYSROOT:-/usr}" -stdlib=libc++ -std=c++17 -O2 -DNDEBUG \
   -fno-exceptions -fno-rtti -Wall -Wextra -mexec-model=reactor \
   -Wl,--no-entry -Wl,--strip-all -Wl,-z,stack-size=8388608 -Wl,--initial-memory=33554432 \
-  engine/src/bitboard.cpp engine/src/position.cpp engine/src/movegen.cpp \
+  engine/src/bitboard.cpp engine/src/position.cpp engine/src/movegen.cpp engine/src/nnue.cpp \
   engine/src/eval.cpp engine/src/search.cpp engine/wasm/wasm_api.cpp \
   -o build-wasm/engine.wasm
 ls -la build-wasm/engine.wasm | awk '{print "engine.wasm:", $5, "bytes"}'

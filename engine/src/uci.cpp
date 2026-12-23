@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
+#include <memory>
 #include <mutex>
 #include <sstream>
 #include <string>
@@ -15,6 +16,7 @@
 
 #include "eval.h"
 #include "movegen.h"
+#include "nnue.h"
 #include "perft.h"
 #include "position.h"
 #include "search.h"
@@ -41,6 +43,7 @@ constexpr int64_t EMERGENCY_DEPTH3_MS = 100;
 
 constexpr int MAX_MULTIPV = 256;
 int g_multipv = 1;  // opção MultiPV; só a thread principal lê e escreve
+std::unique_ptr<nnue::Network> g_net;  // opção EvalFile; nullptr = avaliação clássica. Trocada só com a busca parada
 constexpr int MAX_HASH_MB = 1024;
 
 // ---------------------------------------------------------------------------
@@ -292,6 +295,7 @@ bool cmd_position(Position& pos, std::vector<uint64_t>& history, std::istringstr
   }
 
   Position next;
+  next.attach(pos.net());  // a posição nova usa a mesma rede
   if (!next.set_fen(fen)) {
     out("info string erro: FEN invalido");
     return false;
@@ -323,6 +327,23 @@ bool cmd_position(Position& pos, std::vector<uint64_t>& history, std::istringstr
   pos = next;
   history = keys;
   return true;
+}
+
+// "setoption name EvalFile value <arquivo>": troca a avaliação pela rede (ADR 0005). Vazio volta à clássica. Arquivo
+// recusado não muda nada. As notas guardadas na tabela de transposição são da avaliação antiga, então ela é limpa.
+void set_eval_file(const std::string& path) {
+  if (path.empty() || path == "<empty>") {
+    g_net.reset();
+  } else {
+    auto net = std::make_unique<nnue::Network>();
+    const std::string error = net->load(path);
+    if (!error.empty()) {
+      out("info string erro: EvalFile: " + error);
+      return;
+    }
+    g_net = std::move(net);
+  }
+  tt_clear();
 }
 
 // "setoption name <nome> [value <valor>]". O nome não diferencia maiúsculas.
@@ -364,6 +385,8 @@ void cmd_setoption(std::istringstream& is) {
     tt_clear();
   } else if (name == "ponder") {
     g_ponder = (value == "true");
+  } else if (name == "evalfile") {
+    set_eval_file(value);
   } else {
     out("info string erro: opcao desconhecida: " + shown_name);
   }
@@ -391,6 +414,7 @@ void cmd_bench(std::istringstream& is) {
   const auto t0 = std::chrono::steady_clock::now();
   for (const char* fen : FENS) {
     Position p;
+    p.attach(g_net.get());
     p.set_fen(fen);
     tt_clear();
     Limits lim;
@@ -494,11 +518,13 @@ void uci_loop() {
       out("option name Clear Hash type button");
       out("option name Ponder type check default false");
       out("option name Move Overhead type spin default " + std::to_string(DEFAULT_MOVE_OVERHEAD_MS) + " min 0 max 5000");
+      out("option name EvalFile type string default <empty>");
       out("uciok");
     } else if (cmd == "setoption") {
       // A tabela de transposição (e as outras opções) não podem mudar com a busca lendo: para e espera antes.
       session.stop_and_join();
       cmd_setoption(is);
+      pos.attach(g_net.get());
     } else if (cmd == "ucinewgame") {
       session.stop_and_join();
       pos.set_fen(START_FEN);
