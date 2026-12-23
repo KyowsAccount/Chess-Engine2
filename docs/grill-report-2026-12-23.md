@@ -96,7 +96,7 @@ O que rende mais por hora é o CI (item 6) e o teste do `datagen` (18): juntos c
 
 ## Confiança
 
-- Alta nos itens consertados que foram executados. Não testados: a falha de disco (5), o sanitizers (2) e o `verify.sh` inteiro (os testes de app dele rodaram um a um; o script recompila `build/`, que estava em uso).
+- Alta nos itens consertados que foram executados. O `verify.sh` rodou depois da geração até antes do juiz em Rust, sem falha (`ctest` 11/11, WebAssembly, app e navegador). A parte em Rust não roda neste PC porque não há `cargo`. Não testados: a falha de disco (5) e o sanitizers (2).
 - Média nos abertos: saíram de leitura do código.
 
 ## Fixing Plan
