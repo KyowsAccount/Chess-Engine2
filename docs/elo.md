@@ -59,7 +59,7 @@ Livro de aberturas do Lichess (Elo ≥ 2300): −7 (IC −35 a +21) em 400 parti
 | Marco | Critério | Estado |
 |---|---|---|
 | M1 | +150 Elo sobre a Fase 0 (busca) | **cumprido** (2026-12-23): +564 ±115 contra `66cbe2f` em 200 partidas (ver "M1" no fim) |
-| M2 | NNUE própria vence a avaliação clássica no SPRT | em andamento: inferência, datagen e treinador prontos; nenhuma rede treinada com dados de verdade |
+| M2 | NNUE própria vence a avaliação clássica no SPRT | **cumprido** (2026-12-23): +246 ±35 em 426 partidas (ver "Fase 3") |
 | M3 | Empata ou vence 1.000 partidas contra Stockfish a 2800 | não começou (hoje ≈ 2600, uns 200 abaixo) |
 | M4 | A menos de 100 Elo do Stockfish 19 completo, mesma máquina e tempo | não começou |
 | M5 | Vence os bots mais fortes do chess.com | não começou |
@@ -107,6 +107,16 @@ O verificador não cobre números sem hash (por exemplo, valores de artigos). A 
 | **Combinado** (média ponderada pelo inverso da variância) | 200 partidas | | | **≈ 2600 ±46** |
 
 A Fase 0 deu ≈ 2018 ±50 em outro computador, então a diferença mistura o motor e a máquina.
+
+## Fase 3: a rede NNUE (2026-12-23)
+
+Primeira rede própria, `(768 → 64)×2 → 1`, treinada com 10.087.025 posições (`engine/nets/README.md`). SPRT `[0, 5]`, mesmo binário nos dois lados (`052c275`), só o lado novo com a rede, 8+0,08, 4 em paralelo, livro UHO, semente 1:
+
+| Teste | Resultado | Partidas | Decisão |
+|---|---|---|---|
+| `mapinguari-g1.mnue` contra a avaliação clássica | **+246 ±35 Elo**, LLR 2,95 em (−2,94; 2,94), 305 V, 45 D, 76 E, Ptnml [2, 7, 40, 57, 107], 0 estouros | 426 | **aceito (H1)** |
+
+Log: `tools/medicoes/logs/fase3-sprt-nnue-n64-052c275-contra-052c275-c4-tc8+0.08-s1.log`. Na mesma máquina e posição, o motor busca 3,35 milhões de nós por segundo com a rede e 2,46 milhões sem (`bench 13`). O ganho medido é contra o próprio motor, e o ponto estimado de um SPRT que para cedo vem inflado.
 
 ## Fase 4: aprender com as pessoas (2026-12-23)
 

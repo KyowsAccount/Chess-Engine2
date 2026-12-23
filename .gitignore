@@ -19,3 +19,4 @@ config.json
 *.nnue
 *.npz
 autojogo-*.txt
+!engine/nets/*.mnue
