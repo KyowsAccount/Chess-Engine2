@@ -40,6 +40,13 @@ add_executable(chess_engine
 
 target_link_libraries(chess_engine PRIVATE Threads::Threads)
 
+# A rede padrão vai dentro do executável (nets/README.md). Trocar o arquivo refaz o header.
+set(ENTRADA ${CMAKE_SOURCE_DIR}/nets/mapinguari-g1.mnue)
+set(SAIDA ${CMAKE_BINARY_DIR}/gerado/rede_embutida.h)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${ENTRADA})
+include(cmake/embutir.cmake)
+target_include_directories(chess_engine PRIVATE ${CMAKE_BINARY_DIR}/gerado)
+
 # Fuzzing em processo (Fase 5): partidas aleatórias, FENs corrompidos e buscas curtas, conferindo invariantes da Position.
 add_executable(fuzz
   tests/fuzz.cpp

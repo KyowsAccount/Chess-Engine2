@@ -296,7 +296,8 @@ def opcoes_anunciadas(e):
     e.read_until(lambda l: l == "uciok", T)
     for opt in ("option name Hash type spin", "option name Clear Hash type button",
                 "option name Ponder type check default false",
-                "option name Move Overhead type spin default 30 min 0 max 5000"):
+                "option name Move Overhead type spin default 30 min 0 max 5000",
+                "option name EvalFile type string default <embutida>"):
         ok(e.mentions(opt), "uci não anuncia: " + opt)
     e.send("setoption name Clear Hash")
     e.send("setoption name Move Overhead value 100")
@@ -506,6 +507,7 @@ def rede_do_evalfile_entra_na_avaliacao(e):
         return int(linha.split()[2])
 
     sem_dama = "rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+    e.send("setoption name EvalFile value <empty>")
     classica = nota(sem_dama)
     n = 16
     corpo = struct.pack("<4sIIIiii", b"MNUE", 1, 768, n, 255, 64, 400) + bytes(2 * 771 * n) + struct.pack("<i", 255 * 64)
@@ -523,7 +525,33 @@ def rede_do_evalfile_entra_na_avaliacao(e):
         ok(nota(sem_dama) == classica, "EvalFile <empty> não voltou à avaliação clássica")
 
 
-TESTS = [rede_do_evalfile_entra_na_avaliacao, fen_com_excesso_de_pecas, fen_com_byte_nulo, bom_antes_de_uci, go_com_argumento_ruim, go_nodes, go_mate, go_searchmoves,
+def rede_embutida_e_o_padrao(e):
+    # Sem nenhum setoption, o motor avalia com a rede que vai dentro do executável: a mesma de engine/nets/.
+    fen = "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"
+    arquivo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "nets", "mapinguari-g1.mnue")
+
+    def nota(*comandos):
+        for comando in comandos:
+            e.send(comando)
+        e.send("eval")
+        linha = e.read_until(lambda l: l.startswith("eval static"), T)
+        ok(linha is not None, "sem resposta ao eval")
+        return int(linha.split()[2])
+
+    inicial = nota()  # antes de qualquer "position"
+    padrao = nota("position fen %s" % fen)
+    classica = nota("setoption name EvalFile value <empty>")
+    do_arquivo = nota("setoption name EvalFile value %s" % arquivo)
+    de_volta = nota("setoption name EvalFile value <empty>", "setoption name EvalFile value <embutida>")
+    partida_nova = nota("ucinewgame")
+    ok(padrao == do_arquivo, "o padrão deu %d e o arquivo da rede dá %d" % (padrao, do_arquivo))
+    ok(padrao != classica, "o padrão é igual à clássica (%d)" % classica)
+    ok(de_volta == padrao, "EvalFile <embutida> não voltou à rede (%d contra %d)" % (de_volta, padrao))
+    ok(partida_nova == inicial, "ucinewgame mudou a avaliação inicial (%d contra %d)" % (partida_nova, inicial))
+    ok(not e.mentions("info string erro"), "o motor reclamou da rede")
+
+
+TESTS = [rede_embutida_e_o_padrao, rede_do_evalfile_entra_na_avaliacao, fen_com_excesso_de_pecas, fen_com_byte_nulo, bom_antes_de_uci, go_com_argumento_ruim, go_nodes, go_mate, go_searchmoves,
          go_movetime_enorme_nao_estoura, movetime_curto_nao_estoura_com_muitas_damas, relogio_de_300_ms_responde_rapido, limite_minusculo_devolve_lance_legal, go_ponder, bestmove_leva_o_lance_de_ponder_so_com_a_opcao, position_invalido, position_com_lance_em_maiusculas,
          setoption_hash_durante_busca, setoption_invalido, opcoes_anunciadas, perft_com_limite, bench_determinista,
          regra_mate_no_lance_100, regra_peao_zera_o_relogio, regra_afogamento_nao_e_mate, regra_mate_vindo_da_tt,
@@ -543,6 +571,10 @@ def main():
     failures = 0
     for test in TESTS:
         e = Engine(sys.argv[1])
+        # As regras de busca foram calibradas (lances e limites de nós) com a avaliação clássica. Com a rede, o mate em 2 de
+        # Morphy some: é zugzwang, e o lance nulo corta a linha porque passar a vez não perderia.
+        if test.__name__.startswith("regra_"):
+            e.send("setoption name EvalFile value <empty>")
         try:
             test(e)
             print("OK    " + test.__name__)

@@ -28,7 +28,8 @@ def read(path):
 
 
 def static_evals(engine, fens, net):
-    script = (f"setoption name EvalFile value {net}\n" if net else "") + "".join(f"position fen {f}\neval\n" for f in fens) + "quit\n"
+    # "<empty>" pede a clássica: sem setoption o motor usaria a rede embutida
+    script = f"setoption name EvalFile value {net or '<empty>'}\n" + "".join(f"position fen {f}\neval\n" for f in fens) + "quit\n"
     out = subprocess.run([engine], input=script, capture_output=True, text=True, timeout=3600).stdout.splitlines()
     errors = [l for l in out if l.startswith("info string erro")]
     values = [int(l.split()[2]) for l in out if l.startswith("eval static")]

@@ -22,7 +22,8 @@ positions=(
 
 measure() {  # fen, profundidade -> "lance;nós"
   local out
-  out="$(printf 'position fen %s\ngo depth %s\n' "$1" "$2" | "${engine}")"
+  # Avaliação clássica: os números não mudam quando a rede muda, e o motor do site (WebAssembly) confere com eles.
+  out="$(printf 'setoption name EvalFile value <empty>\nposition fen %s\ngo depth %s\n' "$1" "$2" | "${engine}")"
   local best nodes
   best="$(printf '%s\n' "${out}" | awk '/^bestmove/ {print $2}')"
   nodes="$(printf '%s\n' "${out}" | grep -E "^info depth $2 " | head -1 | sed -n 's/.* nodes \([0-9]*\).*/\1/p')"

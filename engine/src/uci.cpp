@@ -19,6 +19,7 @@
 #include "nnue.h"
 #include "perft.h"
 #include "position.h"
+#include "rede_embutida.h"  // gerado pelo CMake a partir de engine/nets/
 #include "search.h"
 
 namespace chess {
@@ -329,11 +330,22 @@ bool cmd_position(Position& pos, std::vector<uint64_t>& history, std::istringstr
   return true;
 }
 
-// "setoption name EvalFile value <arquivo>": troca a avaliação pela rede (ADR 0005). Vazio volta à clássica. Arquivo
-// recusado não muda nada. As notas guardadas na tabela de transposição são da avaliação antiga, então ela é limpa.
+// A rede que vai dentro do executável: é a avaliação padrão.
+void use_embedded_net() {
+  auto net = std::make_unique<nnue::Network>();
+  const std::string error = net->load_bytes(REDE_EMBUTIDA, sizeof(REDE_EMBUTIDA));
+  if (error.empty()) g_net = std::move(net);
+  else out("info string erro: rede embutida: " + error);
+}
+
+// "setoption name EvalFile value <arquivo>": troca a avaliação pela rede do arquivo (ADR 0005). Vazio volta à clássica,
+// "<embutida>" à rede padrão. Arquivo recusado não muda nada. As notas guardadas na tabela de transposição são da
+// avaliação antiga, então ela é limpa.
 void set_eval_file(const std::string& path) {
   if (path.empty() || path == "<empty>") {
     g_net.reset();
+  } else if (path == "<embutida>") {
+    use_embedded_net();
   } else {
     auto net = std::make_unique<nnue::Network>();
     const std::string error = net->load(path);
@@ -484,11 +496,14 @@ void cmd_go(const Position& pos, const std::vector<uint64_t>& history, bool pos_
 
 void uci_bench(const std::string& args) {
   std::istringstream is(args);
+  use_embedded_net();
   cmd_bench(is);
 }
 
 void uci_loop() {
+  use_embedded_net();
   Position pos;
+  pos.attach(g_net.get());
   pos.set_fen(START_FEN);
   std::vector<uint64_t> history;  // chaves das posições anteriores à atual, na partida em curso
   bool pos_valid = true;          // false depois de um "position" recusado, até chegar um válido
@@ -518,7 +533,7 @@ void uci_loop() {
       out("option name Clear Hash type button");
       out("option name Ponder type check default false");
       out("option name Move Overhead type spin default " + std::to_string(DEFAULT_MOVE_OVERHEAD_MS) + " min 0 max 5000");
-      out("option name EvalFile type string default <empty>");
+      out("option name EvalFile type string default <embutida>");
       out("uciok");
     } else if (cmd == "setoption") {
       // A tabela de transposição (e as outras opções) não podem mudar com a busca lendo: para e espera antes.

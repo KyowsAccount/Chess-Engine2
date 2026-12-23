@@ -15,7 +15,8 @@ g++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -D_
 "$out/fuzz_asan" "$n" 1
 
 # Corrida de dados: busca longa e troca do Hash no meio dela (o achado F3 do relatório de 17/12, que só o TSan prova).
-g++ -std=c++17 -O1 -g -fsanitize=thread -pthread engine/src/*.cpp -o "$out/motor_tsan"
+cmake -DENTRADA=engine/nets/mapinguari-g1.mnue -DSAIDA="$out/gerado/rede_embutida.h" -P engine/cmake/embutir.cmake
+g++ -std=c++17 -O1 -g -fsanitize=thread -pthread -I"$out/gerado" engine/src/*.cpp -o "$out/motor_tsan"
 { printf 'position startpos\ngo infinite\n'; sleep 2; printf 'setoption name Hash value 8\n'; sleep 1; printf 'stop\nquit\n'; } \
   | "$out/motor_tsan"
 echo "sanitizers: sem erro"

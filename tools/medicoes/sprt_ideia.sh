@@ -4,8 +4,8 @@
 # Log completo, PGN e config.json (para retomar) em build/sprt/<nome>/; o resumo vai para tools/medicoes/logs/.
 # Retomar um teste interrompido: repetir o mesmo comando.
 # Protocolo fixo da Fase 2: 8+0,08, 5 em paralelo, UHO, semente 1, [0, 5], teto de 6000 rodadas (12000 partidas).
-# EVAL_NOVO=rede.mnue: o lado "novo" joga com essa rede (mesmo commit nos dois lados mede só a avaliação); FASE=3 no
-# nome do resumo.
+# EVAL_NOVO=rede.mnue: o lado "novo" joga com essa rede e o "antigo" com a avaliação padrão do commit dele, ou seja,
+# a rede embutida (mesmo commit nos dois lados mede só a avaliação); FASE=3 no nome do resumo.
 # CONC=4 deixa núcleos livres para trabalhar durante o teste (o número entra no nome do resumo).
 set -euo pipefail
 conc="${CONC:-5}"
