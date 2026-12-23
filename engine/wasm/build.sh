@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Compila o motor para WebAssembly (build-wasm/engine.wasm).
-# Precisa de: clang-18, lld-18, libc++-18-dev-wasm32, libclang-rt-18-dev-wasm32 e wasi-libc
+# Precisa de: cmake (só para gerar o cabeçalho da rede), clang-18, lld-18, libc++-18-dev-wasm32, libclang-rt-18-dev-wasm32 e wasi-libc
 # (apt-get install -y lld-18 libc++-18-dev-wasm32 libclang-rt-18-dev-wasm32 wasi-libc).
 set -euo pipefail
 cd "$(dirname "$0")/../.."

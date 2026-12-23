@@ -1,0 +1,9 @@
+# 2026-12-23T08:30:18Z  int2 x int3, motor do site com a rede (commit 5bc6c28 mais o levels.js da árvore)
+# 200 partidas, tc 120+1, livro 8moves_v3.pgn (ordem aleatória, pareada), semente 8000, concorrencia 4
+estouros de tempo, lances ilegais ou quedas: 0
+Results of int2 vs int3 (120+1, NULL, NULL, 8moves_v3.pgn):
+Elo: -98.07 +/- 46.75, nElo: -107.24 +/- 48.15
+LOS: 0.00 %, DrawRatio: 37.00 %, PairsRatio: 0.31
+Games: 200, Wins: 60, Losses: 115, Draws: 25, Points: 72.5 (36.25 %)
+Ptnml(0-2): [32, 16, 37, 5, 10], WL/DD Ratio: 17.50
+--------------------------------------------------

@@ -8,28 +8,38 @@ Passagem de bastão entre sessões. Leia este arquivo antes de continuar; não r
 Pedido do usuário: fechar o que sobrou, construir as Fases 3 (rede NNUE) e 4 (aprender com partidas do Lichess) e fazer a Fase 6 (site). Fontes: o prompt "Mapinguari Chess Engine" do usuário e `docs/reflexao/fase-3.md`, `fase-4.md`, `fase-6.md`. A Fase 6 só termina quando o usuário aprovar as capturas de computador e celular.
 
 ### Estado atual
-- **Branch `mapinguari-v2/fases-3-4-6`**, só local: nada foi enviado ao GitHub nem publicado.
+- **Branch `mapinguari-v2/fases-3-4-6`** no GitHub (push autorizado). Sem merge na `main`, site não publicado. Dados de treino no Release `dados-nnue-g1` (52 arquivos conferidos por download anônimo). Os dados e o PyTorch já foram apagados do PC.
 - **Fase 2 (busca):** pacote de 5 ideias aceito (+390,7 ±44,1); **M1 cumprido** (+564 ±115 contra `66cbe2f`); escada contra o Stockfish 19 sem a rede: ≈ 2600 ±46.
 - **Fase 3 (NNUE): M2 cumprido.** Rede `engine/nets/mapinguari-g1.mnue` ((768→64)x2→1, 10.075.842 posições): SPRT +246,5 ±34,7 em 426 partidas. É o **padrão**, dentro do executável (`c40343a`); `setoption name EvalFile value <empty>` volta à clássica. Escada com a rede: **≈ 2730 ±43** (`docs/elo.md`). `bench` 74.119 (clássica 70.062); `bench 13` 1.987.736 (clássica 1.987.419).
 - **Fase 4 não terminada:** explorador de aberturas e 18 armadilhas com dados reais (Stockfish 19 confirmou 16). A política humana (item b) **não foi começada**.
-- **Fase 6:** site e app remodelados, Lighthouse 100 nos dois temas, `e2e_site` 31/31. **Falta a aprovação das capturas** (`build/telas/`). O motor do site é o antigo, sem a busca nova nem a rede.
+- **Fase 6:** site e app remodelados, Lighthouse 100 nos dois temas, `e2e_site` 31/31. O usuário **não aprovou** (nem recusou) o visual. As capturas em `build/telas/` foram apagadas a pedido; refazer se ele quiser ver.
+- **Motor do site com a rede (parado em 2026-12-23 a pedido: CPU a 90 °C):** o `engine.wasm` com a rede e `-msimd128` está commitado (`5bc6c28`): +149 ±41 contra o mesmo motor sem a rede, 100 ms por lance. **O app commitado ainda embute o motor antigo.** Só no disco, sem commit: `levels.js` (Avançado profundidade 6; Forte e Máximo 40), `main.js` (aviso de navegador antigo), `app/xadrez.html` e `docs/jogar.html` reconstruídos, textos em `docs/index.html`, `docs/forca.html`, ADR 0005 e `engine/nets/README.md`. **Não commitar esses sem os Elos novos.**
 - **grill:roast:** `docs/grill-report-2026-12-23.md`. **code-review:** uma passada na branch antes do grill e outra na mudança da rede como padrão; consertos da segunda em `e0c8c1a` (o `eval` das ferramentas de Texel usava a rede; CPU sem AVX2 caía).
 - **Como testar:** `cmake --build build` e `ctest --test-dir build` (11/11). App: `node app/test/e2e_site.cjs` e `scripts/verify.sh` (a parte em Rust não roda aqui: sem `cargo`; a última rodada do resto foi antes de `c40343a`).
 
 ### Próximo passo
-Perguntar duas coisas, em separado: (1) se o usuário aprova as capturas; (2) se apaga `C:\Users\<usuário>\Tools\mapinguari-temp` já ou só depois da política humana e da segunda rede. **"Aprovado" nas capturas não autoriza apagar.** A pasta tem 7,6 GB (venv do PyTorch, Node, navegadores, dados de treino, rótulos e a rede de 128); apagada, gerar os dados de novo leva horas. O resto de `Tools` existia antes.
-Antes de publicar o site: fazer o merge na `main`, porque a página de força manda o leitor aos registros em `tree/main/tools/medicoes` e os logs novos só estão nesta branch.
-Pendentes: segunda geração da rede (o `datagen` ainda rotula com a clássica); política humana; busca de verificação no lance nulo (zugzwang); delta pruning, aspiração + IIR, buckets na TT, históricos de continuação e capturas, singulares, ProbCut, correction history, Lazy SMP (só com autorização); CI; teste do `datagen` no `ctest`; M3 (1.000 partidas contra Stockfish 2800); pôr o motor novo no site (exige remedir os níveis); itens abertos do relatório do grill (o único `[HIGH]` aberto é a falta de CI; nenhum `[CRITICAL]`).
+Quando o usuário pedir para continuar (não rodar partidas sem ele pedir), falta para o site usar a rede:
+1. Medir Casual (contra SF 1400, 200 partidas, 25 min), Forte (SF 2800) e Máximo (SF 2900), 40 partidas cada, 30+3 (uns 40 min cada). Com `tools/medicoes/medir_nivel_fastchess.sh`; `CONCORRENCIA` 2 aquece menos e dobra o tempo. Placar fora de 25–75% pede outro adversário.
+2. Elos novos em `levels.js`, tabela do `docs/index.html` (inclusive "profundidade 6" e os dois itens de como foi medido), `niveis.md`, `elo.md`. Degraus já medidos com o motor novo (200 partidas cada, de cima para baixo): Amador −279 ±51 (contra Casual), Int III −63 ±40, Int II −98 ±47, Int I −186 ±47, Ini II −158 ±43, Ini I −191 ±45. Avançado: +31 ±56 contra SF 1800 (≈ 1830).
+3. `py app/build.py`, `test_wasm`, e2e e Lighthouse; commit e push.
+4. Apagar `C:\Users\<usuário>\Tools\mapinguari-temp` (1,3 GB: Playwright, Node, navegadores), que só serve ao passo 3, e a pasta `clone/` do scratchpad. O `npm-cache` do usuário já existia: não apagar.
+Antes de publicar o site: merge na `main` (a página de força aponta para registros em `tree/main/tools/medicoes`; quem baixa o repositório só recebe a rede depois do merge). Merge e publicação **não** foram autorizados.
+Pendentes: segunda geração da rede (o `datagen` ainda rotula com a clássica); política humana; busca de verificação no lance nulo (zugzwang); delta pruning, aspiração + IIR, buckets na TT, históricos de continuação e capturas, singulares, ProbCut, correction history, Lazy SMP (só com autorização); CI; teste do `datagen` no `ctest`; M3 (1.000 partidas contra Stockfish 2800); itens abertos do relatório do grill (o único `[HIGH]` aberto é a falta de CI; nenhum `[CRITICAL]`).
 
 ### O que funcionou
 - `tools/nnue/portao.py` e `verificar.py` medem pelo motor real; com 10 milhões de posições, N=64 leva ~6 s por época na RTX 3050.
 - `tools/medicoes/wac.py` como fumaça tática (1 milhão de nós: clássica 279/300, rede 282/300).
 - Teste local do app: `NODE_PATH` e `PLAYWRIGHT_BROWSERS_PATH` apontando para `Tools/mapinguari-temp/{node/node_modules,browsers}`.
+- Rótulos de lances (393, 5 partidas, referência Stockfish 19 d12): motor antigo d6 51,4% iguais, 29/53 erros, 12 alarmes falsos, 90 ms; novo d6 54,7%, 32/53, 6, 2,4 ms. `LABEL_DEPTH` fica 6.
+- Calibração do Avançado: novo d6 contra antigo d5 = 0 ±33 (200 partidas); d7 = +162.
 
 ### Não repetir
 - Compilar C++ sem `-static` e rodar pelo Git Bash → DLL errada (`0xC0000139`); o teste de mutação contava isso como sucesso.
 - Medir a "clássica" sem mandar `EvalFile <empty>` → mede a rede embutida. Testes calibrados (`search_baseline.sh`, `regra_*`) fixam a clássica.
 - N=128 com esses dados → sobreajusta depois da época 5 e não passa a N=64.
+- `option.Seed` fixa no fastchess → ele reenvia as opções a cada partida e todas repetem o mesmo sorteio (Amador empatava com Casual).
+- fastchess com `-config discard=true` → descarta os motores ("Need at least two engines").
+- Remedir nível por profundidade sem sondar → a busca nova poda mais: a mesma profundidade joga mais fraco.
 
 ### Erros em aberto
 - Com a rede, o mate em 2 de Morphy (`kbK5/pp6/1P6/8/8/8/8/R7 w`) não aparece: zugzwang cortado pelo lance nulo (desligado, o mate aparece).
@@ -39,7 +49,8 @@ Pendentes: segunda geração da rede (o `datagen` ainda rotula com a clássica);
 - Instalações só em `Tools\mapinguari-temp` e apagadas no fim (pedido do usuário).
 - Um SPRT único para o pacote de ideias de busca (escolha do usuário).
 - `--wdl` 0,4 fixo ao comparar N; N=64 (melhor validação que 128).
-- Rede como padrão e dentro do executável; o WebAssembly do site fica clássico até remedir os níveis.
+- Rede como padrão e dentro do executável; no site ela só entra junto com os Elos remedidos.
+- `-msimd128` no WebAssembly: dobra a velocidade; pede Chrome 91, Firefox 89 ou Safari 16.4.
 
 ### Detalhes importantes
 - Perguntar antes de: push de branch nova, PR, merge, publicar o site, Lazy SMP.

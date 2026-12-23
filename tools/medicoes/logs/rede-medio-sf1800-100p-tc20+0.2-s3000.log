@@ -1,0 +1,9 @@
+# 2026-12-23T08:28:36Z  medio x sf:1800, motor do site com a rede (commit 5bc6c28 mais o levels.js da árvore)
+# 100 partidas, tc 20+0.2, livro 8moves_v3.pgn (ordem aleatória, pareada), semente 3000, concorrencia 4
+estouros de tempo, lances ilegais ou quedas: 0
+Results of medio vs sf1800 (20+0.2, NULL - 1t, NULL - 16MB, 8moves_v3.pgn):
+Elo: 31.35 +/- 56.00, nElo: 38.67 +/- 68.10
+LOS: 86.72 %, DrawRatio: 44.00 %, PairsRatio: 1.15
+Games: 100, Wins: 47, Losses: 38, Draws: 15, Points: 54.5 (54.50 %)
+Ptnml(0-2): [3, 10, 22, 5, 10], WL/DD Ratio: inf
+--------------------------------------------------

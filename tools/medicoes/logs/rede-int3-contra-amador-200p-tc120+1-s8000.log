@@ -1,0 +1,9 @@
+# 2026-12-23T08:30:07Z  int3 x amador, motor do site com a rede (commit 5bc6c28 mais o levels.js da árvore)
+# 200 partidas, tc 120+1, livro 8moves_v3.pgn (ordem aleatória, pareada), semente 8000, concorrencia 4
+estouros de tempo, lances ilegais ou quedas: 0
+Results of int3 vs amador (120+1, NULL, NULL, 8moves_v3.pgn):
+Elo: -63.23 +/- 39.85, nElo: -78.47 +/- 48.15
+LOS: 0.07 %, DrawRatio: 38.00 %, PairsRatio: 0.48
+Games: 200, Wins: 64, Losses: 100, Draws: 36, Points: 82.0 (41.00 %)
+Ptnml(0-2): [20, 22, 38, 14, 6], WL/DD Ratio: inf
+--------------------------------------------------

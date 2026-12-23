@@ -1,0 +1,9 @@
+# 2026-12-23T08:30:52Z  ini1 x ini2, motor do site com a rede (commit 5bc6c28 mais o levels.js da árvore)
+# 200 partidas, tc 120+1, livro 8moves_v3.pgn (ordem aleatória, pareada), semente 8000, concorrencia 4
+estouros de tempo, lances ilegais ou quedas: 0
+Results of ini1 vs ini2 (120+1, NULL, NULL, 8moves_v3.pgn):
+Elo: -190.85 +/- 44.91, nElo: -250.74 +/- 48.15
+LOS: 0.00 %, DrawRatio: 24.00 %, PairsRatio: 0.10
+Games: 200, Wins: 29, Losses: 129, Draws: 42, Points: 50.0 (25.00 %)
+Ptnml(0-2): [39, 30, 24, 6, 1], WL/DD Ratio: 7.00
+--------------------------------------------------

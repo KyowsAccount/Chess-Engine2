@@ -1,0 +1,9 @@
+# 2026-12-23T08:29:53Z  amador x casual, motor do site com a rede (commit 5bc6c28 mais o levels.js da árvore)
+# 200 partidas, tc 120+1, livro 8moves_v3.pgn (ordem aleatória, pareada), semente 8000, concorrencia 4
+estouros de tempo, lances ilegais ou quedas: 0
+Results of amador vs casual (120+1, NULL, NULL, 8moves_v3.pgn):
+Elo: -278.55 +/- 51.23, nElo: -395.92 +/- 48.15
+LOS: 0.00 %, DrawRatio: 17.00 %, PairsRatio: 0.02
+Games: 200, Wins: 15, Losses: 148, Draws: 37, Points: 33.5 (16.75 %)
+Ptnml(0-2): [54, 27, 17, 2, 0], WL/DD Ratio: 3.25
+--------------------------------------------------
