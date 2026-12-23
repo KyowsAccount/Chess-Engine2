@@ -8,6 +8,7 @@ Cada linha de treino é `FEN | nota em centipeões | resultado`, do ponto de vis
 
 | Conjunto | Origem | Linhas | Recusadas | Repetidas | Correlação com o resultado |
 |---|---|---|---|---|---|
+| Treino (5 partes) | autojogo, sementes 1 a 5 | 10.000.226 | 0 | 267.596 | 0,679 a 0,687 |
 | Validação | autojogo, semente 101 | 300.004 | 0 | 5.171 | 0,672 |
 | Humanas (5 partes) | partidas do Lichess | 607.444 | 0 | 0 | 0,36 a 0,37 |
 

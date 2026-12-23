@@ -11,15 +11,19 @@ nodes="${4:-5000}"
 seed="${5:-1}"
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "árvore suja: faça o commit antes"; exit 1; }
 commit=$(git rev-parse --short HEAD)
-cmake --build build --target datagen -j 1 >/dev/null
+cmake --build build --target datagen -j 1 >&2
 mkdir -p "$out"
 for i in $(seq 0 $((procs - 1))); do
   [ -e "$out/autojogo-$((seed + i)).txt" ] && { echo "$out/autojogo-$((seed + i)).txt já existe"; exit 1; }
 done
+# Roda uma cópia: no Windows, o programa em uso dentro de build/ impede a próxima compilação.
+bin=build/datagen
+[ -e "$bin.exe" ] && bin="$bin.exe"
+cp "$bin" "$out/"
 pids=()
 for i in $(seq 0 $((procs - 1))); do
   s=$((seed + i))
-  ./build/datagen play "$out/autojogo-$s.txt" "$each" "$nodes" "$s" "mapinguari $commit" 2>"$out/autojogo-$s.log" &
+  "$out/${bin##*/}" play "$out/autojogo-$s.txt" "$each" "$nodes" "$s" "mapinguari $commit" 2>"$out/autojogo-$s.log" &
   pids+=($!)
 done
 # No Windows, prioridade abaixo do normal: o computador continua usável.
