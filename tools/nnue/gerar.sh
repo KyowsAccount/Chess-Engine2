@@ -28,7 +28,7 @@ for i in $(seq 0 $((procs - 1))); do
 done
 # No Windows, prioridade abaixo do normal: o computador continua usável.
 command -v powershell >/dev/null && powershell -NoProfile -Command \
-  "Start-Sleep 2; Get-Process datagen -ErrorAction SilentlyContinue | ForEach-Object { \$_.PriorityClass = 'BelowNormal' }"
+  "Start-Sleep 2; Get-Process datagen -ErrorAction SilentlyContinue | ForEach-Object { \$_.PriorityClass = 'BelowNormal' }" || true  # se já terminaram, não há o que baixar
 falhas=0
 for pid in "${pids[@]}"; do wait "$pid" || falhas=$((falhas + 1)); done
 [ "$falhas" -eq 0 ] || { echo "$falhas processo(s) do datagen falharam (ver os .log em $out)"; exit 1; }
