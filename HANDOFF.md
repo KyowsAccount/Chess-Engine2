@@ -2,7 +2,45 @@
 
 Passagem de bastão entre sessões. Leia este arquivo antes de continuar; não refaça a escolha de skills nem as decisões abaixo.
 
-## Atualização 2026-12-21 (Fase 2 do prompt v2 EM ANDAMENTO): leia primeiro
+## Atualização 2026-12-23 (Fases 3, 4 e 6): leia primeiro
+
+### Objetivo
+Pedido do usuário: fechar o que sobrou, construir as Fases 3 (rede NNUE) e 4 (aprender com partidas do Lichess) e fazer a Fase 6 (site). Fontes: o prompt "Mapinguari Chess Engine" do usuário e `docs/reflexao/fase-3.md`, `fase-4.md`, `fase-6.md`.
+
+### Estado atual
+- **Branch `mapinguari-v2/fases-3-4-6`**, só local: nada foi enviado ao GitHub nem publicado.
+- **Fase 2 (busca):** pacote de 5 ideias aceito (H1, +390,7 ±44,1); **M1 cumprido** (+564 ±115 contra `66cbe2f`); escada contra o Stockfish 19: cerca de 2600 ±46 (`docs/elo.md`).
+- **Fase 3 (NNUE):** inferência, `datagen`, treinador e portão prontos. Rótulos conferidos (`docs/labels.md`). Treino piloto com 2,3 milhões de posições: exportação sem divergência; empata com a avaliação clássica. Falta treinar com tudo, passar no portão e no SPRT (**M2 não cumprido ainda**). A avaliação padrão continua a clássica.
+- **Fase 4:** explorador de aberturas e 18 armadilhas com dados reais (Stockfish 19 confirmou 16). **Falta** a política humana (item b).
+- **Fase 6:** site e app remodelados, Lighthouse 100 nos dois temas. **Falta a aprovação das capturas** pelo usuário (`build/telas/`). O motor do site ainda é o antigo (trocar exige remedir os níveis).
+- **grill:roast:** `docs/grill-report-2026-12-23.md`; consertos em `757c41e`.
+
+### Próximo passo
+Quando a geração acabar (`tools/nnue/gerar.sh` em `Tools/mapinguari-temp/dados/treino`, previsão 02:10): `datagen check`, `train.py prepare` (treino = `treino/*.txt` + `rotuladas-0[0-3].txt`; validação = `val/`, segunda validação = `rotuladas-04.txt`), treinar N 64 e 128 com wdl 0,4, `portao.py`, `verificar.py`, SPRT com `EVAL_NOVO=rede.mnue FASE=3 CONC=4`. No máximo duas tentativas; se falhar, fica a clássica.
+Depois: consertar `gerar.sh` (copiar o `datagen` para fora de `build/`), rodar `scripts/verify.sh` inteiro, registrar em `docs/elo.md`, apagar `Tools/mapinguari-temp`.
+Pendentes: política humana; ideias de busca restantes (delta pruning, aspiração + IIR, buckets na TT, históricos, singulares, ProbCut, correction history, Lazy SMP só com autorização); CI; teste do `datagen` no `ctest`.
+
+### O que funcionou
+- `tools/nnue/portao.py` e `verificar.py` medem pelo motor real; treinar 2,3 milhões leva 2 s por época na RTX 3050.
+- Teste local do app: `NODE_PATH` e `PLAYWRIGHT_BROWSERS_PATH` apontando para `Tools/mapinguari-temp/{node/node_modules,browsers}`.
+
+### Não repetir
+- Compilar C++ sem `-static` e rodar pelo Git Bash → DLL errada (`0xC0000139`); o teste de mutação contava isso como sucesso.
+- `cmake --build build` com o `datagen` rodando de `build/` → o Windows não deixa sobrescrever; usar outra pasta.
+
+### Erros em aberto
+- `scripts/sanitizers.sh` não roda neste MinGW: `cannot find -lubsan`.
+
+### Decisões
+- Instalações só em `C:\Users\<usuário>\Tools\mapinguari-temp` e apagadas no fim (pedido do usuário).
+- Um SPRT único para o pacote de ideias de busca (escolha do usuário).
+- `--wdl` fixo em 0,4 ao comparar N: a perda de validação não é comparável entre wdl diferentes.
+
+### Detalhes importantes
+- Perguntar antes de: push de branch nova, PR, merge, publicar o site, Lazy SMP.
+- Stockfish é GPL: nunca vai para o repositório.
+
+## Atualização 2026-12-21 (Fase 2 do prompt v2 EM ANDAMENTO): leia depois da de 12-23
 - **EM ANDAMENTO (tarde de 2026-12-21), a pedido do usuário:** (1) as ideias 2 a 12 da `sintese.md`, (2) medir o M1, (4) pôr o motor novo no site; **sem a Fase 3**. Lazy SMP (13) só depois de **perguntar**; publicar o site (branch `claude/fervent-hawking-q60ryq`) também.
 - **Fila de candidatas (empilhadas, cada uma com SPRT contra a anterior):** ideia 2a `1bbd0ab` **aceita** (+107,0 ±24,8; `docs/elo.md`). Na fila: `29c49ea` LMR contra `1bbd0ab` (**SPRT rodando**, nome `ideia3-lmr`); `66d5427` LMP contra `29c49ea` (`ideia3-lmp`); `d650822` RFP contra `66d5427` (`ideia4-rfp`); `972b5be` futility contra `d650822` (`ideia4-futility`); `38531ce` SEE contra `972b5be` (`ideia7-see`). Se uma for rejeitada, `git revert` dela e refazer os SPRT das de cima.
 - **Como rodar um SPRT:** `tools/medicoes/sprt_ideia.sh <novo> <antigo> <nome>` (em segundo plano; repetir o comando retoma). Log completo em `build/sprt/<nome>/`, resumo em `tools/medicoes/logs/`. Teto: 12.000 partidas; sem decisão no teto, a ideia **não entra**. Depois de cada aceite: linha em `docs/elo.md`.
