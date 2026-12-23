@@ -60,7 +60,7 @@ Livro de aberturas do Lichess (Elo ≥ 2300): −7 (IC −35 a +21) em 400 parti
 |---|---|---|
 | M1 | +150 Elo sobre a Fase 0 (busca) | **cumprido** (2026-12-23): +564 ±115 contra `66cbe2f` em 200 partidas (ver "M1" no fim) |
 | M2 | NNUE própria vence a avaliação clássica no SPRT | em andamento: inferência, datagen e treinador prontos; nenhuma rede treinada com dados de verdade |
-| M3 | Empata ou vence 1.000 partidas contra Stockfish a 2800 | não começou (hoje ≈ 2018, uns 780 abaixo) |
+| M3 | Empata ou vence 1.000 partidas contra Stockfish a 2800 | não começou (hoje ≈ 2600, uns 200 abaixo) |
 | M4 | A menos de 100 Elo do Stockfish 19 completo, mesma máquina e tempo | não começou |
 | M5 | Vence os bots mais fortes do chess.com | não começou |
 
@@ -76,7 +76,7 @@ Não há Elo novo do Mapinguari nesta fase: ela não mexeu no motor. O resultado
 O verificador não cobre números sem hash (por exemplo, valores de artigos). A previsão de Elo de cada ideia para o Mapinguari está em `docs/research/sintese.md`, marcada como estimativa; as metas M1 a M5 só valem com o SPRT das fases seguintes. Reproduzir: `tools/pesquisa/LEIAME.md`.
 
 ## Fase 2: busca (PC novo: Ryzen 5 5600X, Windows 11)
-**O PC mudou em 2026-12-21** (antes: i3-9100). Elo é da máquina: tudo abaixo é medido neste PC, 5 partidas em paralelo, 8+0,08, `Hash=16`, livro `UHO_Lichess_4852_v1.epd`, fastchess 1.8.3, semente 1. A escala `UCI_Elo` da Fase 0 (≈ 2018 ±50) **não foi refeita** neste PC; ela vem da escada contra o Stockfish 19 (`mingw32-make elo`), pendente para o fim da fase.
+**O PC mudou em 2026-12-21** (antes: i3-9100). Elo é da máquina: tudo abaixo é medido neste PC, 5 partidas em paralelo, 8+0,08, `Hash=16`, livro `UHO_Lichess_4852_v1.epd`, fastchess 1.8.3, semente 1. A escala `UCI_Elo` foi refeita neste PC no fim da fase (ver "Escada" abaixo): ≈ 2600 ±46.
 
 **Régua do próprio medidor (teste nulo).** Mesmo binário (`c03027b`) contra ele mesmo, 200 partidas, `tools/medicoes/logs/fase2-nulo-8+0.08-c5-200p-s1.log`: −19,1 ±24,6 Elo (o zero cabe no intervalo), 71 e 86 vitórias de cada cor, **43 empates (21,5%)**, **0 estouros de tempo**, 13 min 12 s, **≈ 909 partidas/hora**. Custo de um SPRT `[0,5]` no pior caso com esse número de empates: ≈ 33 mil partidas (≈ 36 h); só ganhos grandes se resolvem aqui.
 
@@ -96,7 +96,17 @@ O verificador não cobre números sem hash (por exemplo, valores de artigos). A 
 
 **O pacote (2026-12-23).** As cinco ideias entraram juntas, então não se sabe quanto cada uma dá. O teste rodou com 4 partidas em paralelo, e não 5, enquanto a mesma máquina instalava e compilava outras coisas: os dois lados sofreram a mesma carga e não houve estouro de tempo, mas as condições não são idênticas às das linhas de cima. O ponto estimado de um SPRT que para cedo vem inflado.
 
-**M1, match final (2026-12-23).** `657378b` (mesma busca de `38531ce`) contra `66cbe2f`, 200 partidas, 8+0,08, 4 em paralelo, livro UHO, semente 1: **188 V, 3 D, 9 E (96,25%), +564 ±115 Elo**, Ptnml [0, 0, 3, 9, 88], 0 estouros. Log: `tools/medicoes/logs/fase2-m1-657378b-contra-66cbe2f-tc8+0.08-200p-s1.log`. O critério (+150) passa com folga. O número em si diz pouco: com placar de 96% a escala de Elo fica imprecisa, e partida contra a versão antiga do mesmo motor costuma exagerar o ganho que aparece contra outros adversários. Durante o match a máquina também rodava a busca de armadilhas, carga igual para os dois lados. A força na escala do Stockfish limitado ainda não foi remedida neste PC.
+**M1, match final (2026-12-23).** `657378b` (mesma busca de `38531ce`) contra `66cbe2f`, 200 partidas, 8+0,08, 4 em paralelo, livro UHO, semente 1: **188 V, 3 D, 9 E (96,25%), +564 ±115 Elo**, Ptnml [0, 0, 3, 9, 88], 0 estouros. Log: `tools/medicoes/logs/fase2-m1-657378b-contra-66cbe2f-tc8+0.08-200p-s1.log`. O critério (+150) passa com folga. O número em si diz pouco: com placar de 96% a escala de Elo fica imprecisa, e partida contra a versão antiga do mesmo motor costuma exagerar o ganho que aparece contra outros adversários. Durante o match a máquina também rodava a busca de armadilhas, carga igual para os dois lados. O número absoluto está na escada abaixo.
+
+**Escada contra o Stockfish 19 neste PC (2026-12-23).** Motor `8e88a08` (busca de `38531ce`), 2+0,03, livro `8moves_v3`, 4 em paralelo, semente 11, 100 partidas por nível, 0 estouros de tempo. Logs: `tools/medicoes/logs/fase2-escada-sf19-{2500,2700}-2+0.03-s11.log`.
+
+| Stockfish 19 em | Resultado (V, D, E) | Placar | Diferença (±95%) | Elo do Mapinguari |
+|---|---|---|---|---|
+| `UCI_Elo` 2500 | 59, 34, 7 | 62,5% | +89 (±67) | 2589 |
+| `UCI_Elo` 2700 | 28, 54, 18 | 37,0% | −92 (±64) | 2608 |
+| **Combinado** (média ponderada pelo inverso da variância) | 200 partidas | | | **≈ 2600 ±46** |
+
+A Fase 0 deu ≈ 2018 ±50 em outro computador, então a diferença mistura o motor e a máquina.
 
 ## Fase 4: aprender com as pessoas (2026-12-23)
 

@@ -98,9 +98,9 @@
     <h2 id="t-abs">Contra um adversário de força conhecida</h2>
     <p>O adversário é o Stockfish 19 com a força limitada pela opção <code>UCI_Elo</code>, em 2 segundos mais 30 milissegundos por lance. Essa escala não é a da FIDE nem a de sites como o chess.com.</p>
     <div class="grafico" tabindex="0" role="region" aria-label="Elo medido contra o Stockfish 19 com força limitada">
-      <table style="--min:1600;--max:2150;--passo:100" id="absoluta">
+      <table style="--min:1600;--max:2700;--passo:200" id="absoluta">
         <caption class="vh">Elo medido contra o Stockfish 19 com força limitada</caption>
-        <thead><tr><th scope="col" class="rot">Versão</th><th scope="col" class="plot"><div class="escala" aria-hidden="true"><span style="--v:1700">1700</span><span style="--v:1800">1800</span><span style="--v:1900">1900</span><span style="--v:2000">2000</span><span style="--v:2100">2100</span></div><span class="vh">Gráfico</span></th><th scope="col" class="val">Elo</th></tr></thead>
+        <thead><tr><th scope="col" class="rot">Versão</th><th scope="col" class="plot"><div class="escala" aria-hidden="true"><span style="--v:1800">1800</span><span style="--v:2000">2000</span><span style="--v:2200">2200</span><span style="--v:2400">2400</span><span style="--v:2600">2600</span></div><span class="vh">Gráfico</span></th><th scope="col" class="val">Elo</th></tr></thead>
         <tbody>
           <tr title="Motor com busca alfa-beta simples: ≈ 1720 (1660 a 1780), 100 partidas">
             <th scope="row" class="rot">Motor com busca alfa-beta simples<small>outro computador, 100 partidas</small></th>
@@ -122,10 +122,15 @@
             <td class="plot"><div class="ic" style="--v:2018;--lo:1968;--hi:2068" aria-hidden="true"><i></i><b></b></div></td>
             <td class="val">≈ 2018 ±50</td>
           </tr>
+          <tr title="Busca completa (commit 38531ce): ≈ 2600 ±46, 200 partidas">
+            <th scope="row" class="rot">Busca completa (commit 38531ce)<small>Ryzen 5 5600X, 200 partidas</small></th>
+            <td class="plot"><div class="ic" style="--v:2599;--lo:2553;--hi:2645" aria-hidden="true"><i></i><b></b></div></td>
+            <td class="val">≈ 2600 ±46</td>
+          </tr>
         </tbody>
       </table>
     </div>
-    <p class="fonte">As medidas vêm de computadores diferentes, então os dois últimos pontos não mostram queda: a diferença cabe na margem. As mudanças na busca feitas depois da versão 0.5 ainda não foram medidas nessa escala.</p>
+    <p class="fonte">As medidas vêm de computadores diferentes. A queda de 2060 para 2018 cabe na margem, e parte do salto do último ponto pode ser do computador mais rápido. O motor que joga neste site ainda é o antigo: a busca nova não foi compilada para o navegador.</p>
   </section>
 
   <section aria-labelledby="t-ganho">
@@ -175,7 +180,7 @@
       </table>
     </div>
     <p class="fonte">Não some as linhas. Um teste que para assim que decide tende a inflar o ganho, e motor contra a própria versão anterior costuma mostrar diferenças maiores do que contra outros adversários. Os relógios e os computadores mudam entre as linhas. Os registros completos estão em <a href="https://github.com/KyowsAccount/Chess-Engine2/tree/main/tools/medicoes">tools/medicoes</a>.</p>
-    <p>Com todas as mudanças juntas, a versão mais nova jogou 200 partidas contra a versão 0.5: 188 vitórias, 9 empates e 3 derrotas. Um placar tão desigual deixa o cálculo de Elo impreciso (deu +564 ±115), por isso ele fica fora do gráfico. O motor que joga neste site ainda é o antigo.</p>
+    <p>Com todas as mudanças juntas, a versão mais nova jogou 200 partidas contra a versão 0.5: 188 vitórias, 9 empates e 3 derrotas. Um placar tão desigual deixa o cálculo de Elo impreciso (deu +564 ±115), por isso ele fica fora do gráfico.</p>
   </section>
 </main>
 <footer>
