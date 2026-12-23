@@ -8,8 +8,10 @@ Cada teste usa um processo novo. Só usa a biblioteca padrão; serve no Windows 
 import os
 import queue
 import re
+import struct
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 
@@ -494,7 +496,34 @@ def regra_trocas_ruins_fora_da_quiescencia(e):
     ok(0 < nos < 0.85 * 82929, "a SEE deveria poupar nós (obtido %d, limite %d)" % (nos, 0.85 * 82929))
 
 
-TESTS = [fen_com_excesso_de_pecas, fen_com_byte_nulo, bom_antes_de_uci, go_com_argumento_ruim, go_nodes, go_mate, go_searchmoves,
+def rede_do_evalfile_entra_na_avaliacao(e):
+    # Rede só com viés: dá 400 em qualquer posição, o que a clássica nunca faria. Prova que o EvalFile chega à avaliação.
+    def nota(fen):
+        e.send("position fen %s" % fen)
+        e.send("eval")
+        linha = e.read_until(lambda l: l.startswith("eval static"), T)
+        ok(linha is not None, "sem resposta ao eval")
+        return int(linha.split()[2])
+
+    sem_dama = "rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+    classica = nota(sem_dama)
+    n = 16
+    corpo = struct.pack("<4sIIIiii", b"MNUE", 1, 768, n, 255, 64, 400) + bytes(2 * 771 * n) + struct.pack("<i", 255 * 64)
+    soma = 0xCBF29CE484222325
+    for byte in corpo:
+        soma = ((soma ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+    with tempfile.TemporaryDirectory() as pasta:
+        rede = os.path.join(pasta, "vies.mnue")
+        with open(rede, "wb") as f:
+            f.write(corpo + struct.pack("<Q", soma))
+        e.send("setoption name EvalFile value %s" % rede)
+        com_rede = nota(START), nota(sem_dama)
+        e.send("setoption name EvalFile value <empty>")
+        ok(com_rede == (400, 400), "com a rede, esperava 400 nas duas posições; veio %s" % (com_rede,))
+        ok(nota(sem_dama) == classica, "EvalFile <empty> não voltou à avaliação clássica")
+
+
+TESTS = [rede_do_evalfile_entra_na_avaliacao, fen_com_excesso_de_pecas, fen_com_byte_nulo, bom_antes_de_uci, go_com_argumento_ruim, go_nodes, go_mate, go_searchmoves,
          go_movetime_enorme_nao_estoura, movetime_curto_nao_estoura_com_muitas_damas, relogio_de_300_ms_responde_rapido, limite_minusculo_devolve_lance_legal, go_ponder, bestmove_leva_o_lance_de_ponder_so_com_a_opcao, position_invalido, position_com_lance_em_maiusculas,
          setoption_hash_durante_busca, setoption_invalido, opcoes_anunciadas, perft_com_limite, bench_determinista,
          regra_mate_no_lance_100, regra_peao_zera_o_relogio, regra_afogamento_nao_e_mate, regra_mate_vindo_da_tt,

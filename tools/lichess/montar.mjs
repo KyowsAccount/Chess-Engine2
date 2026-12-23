@@ -38,6 +38,10 @@ for (const line of fs.readFileSync(tsv, 'utf8').split('\n')) {
 const total = (counts) => counts.reduce((s, n) => s + n, 0);
 const sum = (p) => [...p.moves.values()].reduce((s, c) => s + total(c), 0);
 const data = JSON.parse(fs.readFileSync(traps, 'utf8'));
+if (data.resumo.confirmadas === null) {   // sem juiz, gravaria uma página sem armadilhas dizendo que foram confirmadas
+  console.error('as armadilhas não passaram pelo juiz (rode armadilhas.mjs com --juiz): nada foi gravado');
+  process.exit(1);
+}
 const confirmed = data.armadilhas.filter((t) => t.confirmada && t.linha.length > 1);
 const comArmadilha = new Set(confirmed.map((t) => keyOf(t.fen)));   // entram mesmo sendo pouco jogadas
 const gente = {};
@@ -45,6 +49,10 @@ for (const [key, p] of [...positions].sort((a, b) => sum(b[1]) - sum(a[1])).filt
   const all = sum(p);
   gente[key] = [...p.moves].filter(([, c]) => total(c) / all >= MIN_PARTE).sort((a, b) => total(b[1]) - total(a[1]))
     .flatMap(([move, c]) => { const step = core.step(p.fen, move); return step ? [[move, step.san, c]] : []; });
+  // os lances raros vão somados, sem nome: as porcentagens do app usam o total de verdade, como as do site
+  const shown = new Set(gente[key].map(([move]) => move)), rest = new Array(12).fill(0);
+  for (const [move, c] of p.moves) if (!shown.has(move)) c.forEach((n, i) => { rest[i] += n; });
+  if (total(rest)) gente[key].push(['', '', rest]);
 }
 
 const armadilhas = {};

@@ -2,6 +2,7 @@
 // motor, quebra-cabeça da página inicial e gráficos de força.
 // Uso: node app/test/e2e_site.cjs   (precisa do Playwright; sem ele, pula)
 const path = require('node:path');
+const fs = require('node:fs');
 let chromium;
 try { ({ chromium } = require('playwright')); } catch (e) { console.log('Playwright não encontrado: teste de tela pulado.'); process.exit(0); }
 
@@ -68,6 +69,10 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
   await page.click('#btn-undo');
   await waitFor(() => S.plies.length === 2);
   check('desfazer volta um lance só', true);
+  await page.click('#nav-prev');
+  check('no modo de explorar, rever um lance antigo avisa e oferece voltar',
+    /Revendo/.test(await page.locator('#status').textContent()) && await page.locator('#btn-live').isVisible());
+  await page.click('#btn-live');
   check('no modo de explorar o PGN sai com Brancas e Pretas', await page.evaluate(() => /\[White "Brancas"\][\s\S]*\[Black "Pretas"\]/.test(currentPgn())));
   check('no arquivo local os links do site ficam escondidos', await page.locator('#site-nav').isHidden());
 
@@ -85,6 +90,8 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
     return key ? { key, fen: `${key} - 0 1`, t: ARMADILHAS[key][0] } : null;
   });
   check('há pelo menos uma armadilha nos dados', !!trap);
+  check('toda armadilha está no painel da sua posição', await page.evaluate(() => Object.entries(ARMADILHAS)
+    .every(([key, traps]) => traps.every((t) => (GENTE[key] || []).some((m) => m[0] === t.u)))));
   if (trap) {
     await page.evaluate((fen) => loadGame({ fen, sans: [], fonte: 'teste', resultado: '*', brancas: { nome: 'a' }, pretas: { nome: 'b' } }), trap.fen);
     await page.evaluate(() => { for (let i = 0; i < 4; i++) { if (document.querySelector('#gente .armadilha')) break; document.querySelectorAll('#faixas button')[i].click(); } });
@@ -93,6 +100,12 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
   }
 
   // ---------- página inicial ----------
+  const core = require('./helpers.cjs').loadCore();
+  const herois = new Function(`${fs.readFileSync(path.resolve(__dirname, '../../docs/herois.js'), 'utf8')}return HEROIS;`)().herois;
+  check('todo quebra-cabeça bate com as regras', herois.length > 0 && herois.every((h) => {
+    const step = core.step(h.fen, h.castigo);
+    return !!step && step.fen === h.depois && h.legais.includes(h.castigo);
+  }));
   await page.goto(file('docs/index.html'));
   await page.waitForSelector('#tab .sq');
   check('o quebra-cabeça aparece com 64 casas', (await page.locator('#tab .sq').count()) === 64 && await page.locator('#castigo').isVisible());

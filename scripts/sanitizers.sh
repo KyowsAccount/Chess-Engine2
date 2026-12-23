@@ -11,7 +11,7 @@ trap 'rm -rf "$out"' EXIT
 # Memória e comportamento indefinido: o fuzzer joga partidas aleatórias, corrompe FENs e faz buscas curtas.
 g++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -D_GLIBCXX_ASSERTIONS \
   engine/tests/fuzz.cpp engine/src/bitboard.cpp engine/src/position.cpp engine/src/movegen.cpp \
-  engine/src/eval.cpp engine/src/search.cpp -o "$out/fuzz_asan"
+  engine/src/eval.cpp engine/src/search.cpp engine/src/nnue.cpp -o "$out/fuzz_asan"
 "$out/fuzz_asan" "$n" 1
 
 # Corrida de dados: busca longa e troca do Hash no meio dela (o achado F3 do relatório de 17/12, que só o TSan prova).

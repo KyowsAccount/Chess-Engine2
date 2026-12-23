@@ -34,6 +34,8 @@ function uci(file) {
   const lines = readline.createInterface({ input: child.stdout });
   let waiting = null;
   let last = null;
+  child.on('error', (error) => { console.error(`${file}: ${error.message}`); process.exit(1); });
+  child.on('exit', (code) => { if (waiting) { console.error(`${file} saiu no meio da análise (código ${code})`); process.exit(1); } });
   lines.on('line', (line) => {
     const info = / score (cp|mate) (-?\d+).* pv (.+)$/.exec(line);
     if (line.startsWith('info') && info && !/ (lowerbound|upperbound) /.test(line)) {
@@ -87,7 +89,11 @@ for (const [fen, bands] of positions) {
 }
 console.error(`${positions.size} posições, ${candidates.size} lances populares para analisar`);
 
+// Notação (SAN) para a página, calculada pelo mesmo núcleo do site.
+const { loadCore } = require('../../app/test/helpers.cjs');
+const core = loadCore();
 const engine = uci(motor);
+const judge = juiz ? uci(juiz) : null;
 const bestOf = new Map();
 const found = [];
 let done = 0;
@@ -103,8 +109,7 @@ for (const c of candidates.values()) {
 engine.quit();
 
 let concordam = null;
-if (juiz) {
-  const judge = uci(juiz);
+if (judge) {
   concordam = 0;
   for (const t of found) {
     const best = await judge.search(t.fen, NOS_JUIZ);
@@ -116,9 +121,6 @@ if (juiz) {
   judge.quit();
 }
 
-// Notação (SAN) para a página, calculada pelo mesmo núcleo do site.
-const { loadCore } = require('../../app/test/helpers.cjs');
-const core = loadCore();
 const san = (fen, move) => core.step(fen, move).san;
 for (const t of found) {
   t.san = san(t.fen, t.move);

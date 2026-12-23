@@ -13,7 +13,8 @@ fase="${FASE:-2}"
 cd "$(dirname "$0")/../.."
 root="$(pwd)"
 extra=()
-if [[ -n "${EVAL_NOVO:-}" ]]; then extra=(option.EvalFile="$(cygpath -m "$(realpath "$EVAL_NOVO")")"); fi
+sha=""
+if [[ -n "${EVAL_NOVO:-}" ]]; then sha=$(sha256sum "$EVAL_NOVO" | cut -c1-16); fi
 novo=$(git rev-parse --short "$1^{commit}")
 antigo=$(git rev-parse --short "$2^{commit}")
 nome="$3"
@@ -24,13 +25,16 @@ a="$(cygpath -m "$(scripts/build_version.sh "$novo")")"; a="${a%.exe}.exe"
 b="$(cygpath -m "$(scripts/build_version.sh "$antigo")")"; b="${b%.exe}.exe"
 dir="build/sprt/$nome"
 mkdir -p "$dir"
-if [[ -n "${EVAL_NOVO:-}" ]]; then   # uma rede recusada deixaria o teste medir clássica contra clássica, calado
-  saida=$(printf 'setoption name EvalFile value %s\nquit\n' "${extra[0]#option.EvalFile=}" | "$a")
-  if grep -q "info string erro" <<<"$saida"; then echo "rede recusada: $saida"; exit 1; fi
-fi
-params="$novo $antigo $conc ${extra[*]-}"
+params="$novo $antigo $conc $sha"
 if [[ -f "$dir/params.txt" && "$(cat "$dir/params.txt")" != "$params" ]]; then
   echo "este teste começou com outros parâmetros ($(cat "$dir/params.txt")); use outro nome"; exit 1
+fi
+if [[ -n "$sha" ]]; then
+  cp "$EVAL_NOVO" "$dir/rede.mnue"   # retreinar durante o teste não muda o resultado
+  extra=(option.EvalFile="$(cygpath -m "$root/$dir/rede.mnue")")
+  # uma rede recusada deixaria o teste medir clássica contra clássica, calado
+  saida=$(printf 'setoption name EvalFile value %s\nquit\n' "${extra[0]#option.EvalFile=}" | "$a")
+  if grep -q "info string erro" <<<"$saida"; then echo "rede recusada: $saida"; exit 1; fi
 fi
 echo "$params" > "$dir/params.txt"
 cd "$dir"
@@ -45,7 +49,7 @@ else
 fi
 resumo="$root/tools/medicoes/logs/fase$fase-sprt-$nome-$novo-contra-$antigo-c$conc-tc8+0.08-s1.log"
 {
-  echo "novo=$novo antigo=$antigo tc=8+0.08 concorrencia=$conc livro=UHO_Lichess_4852_v1.epd semente=1 sprt=[0,5] teto=12000 ${extra[*]-}"
+  echo "novo=$novo antigo=$antigo tc=8+0.08 concorrencia=$conc livro=UHO_Lichess_4852_v1.epd semente=1 sprt=[0,5] teto=12000${sha:+ rede=$(basename "$EVAL_NOVO") sha256=$sha}"
   echo "estouros de tempo, lances ilegais ou quedas: $(grep -cE 'loses on time|makes an illegal move|disconnects|connection stalls' completo.log || true)"
   # o último bloco de resultados e o veredito, sem os avisos repetidos
   awk '/^Results of /{bloco=""; dentro=1} dentro{bloco=bloco $0 "\n"} END{printf "%s", bloco}' completo.log \

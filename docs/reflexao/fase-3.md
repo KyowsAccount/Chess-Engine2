@@ -1,6 +1,6 @@
 # Reflexão antes da Fase 3 (NNUE), 2026-12-22
 
-**Situação.** Esta máquina é outra (Ryzen 5 5600X, 16 GB, RTX 3050 de 6 GB), então o bloqueio da `sintese.md` ("sem GPU para treinar") caiu. O treino roda aqui, em PyTorch, num ambiente isolado em `C:\Users\ADM\Tools\mapinguari-temp`.
+**Situação.** Esta máquina é outra (Ryzen 5 5600X, 16 GB, RTX 3050 de 6 GB), então o bloqueio da `sintese.md` ("sem GPU para treinar") caiu. O treino roda aqui, em PyTorch, num ambiente isolado em `%USERPROFILE%\Tools\mapinguari-temp`.
 
 **1. O que um profissional de ponta faria que não foi pedido?**
 - Ajustaria a escala da sigmoide nos próprios dados antes de treinar. A constante medida para a avaliação clássica, K = 0,972 (`tools/avaliacao/ajustar.py`), corresponde a `sigmoid(cp/179)`, e não ao `cp/400` dos exemplos prontos. Com a escala errada a rede sai numa unidade diferente e as margens da busca (RFP, futilidade) deixam de valer.

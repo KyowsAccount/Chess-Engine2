@@ -114,6 +114,14 @@ bool play_game(std::mt19937_64& rng, uint64_t nodes, std::vector<std::string>& r
   }
 }
 
+// Só vale "pronto" se tudo chegou ao disco.
+int finished(std::ofstream& out, const std::string& path) {
+  out.flush();
+  if (out) return 0;
+  std::fprintf(stderr, "erro ao gravar %s (disco cheio?)\n", path.c_str());
+  return 1;
+}
+
 int cmd_play(const std::string& out_path, uint64_t target, uint64_t nodes, uint64_t seed, const std::string& header) {
   std::FILE* out = std::fopen(out_path.c_str(), "wb");
   if (!out) {
@@ -130,8 +138,11 @@ int cmd_play(const std::string& out_path, uint64_t target, uint64_t nodes, uint6
     if (!play_game(rng, nodes, records, result)) continue;
     std::string block;
     for (const auto& r : records) block += r + " | " + result + "\n";
-    std::fwrite(block.data(), 1, block.size(), out);
-    std::fflush(out);  // cada partida inteira no disco: dá para parar o processo a qualquer momento
+    // cada partida inteira no disco: dá para parar o processo a qualquer momento
+    if (std::fwrite(block.data(), 1, block.size(), out) != block.size() || std::fflush(out) != 0) {
+      std::fprintf(stderr, "erro ao gravar %s (disco cheio?)\n", out_path.c_str());
+      return 1;
+    }
     positions += records.size();
     if (++games % 200 == 0) {
       const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
@@ -139,14 +150,18 @@ int cmd_play(const std::string& out_path, uint64_t target, uint64_t nodes, uint6
                    (unsigned long long)positions, positions / secs);
     }
   }
-  std::fclose(out);
+  if (std::fclose(out) != 0) {
+    std::fprintf(stderr, "erro ao fechar %s\n", out_path.c_str());
+    return 1;
+  }
   std::fprintf(stderr, "pronto: partidas=%llu posicoes=%llu\n", (unsigned long long)games, (unsigned long long)positions);
   return 0;
 }
 
 int cmd_label(const std::string& in_path, const std::string& out_path, uint64_t nodes, const std::string& header) {
   std::ifstream in(in_path);
-  std::ofstream out(out_path, std::ios::binary);
+  std::ofstream out;
+  if (in) out.open(out_path, std::ios::binary);  // entrada errada não pode zerar a saída que já existe
   if (!in || !out) {
     std::fprintf(stderr, "nao consegui abrir os arquivos\n");
     return 1;
@@ -171,7 +186,7 @@ int cmd_label(const std::string& in_path, const std::string& out_path, uint64_t 
     ++written;
   }
   std::fprintf(stderr, "lidas=%llu escritas=%llu\n", (unsigned long long)read, (unsigned long long)written);
-  return 0;
+  return finished(out, out_path);
 }
 
 // Juiz do arquivo (ADR 0003): o que um FEN sozinho determina, duplicatas e o sinal da nota contra o resultado.
@@ -322,7 +337,8 @@ bool replay(const Game& g, int plies, Visit visit) {
 
 int cmd_sample(const std::string& in_path, const std::string& out_path, int per_game, uint64_t seed) {
   std::ifstream in(in_path);
-  std::ofstream out(out_path, std::ios::binary);
+  std::ofstream out;
+  if (in) out.open(out_path, std::ios::binary);  // entrada errada não pode zerar a saída que já existe
   if (!in || !out) {
     std::fprintf(stderr, "nao consegui abrir os arquivos\n");
     return 1;
@@ -347,7 +363,7 @@ int cmd_sample(const std::string& in_path, const std::string& out_path, int per_
   }
   std::fprintf(stderr, "partidas=%llu com_lance_nao_entendido=%llu posicoes=%llu\n", (unsigned long long)games,
                (unsigned long long)broken, (unsigned long long)written);
-  return 0;
+  return finished(out, out_path);
 }
 
 constexpr int BANDS = 4;  // até 1399, 1400-1799, 1800-2199, 2200 ou mais
@@ -371,16 +387,17 @@ int cmd_explore(const std::string& in_path, const std::string& out_path, int pli
   };
   std::unordered_map<uint64_t, Node> nodes;
   std::ifstream in(in_path);
-  uint64_t games = 0;
+  uint64_t games = 0, broken = 0;
   while (next_game(in, g)) {
     ++games;
     const int result = g.result == "1.0" ? 0 : (g.result == "0.5" ? 1 : 2);
-    replay(g, plies, [&](const Position& pos, Move m, int) {
+    const bool ok = replay(g, plies, [&](const Position& pos, Move m, int) {
       if (count[pos.key()] < minimum) return;
       Node& node = nodes[pos.key()];
       if (node.fen.empty()) node.fen = pos.fen();
       ++node.moves[move_to_uci(m)][band_of(g.rating)][result];
     });
+    if (!ok) ++broken;
   }
   std::ofstream out(out_path, std::ios::binary);
   if (!out) return 1;
@@ -391,8 +408,20 @@ int cmd_explore(const std::string& in_path, const std::string& out_path, int pli
         if (r[0] + r[1] + r[2] == 0) continue;
         out << entry.second.fen << '\t' << move.first << '\t' << b << '\t' << r[0] << '\t' << r[1] << '\t' << r[2] << '\n';
       }
-  std::fprintf(stderr, "partidas=%llu posicoes=%llu\n", (unsigned long long)games, (unsigned long long)nodes.size());
-  return 0;
+  std::fprintf(stderr, "partidas=%llu com_lance_nao_entendido=%llu posicoes=%llu\n", (unsigned long long)games,
+               (unsigned long long)broken, (unsigned long long)nodes.size());
+  return finished(out, out_path);
+}
+
+// Número inteiro de verdade: "5e3" não pode virar 5, e 0 nós significaria busca sem limite.
+uint64_t number(const char* text, uint64_t minimum = 1) {
+  char* end = nullptr;
+  const uint64_t value = std::strtoull(text, &end, 10);
+  if (text[0] < '0' || text[0] > '9' || *end != '\0' || value < minimum) {
+    std::fprintf(stderr, "numero invalido: %s\n", text);
+    std::exit(2);
+  }
+  return value;
 }
 
 }  // namespace
@@ -401,14 +430,13 @@ int main(int argc, char** argv) {
   init_bitboards();
   const std::string mode = argc > 1 ? argv[1] : "";
   if (mode == "play" && argc >= 6)
-    return cmd_play(argv[2], std::strtoull(argv[3], nullptr, 10), std::strtoull(argv[4], nullptr, 10),
-                    std::strtoull(argv[5], nullptr, 10), argc > 6 ? argv[6] : "sem cabecalho");
+    return cmd_play(argv[2], number(argv[3]), number(argv[4]), number(argv[5], 0), argc > 6 ? argv[6] : "sem cabecalho");
   if (mode == "label" && argc >= 5)
-    return cmd_label(argv[2], argv[3], std::strtoull(argv[4], nullptr, 10), argc > 5 ? argv[5] : "sem cabecalho");
+    return cmd_label(argv[2], argv[3], number(argv[4]), argc > 5 ? argv[5] : "sem cabecalho");
   if (mode == "check" && argc >= 3) return cmd_check(argv[2]);
-  if (mode == "sample" && argc >= 6) return cmd_sample(argv[2], argv[3], std::atoi(argv[4]), std::strtoull(argv[5], nullptr, 10));
+  if (mode == "sample" && argc >= 6) return cmd_sample(argv[2], argv[3], int(number(argv[4])), number(argv[5], 0));
   if (mode == "explore" && argc >= 6)
-    return cmd_explore(argv[2], argv[3], std::atoi(argv[4]), uint32_t(std::atoi(argv[5])));
+    return cmd_explore(argv[2], argv[3], int(number(argv[4])), uint32_t(number(argv[5])));
   std::fprintf(stderr, "uso: datagen play|label|check|sample|explore (ver o topo de engine/datagen/datagen.cpp)\n");
   return 2;
 }

@@ -12,3 +12,10 @@ __pycache__/
 
 # o fastchess grava config.json na pasta em que roda
 config.json
+
+# binários externos e dados de treino: nunca no repositório
+*.exe
+*.mnue
+*.nnue
+*.npz
+autojogo-*.txt

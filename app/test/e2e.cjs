@@ -312,7 +312,7 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
   check('PGN da partida contra o motor: você de pretas, o motor de brancas, resultado "*" (em andamento), sem FEN',
     gj.tags.Black === 'Você' && /^Mapinguari /.test(gj.tags.White) && gj.tags.Result === '*' && gj.result === '*' && /^\d{4}\.\d{2}\.\d{2}$/.test(gj.tags.Date) && !gj.tags.FEN && gj.tags.Site === 'Mapinguari', gj.tags);
   check('PGN da partida contra o motor: os lances são os da tela', gj.sans.join(' ') === sansJ && gj.sans.length >= 1, [gj.sans, sansJ]);
-  const semData = (t) => t.replace(/^\[Date .*\]\n/m, '');
+  const semData = (t) => t.replace(/\r\n/g, '\n').replace(/^\[Date .*\]\n/m, '');  // o Windows copia com \r\n
   await page.evaluate(() => navigator.clipboard.writeText('sentinela'));
   await page.click('#btn-pgn-copy');
   await waitFor(() => /PGN copiado/.test(document.getElementById('pgn-msg').textContent));

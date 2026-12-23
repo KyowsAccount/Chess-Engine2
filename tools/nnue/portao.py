@@ -62,11 +62,18 @@ def main():
     target = 1 / (1 + np.exp(-np.clip(score / scale, -40, 40)))
     target = np.where(known, (1 - args.wdl) * target + args.wdl * np.nan_to_num(result), target)
     print(f"posicoes={len(fens)} escala_do_alvo={scale:.0f}")
+    classical, worse = None, []
     for name, net in [("classica", None)] + [(n, os.path.abspath(n)) for n in args.nets]:
         cp = static_evals(os.path.abspath(args.engine), fens, net)
         error, fitted = best_error(cp, target)
         outcome, _ = best_error(cp[known], result[known])
         print(f"{name}: erro_no_alvo={error:.6f} erro_no_resultado={outcome:.6f} escala={fitted:.0f}")
+        if net is None:
+            classical = error
+        elif error >= classical:
+            worse.append(name)
+    if worse:
+        raise SystemExit(f"reprovada(s), erro no alvo maior que o da classica: {', '.join(worse)}")
 
 
 if __name__ == "__main__":

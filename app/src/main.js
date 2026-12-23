@@ -399,8 +399,8 @@ function renderStatus() {
     text = !n ? (S.game.erro ? esc(S.game.erro) : 'Lendo a partida…')
       : (done < n ? `Analisando o lance ${done + 1} de ${n} (${analyzerLabel()})…` : `Análise pronta (${analyzerLabel()}). Percorra a partida com as setas ou clique num lance.`)
       + (S.game.erro ? ` ${esc(S.game.erro)}` : '') + (!S.sf && done < n ? ' No site, o Stockfish dá uma análise mais forte.' : '');
-  } else if (free && !S.over) text = `Vez d${turnOf(curFen()) === 'w' ? 'as brancas' : 'as pretas'}.`;
-  else if (!live()) text = `Revendo o lance ${S.view} de ${S.plies.length}. <button id="btn-live">Voltar à partida</button>`;
+  } else if (!live()) text = `Revendo o lance ${S.view} de ${S.plies.length}. <button id="btn-live">Voltar à partida</button>`;
+  else if (free && !S.over) text = `Vez d${turnOf(curFen()) === 'w' ? 'as brancas' : 'as pretas'}.`;
   else if (S.over) {
     text = S.over.winner ? `${S.over.text}. ${eve || free ? `As ${S.over.winner === 'w' ? 'brancas' : 'pretas'} venceram.` : S.over.winner === S.human ? 'Você venceu.' : 'O motor venceu.'}` : `${S.over.text}.`;
   } else if (eve && S.paused) text = 'Partida em pausa.';
@@ -495,7 +495,7 @@ function renderGente() {
   if (!total) { $('gente-corpo').innerHTML = '<p class="note">Poucas partidas nesta faixa para esta posição.</p>'; return; }
   const pct = (n, of) => Math.round((100 * n) / of);
   const traps = (ARMADILHAS[key] || []).filter((t) => rows.some((r) => r.uci === t.u));
-  const body = rows.slice(0, 6).map((r) => {
+  const body = rows.filter((r) => r.uci).slice(0, 6).map((r) => {
     const trap = traps.some((t) => t.u === r.uci);
     const name = playable ? `<button type="button" data-uci="${r.uci}">${r.san}</button>` : r.san;
     const score = `brancas ${pct(r.w, r.jogos)}%, empates ${pct(r.d, r.jogos)}%, pretas ${pct(r.b, r.jogos)}%`;

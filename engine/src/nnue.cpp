@@ -80,8 +80,11 @@ bool within(const std::vector<int16_t>& values, int limit) {
 }  // namespace
 
 std::string Network::load(const std::string& path) {
-  std::ifstream in(path, std::ios::binary);
+  std::ifstream in(path, std::ios::binary | std::ios::ate);
   if (!in) return "arquivo nao abre";
+  // um arquivo errado de gigabytes não entra na memória só para ser recusado depois
+  if (in.tellg() > std::streamoff(HEADER + 2 * size_t(INPUTS + 3) * MAX_HIDDEN + TRAILER)) return "grande demais para uma rede";
+  in.seekg(0);
   const std::vector<uint8_t> bytes{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
   return load_bytes(bytes.data(), bytes.size());
 }

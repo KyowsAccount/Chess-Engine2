@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
-FONTES = ["tests/fuzz.cpp", "src/bitboard.cpp", "src/position.cpp", "src/movegen.cpp", "src/eval.cpp", "src/search.cpp"]
+FONTES = ["tests/fuzz.cpp", "src/bitboard.cpp", "src/position.cpp", "src/movegen.cpp", "src/eval.cpp", "src/search.cpp", "src/nnue.cpp"]
 
 # (nome, arquivo, trecho original, trecho com defeito)
 MUTANTES = [
@@ -35,7 +35,8 @@ MUTANTES = [
 def main():
     posicoes = sys.argv[1] if len(sys.argv) > 1 else "300000"
     sobreviveram = []
-    for nome, arquivo, velho, novo in MUTANTES:
+    # o primeiro é o controle, sem defeito: se ele falhar, "detectado" não quer dizer nada
+    for nome, arquivo, velho, novo in [("controle", "src/position.cpp", "", "")] + MUTANTES:
         with tempfile.TemporaryDirectory() as pasta:
             pasta = pathlib.Path(pasta)
             shutil.copytree(RAIZ / "src", pasta / "src")
@@ -43,11 +44,12 @@ def main():
             shutil.copy(RAIZ / "tests/fuzz.cpp", pasta / "tests/fuzz.cpp")
             alvo = pasta / arquivo
             texto = alvo.read_text(encoding="utf-8")
-            if texto.count(velho) != 1:
+            if velho and texto.count(velho) != 1:
                 print("ERRO DO SCRIPT: trecho de '%s' aparece %d vezes (precisa ser 1)" % (nome, texto.count(velho)))
                 return 2
-            alvo.write_text(texto.replace(velho, novo), encoding="utf-8")
-            c = subprocess.run(["g++", "-std=c++17", "-O2", "-DNDEBUG", *FONTES, "-o", "fuzz.exe"], cwd=pasta, capture_output=True)
+            if velho:
+                alvo.write_text(texto.replace(velho, novo), encoding="utf-8")
+            c = subprocess.run(["g++", "-std=c++17", "-O2", "-DNDEBUG", "-static", *FONTES, "-o", "fuzz.exe"], cwd=pasta, capture_output=True)
             if c.returncode:
                 print("NAO COMPILOU: " + nome)
                 return 2
@@ -57,6 +59,11 @@ def main():
             except subprocess.TimeoutExpired:
                 saida, codigo = "TIMEOUT", -999
         morreu = codigo != 0
+        if not velho:
+            if morreu:
+                print("ERRO DO SCRIPT: o motor sem defeito falhou no fuzzer [codigo %d]" % codigo)
+                return 2
+            continue
         if not morreu:
             sobreviveram.append(nome)
         primeira = next((l for l in saida.splitlines() if l.startswith("VIOLACAO")), "")
