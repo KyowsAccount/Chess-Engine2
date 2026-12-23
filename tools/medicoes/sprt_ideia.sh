@@ -4,11 +4,16 @@
 # Log completo, PGN e config.json (para retomar) em build/sprt/<nome>/; o resumo vai para tools/medicoes/logs/.
 # Retomar um teste interrompido: repetir o mesmo comando.
 # Protocolo fixo da Fase 2: 8+0,08, 5 em paralelo, UHO, semente 1, [0, 5], teto de 6000 rodadas (12000 partidas).
+# EVAL_NOVO=rede.mnue: o lado "novo" joga com essa rede (mesmo commit nos dois lados mede só a avaliação); FASE=3 no
+# nome do resumo.
 # CONC=4 deixa núcleos livres para trabalhar durante o teste (o número entra no nome do resumo).
 set -euo pipefail
 conc="${CONC:-5}"
+fase="${FASE:-2}"
 cd "$(dirname "$0")/../.."
 root="$(pwd)"
+extra=()
+if [[ -n "${EVAL_NOVO:-}" ]]; then extra=(option.EvalFile="$(cygpath -m "$(realpath "$EVAL_NOVO")")"); fi
 novo=$(git rev-parse --short "$1^{commit}")
 antigo=$(git rev-parse --short "$2^{commit}")
 nome="$3"
@@ -23,15 +28,15 @@ cd "$dir"
 if [[ -f config.json ]]; then
   "$fc" -config file=config.json >> completo.log 2>&1
 else
-  "$fc" -engine cmd="$a" name=novo -engine cmd="$b" name=antigo -each tc=8+0.08 option.Hash=16 \
+  "$fc" -engine cmd="$a" name=novo ${extra[@]+"${extra[@]}"} -engine cmd="$b" name=antigo -each tc=8+0.08 option.Hash=16 \
     -openings file="$livro" format=epd order=random -srand 1 \
     -sprt elo0=0 elo1=5 alpha=0.05 beta=0.05 model=logistic -rounds 6000 -repeat -concurrency "$conc" -ratinginterval 50 \
     -draw movenumber=60 movecount=10 score=15 -resign movecount=5 score=1000 \
     -pgnout file=jogos.pgn > completo.log 2>&1
 fi
-resumo="$root/tools/medicoes/logs/fase2-sprt-$nome-$novo-contra-$antigo-c$conc-tc8+0.08-s1.log"
+resumo="$root/tools/medicoes/logs/fase$fase-sprt-$nome-$novo-contra-$antigo-c$conc-tc8+0.08-s1.log"
 {
-  echo "novo=$novo antigo=$antigo tc=8+0.08 concorrencia=$conc livro=UHO_Lichess_4852_v1.epd semente=1 sprt=[0,5] teto=12000"
+  echo "novo=$novo antigo=$antigo tc=8+0.08 concorrencia=$conc livro=UHO_Lichess_4852_v1.epd semente=1 sprt=[0,5] teto=12000 ${extra[*]-}"
   echo "estouros de tempo, lances ilegais ou quedas: $(grep -cE 'loses on time|makes an illegal move|disconnects|connection stalls' completo.log || true)"
   # o último bloco de resultados e o veredito, sem os avisos repetidos
   awk '/^Results of /{bloco=""; dentro=1} dentro{bloco=bloco $0 "\n"} END{printf "%s", bloco}' completo.log \

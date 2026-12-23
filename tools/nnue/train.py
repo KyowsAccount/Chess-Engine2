@@ -1,7 +1,7 @@
 """Treina a rede (768 -> N)x2 -> 1 e grava no formato do ADR 0005.
 
     python train.py prepare dados.npz autojogo1.txt [mais.txt ...]
-    python train.py fit dados.npz rede.mnue [--n 128] [--epochs 30] [--wdl 0.4] [--seed 1]
+    python train.py fit dados.npz rede.mnue [--n 128] [--epochs 30] [--wdl 0.4] [--seed 1] [--val fixo.npz] [--limit N]
 
 Entrada: linhas "FEN | centipeões | resultado" (ADR 0003), do ponto de vista das brancas; resultado "?" = desconhecido.
 """
@@ -119,22 +119,29 @@ def export(path, weights, bias, out_weights, out_bias, scale):
         f.write(body + struct.pack("<Q", fnv1a(body)))
 
 
-def fit(data_path, out_path, hidden, epochs, wdl, seed, batch):
+def fit(data_path, out_path, hidden, epochs, wdl, seed, batch, val_path=None, limit=None):
     import torch
 
     torch.manual_seed(seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     data = np.load(data_path)
-    score_np, result_np = data["score"], data["result"]
-    k, scale = fit_scale(score_np, result_np)
-    total = len(score_np)
-    n_val = max(1, min(total // 20, 500_000))
+    names = ("feats", "stm", "score", "result")
+    arrays = {name: data[name][:limit] for name in names}
+    if val_path:  # validação fixa, a mesma nos treinos que se quer comparar
+        val = np.load(val_path)
+        n_val = len(val["score"])
+        arrays = {name: np.concatenate([arrays[name], val[name]]) for name in names}
+    else:
+        n_val = max(1, min(len(arrays["score"]) // 20, 500_000))
+    total = len(arrays["score"])
     n_train = total - n_val
+    score_np, result_np = arrays["score"], arrays["result"]
+    k, scale = fit_scale(score_np[:n_train], result_np[:n_train])
     print(f"posicoes={total} treino={n_train} validacao={n_val} K={k:.3f} SCALE={scale} dispositivo={device}")
 
     # Tudo na GPU: 20 milhões de posições ocupam perto de 1,4 GB.
-    feats = torch.from_numpy(data["feats"]).to(device)
-    stm = torch.from_numpy(data["stm"]).to(device).bool()
+    feats = torch.from_numpy(arrays["feats"]).to(device)
+    stm = torch.from_numpy(arrays["stm"]).to(device).bool()
     score = torch.from_numpy(score_np).to(device)
     result = torch.from_numpy(result_np).to(device)
 
@@ -210,8 +217,10 @@ if __name__ == "__main__":
     fp.add_argument("--wdl", type=float, default=0.4, help="peso do resultado da partida no alvo (0 a 1)")
     fp.add_argument("--seed", type=int, default=1)
     fp.add_argument("--batch", type=int, default=16384)
+    fp.add_argument("--val", help="npz de validação fixa; sem ele, separa o fim dos dados")
+    fp.add_argument("--limit", type=int, help="treina só com as primeiras N posições")
     args = ap.parse_args()
     if args.cmd == "prepare":
         prepare(args.out, args.inputs)
     else:
-        fit(args.data, args.out, args.n, args.epochs, args.wdl, args.seed, args.batch)
+        fit(args.data, args.out, args.n, args.epochs, args.wdl, args.seed, args.batch, args.val, args.limit)
