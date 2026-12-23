@@ -3,18 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mapinguari · jogar</title>
+<title>Mapinguari: jogar e analisar xadrez</title>
+<meta name="description" content="Jogue contra o Mapinguari, um motor de xadrez feito do zero, e analise suas partidas lance a lance.">
+<script>{{TEMA}}</script>
 <style>{{CSS}}</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">{{SYMBOLS}}</svg>
+<header class="top">
+  <h1 class="marca"><svg aria-hidden="true"><use href="#olho"/></svg>Mapinguari</h1>
+  <nav aria-label="Páginas do site" id="site-nav" hidden><a href="index.html">Início</a><a href="forca.html">Força</a></nav>
+  <button type="button" class="tema" id="btn-tema" aria-label="Trocar o tema claro e escuro" title="Tema claro ou escuro"><svg aria-hidden="true"><use href="#i-tema"/></svg></button>
+</header>
 <main class="app">
   <section class="stage" aria-label="Tabuleiro">
     <div class="bar" id="evalbar" title="Quem está melhor, segundo o motor"><div class="bar-fill" id="evalfill"></div></div>
     <div class="board-col">
       <div class="who" id="who-top"></div>
       <div class="board-wrap">
-        <div class="board" id="board" role="application" aria-label="Tabuleiro de xadrez"></div>
+        <div class="board" id="board" role="grid" aria-label="Tabuleiro de xadrez. Setas andam pelas casas, Enter escolhe a peça e o destino."></div>
         <svg class="arrows marks" id="marks" viewBox="0 0 8 8" aria-hidden="true"></svg>
         <svg class="arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
         <div class="promo" id="promo" hidden></div>
@@ -24,11 +31,8 @@
       <div class="strip" id="strip" aria-label="Linha do jogo: um traço por lance, na cor do rótulo"></div>
     </div>
   </section>
-  <aside class="notebook">
-    <header>
-      <h1>Mapinguari</h1>
-      <p class="sub" id="levelline"></p>
-    </header>
+  <aside class="notebook" aria-label="Partida">
+    <p class="sub" id="levelline"></p>
     <p class="opening" id="opening"></p>
     <ol class="moves" id="moves" aria-label="Lances da partida"></ol>
     <div class="nav" role="group" aria-label="Navegar pelos lances">
@@ -38,8 +42,10 @@
       <button id="nav-next" type="button" aria-label="Avançar um lance" title="Avançar um lance (seta para a direita)" disabled><svg><use href="#i-next"/></svg></button>
       <button id="nav-last" type="button" aria-label="Último lance" title="Último lance (End)" disabled><svg><use href="#i-last"/></svg></button>
     </div>
+    <p class="pv" id="pv"></p>
     <div class="why" id="why" aria-live="polite"></div>
     <p class="status" id="status" role="status" aria-live="polite"></p>
+    <p class="sr" id="announce" role="status" aria-live="assertive"></p>
     <div class="summary" id="summary" hidden></div>
     <div class="actions">
       <button class="primary" id="btn-new">Nova partida</button>
@@ -62,6 +68,11 @@
       </label>
     </div>
     <p class="note" id="pgn-msg" role="status" aria-live="polite"></p>
+    <section class="gente" id="gente" hidden aria-labelledby="gente-titulo">
+      <h2 id="gente-titulo">O que as pessoas jogam aqui</h2>
+      <div class="faixas" id="faixas" role="group" aria-label="Faixa de rating no Lichess"></div>
+      <div id="gente-corpo"></div>
+    </section>
     <details>
       <summary>Como os rótulos funcionam</summary>
       <ul id="legend"></ul>
@@ -75,9 +86,10 @@
     <h2>Nova partida</h2>
     <fieldset>
       <legend>Modo</legend>
-      <div class="choices cols2">
+      <div class="choices cols">
         <label><input type="radio" name="mode" value="jogo" checked><span class="opt">Jogar contra o motor</span></label>
         <label><input type="radio" name="mode" value="motores"><span class="opt">Motor contra motor</span></label>
+        <label><input type="radio" name="mode" value="livre"><span class="opt">Explorar aberturas</span></label>
       </div>
     </fieldset>
     <div id="mode-jogo">

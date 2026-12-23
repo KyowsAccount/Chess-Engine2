@@ -29,6 +29,7 @@ const S = {
   draw: { arrows: [], marks: [], preview: null }, showBest: true,   // draw: o que a pessoa desenhou com o botão direito; showBest: setas do melhor lance na revisão
   game: null,                                                    // modo 'analise': o resumo da partida carregada (nomes, fonte, resultado…)                                      // sf: o Stockfish do site está disponível; analyzer: quem avalia ('mapinguari', 'stockfish' ou 'ambos')
 };
+let cursor = '';  // a casa com o foco do teclado
 // Um nível do Stockfish salvo não vale ao abrir a página: o Stockfish ainda está carregando.
 try { const saved = JSON.parse(localStorage.getItem('xadrez') || '{}'); if (LEVELS[saved.level] && LEVELS[saved.level].motor !== 'stockfish') S.level = S.lastLevel = saved.level; } catch (e) { /* abrindo por arquivo: sem localStorage */ }
 sfAnalysis.ready.then((ok) => { S.sf = ok; $('analysis-row').hidden = !ok; });
@@ -38,7 +39,7 @@ const curFen = () => S.fens[S.plies.length];
 const live = () => S.view === S.plies.length;
 const levelCfg = (id) => (id === 'custom' ? S.custom : LEVELS[id]);
 const engineName = (c) => `${S.engines[c].motor === 'stockfish' ? 'Stockfish' : 'Mapinguari'} ${S.engines[c].nome}`;
-const humansTurn = () => !S.over && !S.thinking && live() && turnOf(curFen()) === S.human;
+const humansTurn = () => !S.over && !S.thinking && live() && (S.mode === 'livre' || turnOf(curFen()) === S.human);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- selos ----------
@@ -110,6 +111,7 @@ async function labelLater(ply, gid) {
 async function updateEval() {
   const gid = S.gid, idx = S.view, fen = S.fens[idx], qual = primaryAnalyzer();
   const ply = idx > 0 ? S.plies[idx - 1] : null;
+  renderPv(fen, null);
   if (ply && ply.status === 2) return setEval(ply.white ? 1 : 0, ply.white ? '1-0' : '0-1');
   if (ply && ply.status === 3) return setEval(0.5, '½');
   const lines = await analyzeCached(fen, qual);
@@ -119,12 +121,28 @@ async function updateEval() {
   const sc = lines[0].score;
   const win = winChance({ type: sc.type, value: sc.value * sign });
   setEval(win, evalText(sc));
+  if (reviewing() || S.mode === 'motores') renderPv(fen, lines[0].pv);
   if (S.sf && S.analyzer === 'ambos') {  // a barra e os rótulos seguem o Stockfish; o número do Mapinguari vem ao lado
     const other = await analyzeCached(fen, 'mapinguari');
     if (other && other.length && gid === S.gid && idx === S.view && qual === primaryAnalyzer()) setEval(win, `Stockfish ${evalText(sc)} · Mapinguari ${evalText(other[0].score)}`);
   }
 }
 function setEval(win, text) { S.evalWhite = win; S.evalText = text; renderEval(); }
+
+let pvToken = 0;
+async function renderPv(fen, pv) {
+  const token = ++pvToken, parts = [];
+  let at = fen, number = +fen.split(' ')[5];
+  for (const uci of (pv || []).slice(0, 6)) {
+    const info = await rules.step(at, uci);
+    if (!info || token !== pvToken) break;
+    const white = turnOf(at) === 'w';
+    parts.push((white ? `${number}. ` : parts.length ? '' : `${number}... `) + info.san);
+    if (!white) number++;
+    at = info.fen;
+  }
+  if (token === pvToken) $('pv').innerHTML = parts.length ? `<b>Linha do motor:</b> ${parts.join(' ')}` : '';
+}
 
 // ---------- jogadas ----------
 async function applyMove(uci) {
@@ -136,6 +154,7 @@ async function applyMove(uci) {
     legalCount: S.legalList.length, inBook: keyOf(info.fen) in BOOK.names, label: null, loss: null,
   };
   S.plies.push(ply); S.fens.push(info.fen); clearDraw();
+  $('announce').textContent = `${ply.white ? 'Brancas' : 'Pretas'}: ${info.san}`;
   if (wasLive || S.mode !== 'motores') S.view = S.plies.length;
   S.selected = null; S.animate = true;
   setLegal(info.legal);
@@ -170,12 +189,15 @@ async function engineTurn() {
   if (S.mode === 'motores') engineTurn();                         // motor contra motor: segue até o fim, a menos que pause
 }
 
-// opts: { mode: 'motores', w, b, speed } para motor contra motor; sem opts, você joga contra o motor do nível `level`.
+// opts: { mode: 'motores', w, b, speed } para motor contra motor; { mode: 'livre' } para explorar aberturas movendo os
+// dois lados; sem opts, você joga contra o motor do nível `level`.
 async function newGame(color, level, opts = {}) {
   stopPlay();
   S.gid++; S.mode = opts.mode || 'jogo'; S.paused = false; S.game = null;
   if (S.mode === 'motores') {
     S.level = null; S.human = null; S.engines = { w: opts.w, b: opts.b }; S.speed = opts.speed || 1000; S.orientation = 'w';
+  } else if (S.mode === 'livre') {
+    S.level = null; S.human = null; S.engines = {}; S.orientation = 'w';
   } else {
     S.level = S.lastLevel = level;
     S.human = color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
@@ -190,14 +212,14 @@ async function newGame(color, level, opts = {}) {
   const info = await rules.legal(START_FEN);
   setLegal(info.moves);
   render(); updateEval();
-  if (S.mode === 'motores' || turnOf(START_FEN) !== S.human) engineTurn();
+  if (S.mode === 'motores' || turnOf(START_FEN) !== S.human) engineTurn();  // no modo livre não há motor: não faz nada
 }
 
 async function undo() {
-  if (!S.plies.length || S.mode !== 'jogo') return;
+  if (!S.plies.length || (S.mode !== 'jogo' && S.mode !== 'livre')) return;
   stopPlay();
   S.gid++; S.thinking = false; S.over = null; S.selected = null; clearDraw();
-  do { S.plies.pop(); S.fens.pop(); } while (S.plies.length && turnOf(curFen()) !== S.human);
+  do { S.plies.pop(); S.fens.pop(); } while (S.mode === 'jogo' && S.plies.length && turnOf(curFen()) !== S.human);
   S.view = S.plies.length;
   restartAnalysis();
   const info = await rules.legal(curFen());
@@ -206,13 +228,20 @@ async function undo() {
   const gid = S.gid;
   for (const ply of S.plies) if (!ply.label) labelLater(ply, gid);
   render(); updateEval();
-  if (turnOf(curFen()) !== S.human) engineTurn();
+  if (S.mode === 'jogo' && turnOf(curFen()) !== S.human) engineTurn();
 }
 
 // ---------- desenho ----------
 function pieceSvg(ch, extra = '', style = '') {
   const white = ch === ch.toUpperCase();
   return `<svg class="piece ${white ? 'w' : 'b'} ${extra}" style="${style}" viewBox="0 0 100 100" aria-hidden="true"><use href="#${ch.toUpperCase()}"/></svg>`;
+}
+// A assinatura do bicho: a pegada na casa de onde a peça saiu, com os dedos apontando para o lado contrário do caminho.
+function footprint(from, to, flip) {
+  const at = (name) => { const i = sq(name); return flip ? [7 - (i & 7), i >> 3] : [i & 7, 7 - (i >> 3)]; };
+  const [x0, y0] = at(from), [x1, y1] = at(to);
+  const deg = Math.round((Math.atan2(x0 - x1, y1 - y0) * 180) / Math.PI);
+  return `<svg class="pegada" style="transform:rotate(${deg}deg)" aria-hidden="true"><use href="#pegada"/></svg>`;
 }
 const endBadge = (glyph, cor, titulo) => `<span class="badge badge-board badge-end" style="--c:${cor}" title="${titulo}"><svg><use href="#${glyph}"/></svg></span>`;
 
@@ -249,21 +278,28 @@ function renderBoard() {
   const status = ply ? ply.status : 0;
   const kingSq = status >= 1 && status <= 2 ? p.board.findIndex((c) => c === (turnOf(fen) === 'w' ? 'K' : 'k')) : -1;
   const fx = endEffects(flip) || {};
+  const hadFocus = $('board').contains(document.activeElement);
+  if (!cursor) cursor = flip ? 'e7' : 'e2';
   let html = '';
   for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
+    if (col === 0) html += '<div class="rank" role="row">';
     const f = flip ? 7 - col : col, r = flip ? row : 7 - row, i = r * 8 + f, name = sqName(i), ch = p.board[i];
     const cls = ['sq', (f + r) % 2 === 0 ? 'dark' : 'light'];
     if (name === lastFrom || name === lastTo) cls.push('last');
     if (name === S.selected) cls.push('sel');
     if (targets.has(name)) cls.push('hint', ch ? 'cap' : 'x');
     if (i === kingSq) cls.push('check');
-    const label = ch ? `${PIECE_NAMES[ch.toUpperCase()]} ${ch === ch.toUpperCase() ? 'branco' : 'preto'} em ${name}` : name;
+    const color = ch && (ch === ch.toUpperCase() ? 'branc' : 'pret') + (/[rq]/i.test(ch) ? 'a' : 'o');  // a torre e a dama
+    const label = (ch ? `${PIECE_NAMES[ch.toUpperCase()]} ${color} em ${name}` : `${name}, vazia`) + (targets.has(name) ? ', destino possível' : '');
     const bd = name === lastTo && ply ? badge(ply.label && ply.label !== 'nenhum' ? ply.label : null, 'badge-board') : '';
-    html += `<div class="${cls.join(' ')}" data-sq="${name}" aria-label="${label}">` +
+    html += `<div class="${cls.join(' ')}" role="gridcell" data-sq="${name}" tabindex="${name === cursor ? 0 : -1}" aria-selected="${name === S.selected}" aria-label="${label}">` +
+      (name === lastFrom && !ch ? footprint(lastFrom, lastTo, flip) : '') +
       (col === 0 ? `<span class="co r">${r + 1}</span>` : '') + (row === 7 ? `<span class="co f">${'abcdefgh'[f]}</span>` : '') +
       (ch ? pieceSvg(ch, fx[ch] ? fx[ch].cls : '', fx[ch] ? fx[ch].style : '') : '') + bd + (ch && fx[ch] ? fx[ch].badge : '') + '</div>';
+    if (col === 7) html += '</div>';
   }
   $('board').innerHTML = html;
+  if (hadFocus) $('board').querySelector(`[data-sq="${cursor}"]`).focus({ preventScroll: true });
   if (S.animate && ply) {
     S.animate = false;
     const a = $('board').querySelector(`[data-sq="${lastFrom}"]`), b = $('board').querySelector(`[data-sq="${lastTo}"]`);
@@ -293,7 +329,7 @@ function arrowSvg(from, to, cor, extra = '') {
 }
 // Na revisão (partida acabada, análise ou lance antigo), as setas do lance que está na tela: o melhor lance da posição ANTES dele
 // (ply.best, do analisador escolhido) e, se for outro, o que foi jogado. Em partida em andamento não aparecem.
-const reviewing = () => S.mode === 'analise' || !!S.over || !live();
+const reviewing = () => S.mode === 'analise' || S.mode === 'livre' || !!S.over || !live();
 function bestArrows() {
   const ply = S.view > 0 ? S.plies[S.view - 1] : null;
   if (!S.showBest || !reviewing() || !ply || !ply.best) return [];
@@ -343,12 +379,14 @@ const analyzerLabel = () => (primaryAnalyzer() === 'stockfish' ? 'Stockfish 19' 
 
 function renderStatus() {
   const eve = S.mode === 'motores', ana = S.mode === 'analise';
+  const free = S.mode === 'livre';
   $('levelline').textContent = ana ? `Análise · ${S.game.fonte} · ${S.game.resultado}${S.game.termino ? ` (${S.game.termino.toLowerCase()})` : ''}`
+    : free ? 'Explorando aberturas: você move os dois lados'
     : eve ? `Motor contra motor${S.paused && !S.over ? ' · em pausa' : ''}`
     : `Você joga de ${S.human === 'w' ? 'brancas' : 'pretas'} · nível ${levelCfg(S.level).nome}${eloText(levelCfg(S.level)) && !levelCfg(S.level).custom ? ` · ${eloText(levelCfg(S.level))}` : ''}`;
   $('opening').textContent = S.opening;
   const top = S.orientation === 'w' ? 'b' : 'w';
-  const who = (c) => ana ? esc(playerName(c)) : eve ? engineName(c) : (c === S.human ? 'Você' : 'Motor');
+  const who = (c) => free ? '' : ana ? esc(playerName(c)) : eve ? engineName(c) : (c === S.human ? 'Você' : 'Motor');
   const cls = (c) => (S.thinking && turnOf(curFen()) === c ? 'who thinking' : 'who');
   $('who-top').className = cls(top); $('who-bottom').className = cls(top === 'w' ? 'b' : 'w');
   $('who-top').innerHTML = `<span class="dot"></span><b>${who(top)}</b> <span>${top === 'w' ? 'brancas' : 'pretas'}</span><span class="ev" title="Avaliação (${primaryAnalyzer() === 'stockfish' ? 'Stockfish 19' : 'Mapinguari'}), do ponto de vista das brancas">${S.evalText}</span>`;
@@ -361,9 +399,10 @@ function renderStatus() {
     text = !n ? (S.game.erro ? esc(S.game.erro) : 'Lendo a partida…')
       : (done < n ? `Analisando o lance ${done + 1} de ${n} (${analyzerLabel()})…` : `Análise pronta (${analyzerLabel()}). Percorra a partida com as setas ou clique num lance.`)
       + (S.game.erro ? ` ${esc(S.game.erro)}` : '') + (!S.sf && done < n ? ' No site, o Stockfish dá uma análise mais forte.' : '');
-  } else if (!live()) text = `Revendo o lance ${S.view} de ${S.plies.length}. <button id="btn-live">Voltar à partida</button>`;
+  } else if (free && !S.over) text = `Vez d${turnOf(curFen()) === 'w' ? 'as brancas' : 'as pretas'}.`;
+  else if (!live()) text = `Revendo o lance ${S.view} de ${S.plies.length}. <button id="btn-live">Voltar à partida</button>`;
   else if (S.over) {
-    text = S.over.winner ? `${S.over.text}. ${eve ? `As ${S.over.winner === 'w' ? 'brancas' : 'pretas'} venceram.` : S.over.winner === S.human ? 'Você venceu.' : 'O motor venceu.'}` : `${S.over.text}.`;
+    text = S.over.winner ? `${S.over.text}. ${eve || free ? `As ${S.over.winner === 'w' ? 'brancas' : 'pretas'} venceram.` : S.over.winner === S.human ? 'Você venceu.' : 'O motor venceu.'}` : `${S.over.text}.`;
   } else if (eve && S.paused) text = 'Partida em pausa.';
   else if (eve) text = S.thinking ? `${who(turnOf(curFen()))} está pensando…` : `Vez d${turnOf(curFen()) === 'w' ? 'as brancas' : 'as pretas'}.`;
   else if (S.thinking) text = 'O motor está pensando…';
@@ -436,7 +475,45 @@ function renderNav() {
   $('nav-play').disabled = n === 0;
 }
 
-function render() { renderBoard(); renderArrows(); renderMoves(); renderStrip(); renderEval(); renderStatus(); renderSummary(); renderWhy(); renderNav(); renderEnd(); }
+function render() { renderBoard(); renderArrows(); renderMoves(); renderStrip(); renderEval(); renderStatus(); renderSummary(); renderWhy(); renderNav(); renderEnd(); renderGente(); if (!reviewing() && S.mode !== 'motores') renderPv('', null); }
+
+// ---------- o que as pessoas jogam (partidas do Lichess) e as armadilhas ----------
+// GENTE e ARMADILHAS vêm de gente.js, gerado por tools/lichess/montar.mjs. Só na revisão e no modo livre: numa partida
+// contra o motor isso seria cola.
+const FAIXAS = ['até 1399', '1400 a 1799', '1800 a 2199', '2200 ou mais'];
+let faixa = 1, genteShown = '';
+function renderGente() {
+  const key = keyOf(S.fens[S.view]), playable = S.mode === 'livre' && humansTurn();
+  const data = typeof GENTE !== 'undefined' && reviewing() && GENTE[key];
+  $('gente').hidden = !data;
+  if (!data || genteShown === `${key}|${faixa}|${playable}`) return;  // redesenhar à toa tiraria o foco do teclado
+  genteShown = `${key}|${faixa}|${playable}`;
+  $('faixas').innerHTML = FAIXAS.map((nome, i) => `<button type="button" data-faixa="${i}" aria-pressed="${i === faixa}">${nome}</button>`).join('');
+  const rows = data.map(([uci, san, n]) => ({ uci, san, w: n[faixa * 3], d: n[faixa * 3 + 1], b: n[faixa * 3 + 2] }))
+    .map((r) => ({ ...r, jogos: r.w + r.d + r.b })).filter((r) => r.jogos).sort((a, b) => b.jogos - a.jogos);
+  const total = rows.reduce((s, r) => s + r.jogos, 0);
+  if (!total) { $('gente-corpo').innerHTML = '<p class="note">Poucas partidas nesta faixa para esta posição.</p>'; return; }
+  const pct = (n, of) => Math.round((100 * n) / of);
+  const traps = (ARMADILHAS[key] || []).filter((t) => rows.some((r) => r.uci === t.u));
+  const body = rows.slice(0, 6).map((r) => {
+    const trap = traps.some((t) => t.u === r.uci);
+    const name = playable ? `<button type="button" data-uci="${r.uci}">${r.san}</button>` : r.san;
+    const score = `brancas ${pct(r.w, r.jogos)}%, empates ${pct(r.d, r.jogos)}%, pretas ${pct(r.b, r.jogos)}%`;
+    return `<tr><td class="san">${name}${trap ? '<span class="selo-armadilha">armadilha</span>' : ''}</td><td>${pct(r.jogos, total)}%</td>` +
+      `<td><div class="placar" role="img" aria-label="${score}" title="${score}"><i class="pw" style="width:${(100 * r.w) / r.jogos}%"></i><i class="pd" style="width:${(100 * r.d) / r.jogos}%"></i><i class="pb" style="width:${(100 * r.b) / r.jogos}%"></i></div></td></tr>`;
+  }).join('');
+  const why = traps.map((t) => {
+    const r = rows.find((x) => x.uci === t.u);
+    const cost = t.perda >= 9000 ? 'leva mate' : `perde o equivalente a ${(t.perda / 100).toFixed(1).replace('.', ',')} peões`;
+    return `<p class="armadilha"><b>${r.san}</b>: ${pct(r.jogos, total)}% jogam isso aqui e o lance ${cost}. O castigo é <b>${t.linha[1] || t.linha[0]}</b> (${t.linha.join(' ')}).</p>`;
+  }).join('');
+  $('gente-corpo').innerHTML = `<table><thead><tr><th scope="col">Lance</th><th scope="col">Quantos jogam</th><th scope="col">Quem ganhou</th></tr></thead><tbody>${body}</tbody></table>${why}<p class="fonte">${GENTE_FONTE}</p>`;
+}
+$('faixas').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  faixa = +b.dataset.faixa; renderGente(); $('faixas').querySelector(`[data-faixa="${faixa}"]`).focus();
+});
+$('gente-corpo').addEventListener('click', (e) => { const b = e.target.closest('button[data-uci]'); if (b) humanMove(b.dataset.uci); });
 
 // ---------- entrada: clicar, arrastar, teclado ----------
 function tryMove(from, to) {
@@ -450,9 +527,10 @@ function showPromo(moves) {
   const box = $('promo');
   box.innerHTML = `<p>Promover para</p><div class="opts">${['q', 'r', 'b', 'n'].map((k) => {
     const m = moves.find((x) => x.uci[4] === k);
-    return `<button data-uci="${m.uci}" aria-label="${PIECE_NAMES[k.toUpperCase()]}">${pieceSvg(S.human === 'w' ? k.toUpperCase() : k)}</button>`;
+    return `<button data-uci="${m.uci}" aria-label="${PIECE_NAMES[k.toUpperCase()]}">${pieceSvg(turnOf(curFen()) === 'w' ? k.toUpperCase() : k)}</button>`;
   }).join('')}</div><button id="promo-cancel" style="justify-self:center">Cancelar</button>`;
   box.hidden = false;
+  box.querySelector('button').focus();
   box.onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
     box.hidden = true;
@@ -484,18 +562,35 @@ window.addEventListener('pointerup', (e) => {
 window.addEventListener('pointercancel', () => { if (rightFrom) { rightFrom = null; S.draw.preview = null; renderArrows(); } });
 $('show-best').onchange = () => { S.showBest = $('show-best').checked; renderArrows(); renderWhy(); };
 
+// Escolher uma casa (clique ou Enter): joga se for destino da peça escolhida, senão escolhe a peça. Devolve true se escolheu.
+function pickSquare(name) {
+  if (!humansTurn()) return false;
+  const ch = parseFen(curFen()).board[sq(name)];
+  if (S.selected && S.selected !== name && (S.legalByFrom.get(S.selected) || []).some((m) => m.to === name)) { tryMove(S.selected, name); return false; }
+  const mine = ch && (ch === ch.toUpperCase()) === (turnOf(curFen()) === 'w');
+  S.selected = mine && S.legalByFrom.has(name) ? name : null;
+  renderBoard();
+  return !!S.selected;
+}
 $('board').addEventListener('pointerdown', (e) => {
   if (e.button !== 0) return;   // o botão direito é das setas
   if (S.draw.arrows.length || S.draw.marks.length) { clearDraw(); renderArrows(); }
-  if (!humansTurn()) return;
   const el = e.target.closest('.sq'); if (!el) return;
-  const name = el.dataset.sq, p = parseFen(curFen()), ch = p.board[sq(name)];
-  if (S.selected && S.selected !== name && (S.legalByFrom.get(S.selected) || []).some((m) => m.to === name)) { tryMove(S.selected, name); return; }
-  const mine = ch && (ch === ch.toUpperCase()) === (S.human === 'w');
-  if (mine && S.legalByFrom.has(name)) {
-    S.selected = name; renderBoard();
-    S.drag = { from: name, x: e.clientX, y: e.clientY, moved: false, el: $('board').querySelector(`[data-sq="${name}"] .piece`) };
-  } else { S.selected = null; renderBoard(); }
+  const name = cursor = el.dataset.sq;
+  if (pickSquare(name)) S.drag = { from: name, x: e.clientX, y: e.clientY, moved: false, el: $('board').querySelector(`[data-sq="${name}"] .piece`) };
+});
+// Teclado: as setas andam pelas casas (como se vê na tela), Enter ou espaço escolhe, Esc solta a peça.
+$('board').addEventListener('keydown', (e) => {
+  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+  if (step) {
+    e.preventDefault(); e.stopPropagation();  // senão a seta também voltaria um lance
+    const sign = S.orientation === 'w' ? 1 : -1, i = sq(cursor);
+    const file = Math.max(0, Math.min(7, (i & 7) + step[0] * sign)), rank = Math.max(0, Math.min(7, (i >> 3) + step[1] * sign));
+    cursor = sqName(rank * 8 + file);
+    renderBoard();
+  } else if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault(); pickSquare(cursor);
+  } else if (e.key === 'Escape') { S.selected = null; renderBoard(); }
 });
 window.addEventListener('pointermove', (e) => {
   const d = S.drag; if (!d || !d.el) return;
@@ -554,9 +649,9 @@ $('btn-undo').onclick = undo;
 // Nível por chave: um nível pronto (id) ou um estilo do personalizado ("p:melhor", "p:pior", "p:aleatorio").
 const cfgFromKey = (k) => LEVELS[k] || customConfig(k.slice(2));
 function syncDialog() {
-  const data = new FormData($('newform')), eve = data.get('mode') === 'motores';
-  $('mode-jogo').hidden = eve; $('mode-motores').hidden = !eve;
-  $('custom-box').hidden = eve || data.get('level') !== 'custom';
+  const data = new FormData($('newform')), eve = data.get('mode') === 'motores', free = data.get('mode') === 'livre';
+  $('mode-jogo').hidden = eve || free; $('mode-motores').hidden = !eve;
+  $('custom-box').hidden = eve || free || data.get('level') !== 'custom';
   const estilo = $('custom-style').value, depth = $('custom-depth');
   $('custom-depth-row').hidden = estilo === 'aleatorio';
   depth.max = estilo === 'pior' ? CUSTOM_DEPTH.maxPior : CUSTOM_DEPTH.max;
@@ -587,6 +682,7 @@ $('newform').addEventListener('input', syncDialog);
 $('dlg-cancel').onclick = () => $('dlg').close();
 $('newform').addEventListener('submit', () => {
   const data = new FormData($('newform'));
+  if (data.get('mode') === 'livre') { newGame('w', null, { mode: 'livre' }); return; }
   if (data.get('mode') === 'motores') {
     newGame('w', null, { mode: 'motores', w: cfgFromKey(data.get('eve-w')), b: cfgFromKey(data.get('eve-b')), speed: +$('speed').value });
     return;
@@ -737,4 +833,5 @@ $('game-list').addEventListener('click', (e) => {
 $('import-cancel').onclick = () => $('dlg-import').close();
 $('dlg-import').addEventListener('close', () => { importToken++; });
 
+if (location.protocol.startsWith('http')) $('site-nav').hidden = false;  // o arquivo baixado não tem as outras páginas
 newGame('w', S.level);

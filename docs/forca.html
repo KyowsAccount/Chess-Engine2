@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Força do Mapinguari, medida por medida</title>
+<meta name="description" content="Quanto o motor Mapinguari joga e quanto cada mudança acrescentou, com a margem de erro de cada teste.">
+<script src="tema.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <!-- Peças desenhadas para este projeto (nenhum conjunto de terceiros). As cores vêm de --f (preenchimento) e --s (contorno).
+       Cada peça é desenhada duas vezes: a cor lisa e, por cima, o gradiente "luz" (claro à esquerda, sombra à direita) para dar volume. -->
+  <linearGradient id="luz" gradientUnits="userSpaceOnUse" x1="18" y1="0" x2="82" y2="0">
+    <stop offset="0" stop-color="#fff" stop-opacity="0.42"/>
+    <stop offset="0.45" stop-color="#fff" stop-opacity="0"/>
+    <stop offset="1" stop-color="#000" stop-opacity="0.26"/>
+  </linearGradient>
+  <g id="s-P" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="50" cy="30" r="12.5"/>
+    <path d="M40 42 H60 C60 52 71 58 71 74 H29 C29 58 40 52 40 42 Z"/>
+    <path d="M24 87 H76 V78 Q76 74 72 74 H28 Q24 74 24 78 Z"/></g>
+  <g id="s-R" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M28 16 H40 V25 H45 V16 H55 V25 H60 V16 H72 V38 H28 Z"/>
+    <path d="M33 38 H67 L65 70 H35 Z"/>
+    <path d="M25 87 H75 V79 Q75 70 66 70 H34 Q25 70 25 79 Z"/></g>
+  <g id="s-B" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="50" cy="15" r="6.5"/>
+    <path d="M50 22 C66 33 70 47 62 58 C59 62 58 64 58 68 H42 C42 64 41 62 38 58 C30 47 34 33 50 22 Z"/>
+    <path d="M26 87 H74 V80 Q74 71 66 71 H34 Q26 71 26 80 Z"/>
+    <path d="M45 35 L56 46" fill="none"/></g>
+  <g id="s-N" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M28 87 C28 67 33 57 44 48 C39 46 35 43 33 38 L31 30 L39 27 L42 17 L50 23 C67 24 77 39 75 59 C74 69 71 77 71 87 Z"/>
+    <circle cx="51" cy="35" r="2.7" fill="var(--s)" stroke="none"/>
+    <path d="M32 38 L40 40" fill="none"/></g>
+  <g id="s-Q" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="21" cy="30" r="4.8"/><circle cx="35.5" cy="21" r="4.8"/><circle cx="50" cy="17" r="4.8"/><circle cx="64.5" cy="21" r="4.8"/><circle cx="79" cy="30" r="4.8"/>
+    <path d="M24 37 L33 62 L38 29 L46 58 L50 25 L54 58 L62 29 L67 62 L76 37 L72 73 H28 Z"/>
+    <path d="M25 87 H75 V80 Q75 73 68 73 H32 Q25 73 25 80 Z"/></g>
+  <g id="s-K" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M46 8 H54 V16 H62 V23 H54 V31 H46 V23 H38 V16 H46 Z"/>
+    <path d="M50 31 C68 31 77 46 72 60 L69 73 H31 L28 60 C23 46 32 31 50 31 Z"/>
+    <path d="M25 87 H75 V80 Q75 73 68 73 H32 Q25 73 25 80 Z"/></g>
+  <symbol id="P" viewBox="0 0 100 100"><use href="#s-P" fill="var(--f)" stroke="var(--s)" stroke-width="3.4"/><use href="#s-P" fill="url(#luz)" stroke="none"/></symbol>
+  <symbol id="R" viewBox="0 0 100 100"><use href="#s-R" fill="var(--f)" stroke="var(--s)" stroke-width="3.4"/><use href="#s-R" fill="url(#luz)" stroke="none"/></symbol>
+  <symbol id="B" viewBox="0 0 100 100"><use href="#s-B" fill="var(--f)" stroke="var(--s)" stroke-width="3.4"/><use href="#s-B" fill="url(#luz)" stroke="none"/></symbol>
+  <symbol id="N" viewBox="0 0 100 100"><use href="#s-N" fill="var(--f)" stroke="var(--s)" stroke-width="3.4"/><use href="#s-N" fill="url(#luz)" stroke="none"/></symbol>
+  <symbol id="Q" viewBox="0 0 100 100"><use href="#s-Q" fill="var(--f)" stroke="var(--s)" stroke-width="3.4"/><use href="#s-Q" fill="url(#luz)" stroke="none"/></symbol>
+  <symbol id="K" viewBox="0 0 100 100"><use href="#s-K" fill="var(--f)" stroke="var(--s)" stroke-width="3.4"/><use href="#s-K" fill="url(#luz)" stroke="none"/></symbol>
+
+  <!-- Ícones dos rótulos e do fim de partida: desenhados para este projeto, em vetor (não dependem de fonte). Usam currentColor. -->
+  <symbol id="l-brilhante" viewBox="0 0 24 24" fill="currentColor"><path d="M8.2 4.2c-.9 0-1.6.7-1.5 1.6l.4 6.3c.1.5.5.9 1.1.9s1-.4 1.1-.9l.4-6.3c.1-.9-.6-1.6-1.5-1.6Z"/><circle cx="8.2" cy="17.6" r="1.7"/><path d="M15.8 4.2c-.9 0-1.6.7-1.5 1.6l.4 6.3c.1.5.5.9 1.1.9s1-.4 1.1-.9l.4-6.3c.1-.9-.6-1.6-1.5-1.6Z"/><circle cx="15.8" cy="17.6" r="1.7"/></symbol>
+  <symbol id="l-otimo" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.6c-1.2 0-2.1 1-2 2.1l.5 7.6c.1.8.7 1.3 1.5 1.3s1.4-.5 1.5-1.3l.5-7.6c.1-1.1-.8-2.1-2-2.1Z"/><circle cx="12" cy="18.9" r="2.1"/></symbol>
+  <symbol id="l-excelente" viewBox="0 0 24 24" fill="currentColor"><path d="M4.4 10.4h3.7v9.3H4.4a1 1 0 0 1-1-1v-7.3a1 1 0 0 1 1-1Z"/><path d="m9.5 10.3 3-6.2c.4-.8 1.3-1 2-.6 1 .5 1.4 1.6 1.1 2.7l-.7 2.6h4.4c1.3 0 2.2 1.2 1.9 2.4l-1.4 6.3c-.3 1.2-1.3 2-2.5 2H9.5Z"/></symbol>
+  <symbol id="l-imprecisao" viewBox="0 0 24 24"><g transform="translate(-1.4 1.1) scale(.82)"><path d="M8.6 8.9C8.6 6.6 10.1 5 12.3 5c2.1 0 3.7 1.3 3.7 3.2 0 1.5-.9 2.3-2 3.1-.9.7-1.4 1.1-1.4 2.1v.4" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12.6" cy="18.8" r="1.9" fill="currentColor"/></g><g transform="translate(6.6 .6) scale(.78)" fill="currentColor"><path d="M12 3.6c-1.2 0-2.1 1-2 2.1l.5 7.6c.1.8.7 1.3 1.5 1.3s1.4-.5 1.5-1.3l.5-7.6c.1-1.1-.8-2.1-2-2.1Z"/><circle cx="12" cy="18.9" r="2.1"/></g></symbol>
+  <symbol id="l-erro" viewBox="0 0 24 24"><path d="M8.6 8.9C8.6 6.6 10.1 5 12.3 5c2.1 0 3.7 1.3 3.7 3.2 0 1.5-.9 2.3-2 3.1-.9.7-1.4 1.1-1.4 2.1v.4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12.6" cy="18.8" r="1.8" fill="currentColor"/></symbol>
+  <symbol id="l-chanceperdida" viewBox="0 0 24 24"><path d="M7.2 7.2l9.6 9.6M16.8 7.2l-9.6 9.6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></symbol>
+  <!-- Xeque-mate: um rei deitado. Empate: duas barras iguais. -->
+  <symbol id="l-mate" viewBox="0 0 24 24" fill="currentColor"><g transform="rotate(-72 12 12)"><path d="M10.8 2.6h2.4v2.1h2.1v2.4h-2.1v2.2h-2.4V7.1H8.7V4.7h2.1Z"/><path d="M12 9.8c3.5 0 5 2.7 4.1 5.3l-.4 2.5H8.3l-.4-2.5C7 12.5 8.5 9.8 12 9.8Z"/><path d="M6.8 18.6h10.4v2.3H6.8Z"/></g></symbol>
+  <symbol id="l-empate" viewBox="0 0 24 24"><path d="M6 9h12M6 15h12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+  <symbol id="capy" viewBox="0 0 24 24"><path fill="currentColor" d="M2.8 12.3c0-3.4 2.9-5.2 6.6-5.2h6.2c3.4 0 5.6 1.9 5.6 4.9v2.9c0 1.9-1.1 3-3 3H6.5c-2.2 0-3.7-1.4-3.7-3.4Z"/><path fill="currentColor" d="M6.6 7.6c-.1-1.9.9-3.1 2.2-3.1s2.2 1.1 2.1 3.1Z"/><circle cx="14.6" cy="10.8" r="1.15" fill="var(--bg)"/><circle cx="19.4" cy="11.9" r=".85" fill="var(--bg)"/><path d="M15.8 15.6h4.2" stroke="var(--bg)" stroke-width="1.1" stroke-linecap="round" fill="none"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M3.5 6.2c3-1.2 5.6-.9 8.5 1 2.9-1.9 5.5-2.2 8.5-1v11.6c-3-1.2-5.6-.9-8.5 1-2.9-1.9-5.5-2.2-8.5-1ZM12 7.2v11.6"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" d="M5 12.8l4.6 4.6L19.2 7.6"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.8l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.7 6.2 20.1l1.5-6.4L2.8 9.4l6.5-.6Z"/></symbol>
+  <!-- Botões da revisão da partida -->
+  <symbol id="i-first" viewBox="0 0 24 24"><path fill="currentColor" d="M5 5h2.4v14H5ZM19 5v14L8.6 12Z"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path fill="currentColor" d="M17 5v14L6.6 12Z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path fill="currentColor" d="M7 5v14l10.4-7Z"/></symbol>
+  <symbol id="i-last" viewBox="0 0 24 24"><path fill="currentColor" d="M16.6 5H19v14h-2.4ZM5 5v14l10.4-7Z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15L19.5 12Z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M6.5 5h4v14h-4ZM13.5 5h4v14h-4Z"/></symbol>
+  <symbol id="olho" viewBox="0 0 96 64"><path d="M8 40Q48 8 88 40Q48 68 8 40Z" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/><circle cx="53" cy="39" r="12" fill="currentColor"/><path d="M12 22Q48 -6 84 22" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></symbol>
+  <!-- A pegada do Mapinguari, com as garras para cima; no tabuleiro ela é virada ao contrário do caminho da peça. -->
+  <symbol id="pegada" viewBox="0 0 40 40"><path fill="currentColor" d="M20 18C27 18 30 23 29 29C28 35 24 38 20 38C16 38 12 35 11 29C10 23 13 18 20 18ZM11 19C7 14 6 8 8 2C11 7 14 12 15 17ZM17 16C17 10 18 5 21 0C23 6 24 11 23 16ZM26 17C27 12 30 8 35 4C34 10 32 15 29 20Z"/></symbol>
+  <symbol id="i-tema" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3A9 9 0 0 1 12 21Z" fill="currentColor"/></symbol>
+</defs>
+</svg>
+<header class="topo">
+  <a class="marca" href="index.html"><svg aria-hidden="true"><use href="#olho"/></svg>Mapinguari</a>
+  <nav aria-label="Páginas do site">
+    <a href="index.html">Início</a>
+    <a href="jogar.html">Jogar</a>
+    <a href="forca.html" aria-current="page">Força</a>
+    <a href="https://github.com/KyowsAccount/Chess-Engine2">GitHub</a>
+  </nav>
+  <button type="button" class="tema" id="btn-tema" aria-label="Trocar o tema claro e escuro"><svg aria-hidden="true"><use href="#i-tema"/></svg></button>
+</header>
+
+<main class="pagina">
+  <section>
+    <h1>Quanto o Mapinguari joga</h1>
+    <p>Cada número aqui saiu de partidas jogadas e registradas. O ponto é a estimativa; a barra é o intervalo de 95%, onde o valor verdadeiro provavelmente está. São duas perguntas diferentes, em dois gráficos, e os números de um não se somam aos do outro.</p>
+  </section>
+
+  <section aria-labelledby="t-abs">
+    <h2 id="t-abs">Contra um adversário de força conhecida</h2>
+    <p>O adversário é o Stockfish 19 com a força limitada pela opção <code>UCI_Elo</code>, em 2 segundos mais 30 milissegundos por lance. Essa escala não é a da FIDE nem a de sites como o chess.com.</p>
+    <div class="grafico" tabindex="0" role="region" aria-label="Elo medido contra o Stockfish 19 com força limitada">
+      <table style="--min:1600;--max:2150;--passo:100" id="absoluta">
+        <caption class="vh">Elo medido contra o Stockfish 19 com força limitada</caption>
+        <thead><tr><th scope="col" class="rot">Versão</th><th scope="col" class="plot"><div class="escala" aria-hidden="true"><span style="--v:1700">1700</span><span style="--v:1800">1800</span><span style="--v:1900">1900</span><span style="--v:2000">2000</span><span style="--v:2100">2100</span></div><span class="vh">Gráfico</span></th><th scope="col" class="val">Elo</th></tr></thead>
+        <tbody>
+          <tr title="Motor com busca alfa-beta simples: ≈ 1720 (1660 a 1780), 100 partidas">
+            <th scope="row" class="rot">Motor com busca alfa-beta simples<small>outro computador, 100 partidas</small></th>
+            <td class="plot"><div class="ic" style="--v:1722;--lo:1658;--hi:1784" aria-hidden="true"><i></i><b></b></div></td>
+            <td class="val">≈ 1720 (1660 a 1780)</td>
+          </tr>
+          <tr title="Antes de ajustar a avaliação: ≈ 1930 ±50, partidas não registradas">
+            <th scope="row" class="rot">Antes de ajustar a avaliação<small>outro computador, número arredondado</small></th>
+            <td class="plot"><div class="ic" style="--v:1930;--lo:1880;--hi:1980" aria-hidden="true"><i></i><b></b></div></td>
+            <td class="val">≈ 1930 ±50</td>
+          </tr>
+          <tr title="Avaliação ajustada com partidas do Lichess: ≈ 2060 ±50, 200 partidas">
+            <th scope="row" class="rot">Avaliação ajustada com partidas do Lichess<small>outro computador, 200 partidas</small></th>
+            <td class="plot"><div class="ic" style="--v:2060;--lo:2010;--hi:2110" aria-hidden="true"><i></i><b></b></div></td>
+            <td class="val">≈ 2060 ±50</td>
+          </tr>
+          <tr title="Versão 0.5 (commit 66cbe2f): ≈ 2018 ±50, 200 partidas">
+            <th scope="row" class="rot">Versão 0.5 (commit 66cbe2f)<small>Core i3-9100, 200 partidas</small></th>
+            <td class="plot"><div class="ic" style="--v:2018;--lo:1968;--hi:2068" aria-hidden="true"><i></i><b></b></div></td>
+            <td class="val">≈ 2018 ±50</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="fonte">As medidas vêm de computadores diferentes, então os dois últimos pontos não mostram queda: a diferença cabe na margem. As mudanças na busca feitas depois da versão 0.5 ainda não foram medidas nessa escala.</p>
+  </section>
+
+  <section aria-labelledby="t-ganho">
+    <h2 id="t-ganho">O que cada mudança acrescentou</h2>
+    <p>Cada mudança jogou contra a versão imediatamente anterior. Um teste sequencial decide quando já há partidas suficientes para aceitar ou recusar. O que não ganhou de forma clara ficou de fora, e aparece com o ponto vazado.</p>
+    <div class="grafico" tabindex="0" role="region" aria-label="Ganho de Elo de cada mudança, contra a versão imediatamente anterior">
+      <table style="--min:-100;--max:460;--passo:100" id="ganhos">
+        <caption class="vh">Ganho de Elo de cada mudança, contra a versão imediatamente anterior</caption>
+        <thead><tr><th scope="col" class="rot">Mudança</th><th scope="col" class="plot"><div class="escala" aria-hidden="true"><span style="--v:0">0</span><span style="--v:100">+100</span><span style="--v:200">+200</span><span style="--v:300">+300</span><span style="--v:400">+400</span></div><span class="vh">Gráfico</span></th><th scope="col" class="val">Ganho em Elo</th></tr></thead>
+        <tbody>
+          <tr title="Tabela de transposição, PVS e repetição: +164 (+135 a +196), 400 partidas">
+            <th scope="row" class="rot">Tabela de transposição, PVS e repetição<small>400 partidas</small></th>
+            <td class="plot"><div class="ic zero" style="--v:164;--lo:135;--hi:196" aria-hidden="true"><i></i><b></b></div></td>
+            <td class="val">+164 (+135 a +196)</td>
+          </tr>
+          <tr class="fora" title="Avaliação aprendida, 1ª tentativa: +21 (−2 a +44), 800 partidas">
+            <th scope="row" class="rot">Avaliação aprendida, 1ª tentativa<small>800 partidas, não entrou</small></th>
+            <td class="plot"><div class="ic zero" style="--v:21;--lo:-2;--hi:44" aria-hidden="true"><i></i><b></b></div></td>
+            <td class="val">+21 (−2 a +44)</td>
+          </tr>
+          <tr title="Avaliação aprendida, 2ª tentativa: +126 (+93 a +162), 400 partidas">
+            <th scope="row" class="rot">Avaliação aprendida, 2ª tentativa<small>400 partidas</small></th>
+            <td class="plot"><div class="ic zero" style="--v:126;--lo:93;--hi:162" aria-hidden="true"><i></i><b></b></div></td>
+            <td class="val">+126 (+93 a +162)</td>
+          </tr>
+          <tr class="fora" title="Livro de aberturas do Lichess: −7 (−35 a +21), 400 partidas">
+            <th scope="row" class="rot">Livro de aberturas do Lichess<small>400 partidas, não entrou</small></th>
+            <td class="plot"><div class="ic zero" style="--v:-7;--lo:-35;--hi:21" aria-hidden="true"><i></i><b></b></div></td>
+            <td class="val">−7 (−35 a +21)</td>
+          </tr>
+          <tr title="Lance nulo: +101 (+77 a +126), 624 partidas">
+            <th scope="row" class="rot">Lance nulo<small>624 partidas</small></th>
+            <td class="plot"><div class="ic zero" style="--v:101;--lo:77;--hi:126" aria-hidden="true"><i></i><b></b></div></td>
+            <td class="val">+101 (+77 a +126)</td>
+          </tr>
+          <tr title="Lances matadores e histórico: +107 (+82 a +132), 586 partidas">
+            <th scope="row" class="rot">Lances matadores e histórico<small>586 partidas</small></th>
+            <td class="plot"><div class="ic zero" style="--v:107;--lo:82;--hi:132" aria-hidden="true"><i></i><b></b></div></td>
+            <td class="val">+107 (+82 a +132)</td>
+          </tr>
+          <tr title="Redução e poda (LMR, LMP, futility, SEE): +391 (+347 a +435), 414 partidas">
+            <th scope="row" class="rot">Redução e poda (LMR, LMP, futility, SEE)<small>cinco ideias num teste, 414 partidas</small></th>
+            <td class="plot"><div class="ic zero" style="--v:391;--lo:347;--hi:435" aria-hidden="true"><i></i><b></b></div></td>
+            <td class="val">+391 (+347 a +435)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="fonte">Não some as linhas. Um teste que para assim que decide tende a inflar o ganho, e motor contra a própria versão anterior costuma mostrar diferenças maiores do que contra outros adversários. Os relógios e os computadores mudam entre as linhas. Os registros completos estão em <a href="https://github.com/KyowsAccount/Chess-Engine2/tree/main/tools/medicoes">tools/medicoes</a>.</p>
+  </section>
+</main>
+<footer>
+  <p>Licença MIT. O motor foi escrito do zero: o Stockfish aparece só como adversário externo para comparar, e nenhum código dele foi usado.</p>
+</footer>
+</body>
+</html>

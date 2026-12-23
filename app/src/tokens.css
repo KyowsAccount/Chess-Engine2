@@ -1,0 +1,66 @@
+/* Cores e medidas de todas as páginas do Mapinguari. Mundo: xilogravura de cordel (claro) e mata à noite (escuro).
+   Sem escolha da pessoa, segue o sistema; com o botão de tema, vale data-theme no <html>. */
+:root {
+  color-scheme: light;
+  --fundo: #eceee6;
+  --superficie: #f9faf5;
+  --superficie-2: #e1e4d9;
+  --tinta: #17150f;
+  --tinta-2: #3f3e34;
+  --tinta-3: #5d5c50;
+  --linha: rgba(23, 21, 15, 0.18);
+  --acento: #a22f19;          /* urucum, a segunda cor da gravura */
+  --sobre-acento: #fff8ee;
+  --capa: #e8d47a;            /* papel da capa de cordel, só na abertura do site */
+  --sobre-capa: #17150f;
+  --papel: #f9faf5;           /* os talhos da xilogravura */
+  --casa-clara: #f3f2e2;
+  --casa-escura: #b4bb8c;
+  --risco: rgba(23, 21, 15, 0.3);  /* hachura das casas escuras, como nos diagramas impressos */
+  --bom: #2f6b33;
+  --ruim: #a22f19;
+  --titulo: "Bahiana", "Alegreya Sans", system-ui, sans-serif;
+  --texto: "Alegreya Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="claro"]) {
+    color-scheme: dark;
+    --fundo: #0f1712;
+    --superficie: #172219;
+    --superficie-2: #203025;
+    --tinta: #e6ead9;
+    --tinta-2: #c2c9b6;
+    --tinta-3: #99a290;
+    --linha: rgba(230, 234, 217, 0.17);
+    --acento: #efb04a;        /* o olho do bicho no escuro */
+    --sobre-acento: #1a1204;
+    --capa: #14281c;
+    --sobre-capa: #eef0dd;
+    --papel: #dfe6cf;
+    --casa-clara: #c6cdb0;
+    --casa-escura: #6f8665;
+    --risco: rgba(7, 14, 9, 0.38);
+    --bom: #8fca88;
+    --ruim: #f0907a;
+  }
+}
+:root[data-theme="escuro"] {
+  color-scheme: dark;
+  --fundo: #0f1712;
+  --superficie: #172219;
+  --superficie-2: #203025;
+  --tinta: #e6ead9;
+  --tinta-2: #c2c9b6;
+  --tinta-3: #99a290;
+  --linha: rgba(230, 234, 217, 0.17);
+  --acento: #efb04a;
+  --sobre-acento: #1a1204;
+  --capa: #14281c;
+  --sobre-capa: #eef0dd;
+  --papel: #dfe6cf;
+  --casa-clara: #c6cdb0;
+  --casa-escura: #6f8665;
+  --risco: rgba(7, 14, 9, 0.38);
+  --bom: #8fca88;
+  --ruim: #f0907a;
+}
