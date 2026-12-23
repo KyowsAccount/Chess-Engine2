@@ -8,6 +8,8 @@ Cada arquivo aqui venceu a avaliação anterior num SPRT. O formato está no [AD
 
 ### Dados
 
+Para baixar: [Release `dados-nnue-g1`](https://github.com/KyowsAccount/Chess-Engine2/releases/tag/dados-nnue-g1) (160 MB comprimidos; a descrição de cada pacote está lá, e `SHA256SUMS-*.txt` confere os arquivos). Ficam fora do git porque pesariam em todo clone.
+
 10.087.025 posições únicas, todas com nota de 5.000 nós da busca do próprio Mapinguari (`b2b38f5`). O treino usou 10.075.842: as que também estavam na validação saíram. Origem:
 
 - 10.000.226 linhas de autojogo, sementes 1 a 5 (`tools/nnue/gerar.sh`, 2.000.000 por processo);
@@ -18,7 +20,8 @@ A conferência dos rótulos está em [docs/labels.md](../../docs/labels.md).
 ### Treino
 
 ```bash
-python tools/nnue/train.py prepare treino.npz autojogo-[1-5].txt rotuladas-0[0-3].txt
+python tools/nnue/train.py prepare treino.npz treino/autojogo-[1-5].txt rotuladas-0[0-3].txt
+python tools/nnue/train.py prepare val.npz val/autojogo-101.txt
 python tools/nnue/train.py fit treino.npz mapinguari-g1.mnue --val val.npz --n 64 --wdl 0.4 --epochs 30 --seed 1
 ```
 
