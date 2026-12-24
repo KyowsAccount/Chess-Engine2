@@ -35,7 +35,8 @@ a { color: inherit; }
 @keyframes piscar { 50% { transform: scaleY(0.07); } }
 .olho[data-humor="pensando"] .iris { animation: procura 1.6s ease-in-out infinite; }
 .olho[data-humor="pensando"] .sobrancelha { transform: translateY(3px); }
-@keyframes procura { 0%, 100% { transform: translateX(-7px); } 50% { transform: translateX(7px); } }
+/* começa e termina no meio: ligar e desligar o "pensando" não dá salto na íris */
+@keyframes procura { 0%, 50%, 100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
 .olho[data-humor="alerta"] .globo { transform: scaleY(1.2); }
 .olho[data-humor="alerta"] .iris { transform: scale(0.7, 0.58); }
 .olho[data-humor="alerta"] .sobrancelha { transform: translateY(-5px); }
@@ -157,8 +158,8 @@ a { color: inherit; }
 .capa .olho { width: 112px; height: 75px; color: var(--olho); }
 .capa > div { min-width: 0; }
 /* sem lances, o painel é a capa do folheto: o olho grande no meio */
-.notebook:has(.moves .empty) .capa { flex: 1; flex-direction: column; justify-content: center; text-align: center; }
-.notebook:has(.moves .empty) .capa .olho { width: min(100%, 240px); height: auto; aspect-ratio: 3 / 2; }
+.notebook:has(.moves .empty) .capa { flex: 1 0 auto; flex-direction: column; justify-content: center; text-align: center; }
+.notebook:has(.moves .empty) .capa .olho { width: min(100%, 240px, 28vh); height: auto; aspect-ratio: 3 / 2; }
 .notebook:has(.moves .empty) .status { font: 400 2.4rem/1 var(--titulo); }
 .notebook:has(.moves .empty) > .moves { flex: none; min-height: 0; height: auto; }
 .notebook:has(.moves .empty) > .why { display: none; }

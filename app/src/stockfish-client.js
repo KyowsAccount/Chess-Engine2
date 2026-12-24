@@ -71,7 +71,7 @@ class StockfishClient {
   search(setup, go) {
     const gen = this.generation;
     const job = this.queue.then(async () => {
-      if (gen !== this.generation || !(await this.ready) || gen !== this.generation) return null;
+      if (gen !== this.generation || !(await this.ready) || gen !== this.generation || !this.worker) return null;
       return new Promise((resolve) => {
         const byPv = new Map();
         this.cancel = () => { this.onLine = null; this.cancel = null; resolve(null); };

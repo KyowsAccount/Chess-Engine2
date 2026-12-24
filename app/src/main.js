@@ -14,7 +14,6 @@ const analysis = new EngineClient(b64);
 // Stockfish 19 lite (só no site; no xadrez.html baixado o `ready` dá false e nada aparece). Dois Workers separados:
 // um analisa (sem limite) e outro joga os níveis do Stockfish (com UCI_Elo), para a força limitada não vazar para os rótulos.
 const sfAnalysis = new StockfishClient();
-let sfPlay = null;
 const SF_LABEL_DEPTH = 12;  // base fixa dos rótulos, como o LABEL_DEPTH
 let BOOK = { next: {}, names: {}, errors: [] };
 rules.buildBook(BOOK_LINES, START_FEN).then((b) => { BOOK = b; render(); });
@@ -95,7 +94,40 @@ function analyzeCached(fen, qual = primaryAnalyzer()) {
   }
   return cache.get(key);
 }
-const restartAnalysis = () => { cache.clear(); analysis.restart(); if (S.sf) sfAnalysis.restart(); };
+const restartAnalysis = () => { cache.clear(); analysis.restart(); if (S.sf) sfAnalysis.restart(); closePlayers(); };
+
+// ---------- quem joga ----------
+// Um motor por cor, separado do que rotula (`analysis`): o lance não atrasa o rótulo, o rótulo não atrasa o lance, e no
+// motor contra motor um lado pensa enquanto o outro busca.
+const players = {};
+const playerOf = (color) => players[color] || (players[color] = S.engines[color].motor === 'stockfish' ? new StockfishClient() : new EngineClient(b64));
+function closePlayers() { for (const c in players) { players[c].close(); delete players[c]; } }
+
+// Pensar na vez do adversário, só nos níveis que jogam por tempo e sem limite de força (Forte, Máximo e Stockfish sem
+// limite): o motor parado busca a posição do outro em fatias curtas, guarda o que achar na tabela e, na sua vez, começa
+// dali. Nos outros níveis não: uma tabela cheia mudaria a força medida.
+const PONDER = { slice: 250, budget: 12000 };  // ms; a fatia é o máximo que o lance espera por ela
+const ponders = (cfg) => !!cfg.movetime && !cfg.uciElo;
+let ponderRun = 0, ponderingVsEngine = 0;  // contra outro motor não há descanso: o aprofundamento espera
+async function ponder() {
+  const run = ++ponderRun, gid = S.gid, ply = S.plies.length, fen = curFen(), color = turnOf(fen) === 'w' ? 'b' : 'w', cfg = S.engines[color];
+  const goingOn = () => run === ponderRun && gid === S.gid && ply === S.plies.length && !S.over && !S.paused && !document.hidden;
+  if (!cfg || !ponders(cfg) || !goingOn()) return;
+  const engine = playerOf(color), sf = cfg.motor === 'stockfish', vsEngine = !!S.engines[turnOf(fen)];
+  if (!engine.worker) return;  // sem Worker o motor rodaria na própria página e travaria a tela
+  const history = historyFrom(S.fens, S.plies.map((p) => p.uci));
+  if (vsEngine) ponderingVsEngine++;
+  try {
+    for (let spent = 0; spent < PONDER.budget && goingOn();) {
+      const t0 = performance.now();
+      const lines = await (sf ? engine.analyze(fen, 0, PONDER.slice, 1, history) : engine.analyze(fen, cfg.depth, PONDER.slice, 1, 0, history, true));
+      if (!lines) return;
+      spent += performance.now() - t0;
+      if (!vsEngine) await wait(PONDER.slice);  // contra você, meio núcleo basta
+    }
+  } catch (e) { console.warn('pensar na vez do adversário:', e); }
+  finally { if (vsEngine) ponderingVsEngine--; }
+}
 
 // ---------- aprofundamento enquanto a posição não muda (deepen.js) ----------
 // Só alimenta a tela e os rótulos. O motor que joga não usa nada disto, então a força dos níveis não muda.
@@ -132,13 +164,12 @@ function releaseDeep(before) {
 const deepener = makeDeepener({
   analyze: deepAnalyze,
   hidden: () => document.hidden,
-  // Com o motor da partida pensando, só ocupa um segundo núcleo em máquina com 4 ou mais; fora isso, espera os rótulos.
-  // Com o Stockfish analisando, o rótulo roda num Worker à parte: espera por ele também, para não somar três buscas.
-  busy: () => (S.thinking ? (navigator.hardwareConcurrency || 2) < 4 || (primaryAnalyzer() === 'stockfish' && labeling > 0)
-    : analysis.busy || labeling > 0),
+  // Só aprofunda com o resto parado: os rótulos e o pensar contra outro motor já ocupam núcleos.
+  // Com o motor da partida buscando, só entra junto em máquina com 4 núcleos ou mais.
+  busy: () => analysis.busy || labeling > 0 || ponderingVsEngine > 0 || (S.thinking && (navigator.hardwareConcurrency || 2) < 4),
   found: (p, lines) => { deepLines.set(p.key, lines); updateEval(true); },
 });
-document.addEventListener('visibilitychange', () => deepener.wake());
+document.addEventListener('visibilitychange', () => { deepener.wake(); if (!document.hidden) ponder(); });
 const adapter = { material: (f) => rules.material(f), step: (f, m) => rules.step(f, m), legal: async (f) => ((await rules.legal(f)) || {}).moves || null };
 
 // A chance das brancas depois do lance, para a serra. A análise quase sempre já está no cache (o rótulo a pede).
@@ -231,7 +262,7 @@ async function applyMove(uci) {
   setLegal(info.legal);
   S.over = endOf(ply); S.endAt = performance.now();
   const name = BOOK.names[keyOf(info.fen)]; if (name) S.opening = name;
-  render(); labelLater(ply, gid); updateEval();
+  render(); labelLater(ply, gid); updateEval(); ponder();
   if (S.over && S.over.winner) setTimeout(thud, 750);
   return true;
 }
@@ -246,12 +277,12 @@ async function engineTurn() {
   if (S.over || !cfg || S.thinking) return;                       // sem motor na vez (é a vez de quem joga) ou já pensando
   if (S.mode === 'motores' && (S.paused || !live())) return;      // pausada, ou revendo um lance antigo
   S.thinking = true; S.stuck = false; render();
-  const t0 = performance.now(), fen = curFen();
+  const t0 = performance.now(), fen = curFen(), color = turnOf(fen);
   const choose = () => chooseEngineMove({
     fen, cfg, legal: S.legalList, bookMoves: BOOK.next[keyOf(fen)] || [],
     history: historyFrom(S.fens, S.plies.map((p) => p.uci)),
-    analyze: (f, d, t, n, h) => analysis.analyze(f, d, t, n, 1, h),
-    stockfishMove: (f, c, h) => (sfPlay = sfPlay || new StockfishClient()).play(f, c, h),
+    analyze: (f, d, t, n, h) => playerOf(color).analyze(f, d, t, n, 1, h, ponders(cfg) ? 2 : false),
+    stockfishMove: (f, c, h) => playerOf(color).play(f, c, h),
   }).catch((e) => { console.warn('motor:', e); return null; });
   let uci = await choose();
   if (!uci && gid === S.gid) uci = await choose();  // o motor pode ter caído e recomeçado
@@ -290,7 +321,7 @@ async function newGame(color, level, opts = {}) {
   if (LEVELS[level]) try { localStorage.setItem('xadrez', JSON.stringify({ level })); } catch (e) { /* sem localStorage */ }
   const info = await rules.legal(START_FEN);
   setLegal(info.moves);
-  render(); updateEval();
+  render(); updateEval(); ponder();
   if (S.mode === 'motores' || turnOf(START_FEN) !== S.human) engineTurn();  // no modo livre não há motor: não faz nada
 }
 
@@ -306,7 +337,7 @@ async function undo() {
   S.opening = ''; for (const f of S.fens) { const n = BOOK.names[keyOf(f)]; if (n) S.opening = n; }
   const gid = S.gid;
   for (const ply of S.plies) if (!ply.label) labelLater(ply, gid);
-  render(); updateEval();
+  render(); updateEval(); ponder();
   if (S.mode === 'jogo' && turnOf(curFen()) !== S.human) engineTurn();
 }
 
@@ -474,7 +505,8 @@ function olharUltimoLance() {
 function humor() {
   const p = S.view > 0 ? S.plies[S.view - 1] : null;
   if (S.over && live() && S.mode === 'jogo') return !S.over.winner ? 'empate' : S.over.winner === S.human ? 'caiu' : 'venceu';
-  if (S.thinking) return 'pensando';
+  // No motor contra motor rodando, ele segue procurando entre um lance e outro: sair e voltar recomeçaria a animação.
+  if (S.thinking || (S.mode === 'motores' && !S.paused && !S.over && live())) return 'pensando';
   if (p && p.label === 'brilhante') return 'surpreso';
   return p && p.status === 1 ? 'alerta' : '';
 }
@@ -828,7 +860,7 @@ $('newform').addEventListener('submit', () => {
 // Motor contra motor: pausar/continuar e velocidade (vale já para o próximo lance).
 $('btn-pause').onclick = () => {
   if (S.over) return;
-  if (S.paused) { S.paused = false; S.view = S.plies.length; render(); updateEval(); engineTurn(); }
+  if (S.paused) { S.paused = false; S.view = S.plies.length; render(); updateEval(); ponder(); engineTurn(); }
   else { S.paused = true; render(); }
 };
 $('speed').onchange = () => { S.speed = +$('speed').value; };

@@ -73,7 +73,7 @@ function makeCore(b64) {
     const use = past && past.length < w.w_moves_size();
     load(use ? history.fen : fen);
     put(w.w_moves_ptr(), use ? past : '');
-    const n = w.w_analyze(depth, movetime, multipv, keepTt ? 1 : 0);
+    const n = w.w_analyze(depth, movetime, multipv, Number(keepTt) || 0);
     if (n <= 0) return [];
     return out().trim().split('\n').map((l) => {
       const t = l.split(' ');

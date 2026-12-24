@@ -176,7 +176,8 @@ EXPORT(w_analyze) int w_analyze(int depth, int movetime_ms, int multipv, int kee
 
   // Tabela de transposição zerada a cada análise: o resultado de uma posição não depende do que foi analisado antes
   // (o rótulo de um lance tem de ser o mesmo em qualquer ordem). Limpar custa tempo constante.
-  // keep_tt: o aprofundamento em segundo plano (outro Worker) pede para manter, e assim aproveita o que já calculou.
+  // keep_tt: 1 = aprofundamento em segundo plano, que mantém a tabela e só devolve profundidade completa; 2 = lance de quem
+  // pensou na vez do adversário, que mantém a tabela e aproveita a iteração cortada como num lance normal.
   if (!keep_tt) tt_clear();
 
   Limits limits;
@@ -184,7 +185,7 @@ EXPORT(w_analyze) int w_analyze(int depth, int movetime_ms, int multipv, int kee
   limits.multipv = multipv > 0 ? multipv : 1;
   // Por tempo, só o limite duro: o lance usa o tempo todo, e o que a última iteração (cortada) já achou é aproveitado.
   if (movetime_ms > 0) limits.hard_us = int64_t(movetime_ms) * 1000;
-  limits.keep_partial = !keep_tt;  // no aprofundamento só vale profundidade completa
+  limits.keep_partial = keep_tt != 1;  // no aprofundamento só vale profundidade completa
   if (!replay(pos, limits.history)) return -1;
   static uint64_t last_root = 0;
   limits.same_root = keep_tt && pos.key() == last_root;

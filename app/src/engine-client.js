@@ -14,6 +14,7 @@ class EngineClient {
   start() {
     this.queue = [];
     this.busy = false;
+    this.closed = false;
     this.generation = (this.generation || 0) + 1;
     this.inited = false;
     clearTimeout(this.watchdog);
@@ -43,7 +44,7 @@ class EngineClient {
     if (this.current) this.current.resolve(null);
     clearTimeout(this.watchdog);
     if (this.worker) { this.worker.terminate(); URL.revokeObjectURL(this.url); }
-    this.worker = null; this.current = null; this.queue = []; this.busy = false;
+    this.worker = null; this.current = null; this.queue = []; this.busy = false; this.closed = true;
   }
 
   // Descarta o que está na fila e recomeça com um motor novo (usado em "nova partida").
@@ -64,6 +65,7 @@ class EngineClient {
 
   // priority: 0 normal, 1 passa na frente.
   call(fn, args, priority = 0) {
+    if (this.closed) return Promise.resolve(null);  // pedido atrasado para um motor já dispensado
     return new Promise((resolve, reject) => {
       this.queue.push({ fn, args, priority, resolve, reject, generation: this.generation });
       this.pump();
