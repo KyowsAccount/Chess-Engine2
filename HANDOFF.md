@@ -19,8 +19,10 @@ Atualizado em 2026-12-24.
 - **Site:** 10 níveis do Mapinguari (490 a 2810) e, só no site, níveis do Stockfish 19 lite (2000 a 3070 e sem limite); análise que sobe de 12 a 18 com a posição parada; rótulos; importação de PGN, Lichess e Chess.com; explorador e armadilhas; tema claro e escuro.
 - **Elos de Forte (2680) e Máximo (2810) são de uma versão anterior** (o uso do tempo mudou, e agora eles também pensam na vez do adversário). A tela avisa. O usuário decidiu não remedir.
 - **Publicado em 24/12 (parte 3):** (a) rótulos sem fila atrás do lance do motor; (b) Forte, Máximo e Stockfish sem limite pensam na vez do adversário; (c) o olho não se sobrepõe mais ao texto nem pula entre um lance e outro; (d) itens 1 a 6 da auditoria de Safari e celular.
-- **Plano das próximas fases:** [PLANO.md](PLANO.md) (1: o motor fazer as táticas e se defender delas; 2: livro de aberturas com contra-ataques e variedade; 3: Brilhante; 4: níveis). Nada começado; espera o usuário.
-- **Máquina:** Ryzen 5 5600X (6 núcleos, 12 threads), 16 GB, Windows 11.
+- **Plano das próximas fases:** [PLANO.md](PLANO.md) (1: o motor fazer as táticas e se defender delas; 2: livro de aberturas com contra-ataques e variedade; 3: Brilhante; 4: níveis). **Só o passo A da fase 1 foi feito** (medir); o motor não mudou.
+- **Passo A, resultado** (`tools/medicoes/taticas.md`, motor do site): Forte 99% no ataque e 97% na defesa em 479 problemas do Lichess; Avançado 90/79; Casual 60/61. Em 9 partidas contra o Stockfish 2700: 5 vitórias, 0 derrotas, 4 entregas em 407 lances (uma perdeu um cavalo). O usuário joga **no Forte ou no Máximo**; o caso dele não foi reproduzido com certeza (sem PGN).
+- **Candidatas no código** (lidas, não reproduzidas; `docs/grill-report-2026-12-24-taticas.md`): quiescência sem fugas de xeque; site corta o tempo sem folga quando a nota cai; futility sem a guarda de mate que a LMP tem; timer velho em `engine-client.js`.
+- **Máquinas:** Ryzen 5 5600X (6 núcleos, 12 threads), 16 GB; e o PC `Gamer` (i3-9100, 4 núcleos, 16 GB, 17 GB livres em 24/12), ambos Windows 11. **No `Gamer`:** g++ 15.2, cmake, ninja, Node 26, Python 3.14, `gh`, Stockfish 19, fastchess e os dois livros em `%USERPROFILE%\Tools`; **sem** wasi-sdk, `wac.epd`, cargo nem Playwright para Node.
 - **Faxina de 2026-12-24:** apagados os 4 zips de instalação em `%USERPROFILE%\Tools\_dl` (conteúdo idêntico, por CRC, ao já extraído). `build/verifica` (47 MB, fora do git) foi **mantida**: o `ex.tsv` dela é a entrada de `tools/lichess/armadilhas.mjs` e `montar.mjs`, e os dados de origem não estão mais neste PC.
 
 ### Safari, Firefox e celular (auditoria de 2026-12-24)
@@ -67,7 +69,11 @@ Sem gradiente de enfeite, brilho colorido, emoji, caixa alta espaçada, itálico
 
 ## 3. Próximo passo e pendências
 
-**Próximo:** o usuário (1) dizer em qual nível joga e em qual viu o cavalo sacrificado à toa, com o PGN se tiver, (2) decidir se do Intermediário I para cima o motor deve parar de entregar peça de graça, e (3) aprovar ou mudar o [PLANO.md](PLANO.md). Depois: fase 1 do plano, passo A (medir ataque e defesa por tema com os problemas do Lichess). O usuário quer as táticas **no motor**, não um aviso na tela.
+**Próximo:** transformar as 11 falhas de defesa do Forte (`tools/medicoes/taticas/resultados.jsonl`) num conjunto de regressão: confirmar com juiz fundo e rodar o Forte 3 vezes em cada. Depois, uma mudança por vez com teste vermelho e SPRT: fugas de xeque na quiescência, guarda de mate na futility, folga de tempo no caminho do site (ordem proposta, **não aprovada**). O usuário quer as táticas **no motor**, não um aviso na tela. **Pedir:** o PGN da partida do cavalo ("Copiar PGN"); e se do Intermediário I para cima o motor deve parar de entregar peça de graça.
+
+**Respondido em 24/12:** joga no Forte ou no Máximo (nesses níveis não há lance sorteado; o livro não entrega cavalo).
+
+**Não medido no passo A:** a sequência inteira da solução (só o 1º lance); o pensar na vez do adversário; as 492 posições de conferência; a temperatura do processador. Para mudar o motor do site é preciso um PC com wasi-sdk.
 
 **Anotado a pedido do usuário, sem fazer:**
 - Níveis pensarem mais quando o melhor lance fica mudando (exige remedir o Elo).
@@ -257,6 +263,7 @@ for t in e2e e2e_analise e2e_site e2e_stockfish e2e_falhas; do node app/test/$t.
 | 12-24 | Layout, olho vivo, repetição, brilhantes | sacrifício recusado conta |
 | 12-24 | Profundidade 12 → 18, peças e selos novos, revisão, publicação | `37ad581` |
 | 12-24 | Rótulos sem fila, pensar na vez do adversário, celular e Safari, plano novo | publicado em `c7e67e4` |
+| 12-24 | PLANO fase 1, passo A: medidor de táticas e partidas com juiz | Forte 99/97%; 4 entregas em 407 lances; motor igual |
 
 ## 11. Erros e correções
 

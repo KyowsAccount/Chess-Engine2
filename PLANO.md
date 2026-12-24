@@ -1,6 +1,6 @@
 # Plano das próximas fases do Mapinguari
 
-Nada daqui foi começado.
+Feito até agora (2026-12-24): o passo A da fase 1. O resto não foi começado.
 
 Antes de começar, preciso de você:
 
@@ -26,6 +26,11 @@ em separado.
 - Medir nos níveis de verdade (Casual, Avançado, Forte e Máximo).
 - Um conjunto de problemas para ajustar e outro, separado, para conferir no fim.
 - Tática sem tema no Lichess ganha posições próprias.
+
+**Resultado do passo A** (`tools/medicoes/taticas.md`): o Forte já acerta 99% no ataque e 97% na defesa; o que sobra aparece
+em partidas (4 entregas em 407 lances). Por isso o passo B começa pelas posições em que ele falhou, não por temas em geral.
+Ordem proposta, ainda não aprovada: conjunto de regressão com as falhas, fugas de xeque na quiescência, guarda de mate na
+poda de futilidade e prazo extra quando a nota cai (só no site). Detalhe em `docs/grill-report-2026-12-24-taticas.md`.
 
 **Passo B: melhorar a busca**, uma mudança por vez. Primeiro passa pelos problemas; o que ajudar vai para o teste
 estatístico de partidas (SPRT).
