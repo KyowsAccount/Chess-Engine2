@@ -72,16 +72,17 @@ function pickMove(lines, cfg, rng = Math.random) {
 }
 
 // analyze(fen, depth, movetime, multipv) -> linhas; legal: lances legais em UCI; bookMoves: lances do livro nesta posição.
-// stockfishMove(fen, cfg) -> lance em UCI; só é chamado nos níveis com motor 'stockfish'.
-async function chooseEngineMove({ fen, cfg, analyze, legal, bookMoves = [], rng = Math.random, stockfishMove }) {
+// stockfishMove(fen, cfg, history) -> lance em UCI; só é chamado nos níveis com motor 'stockfish'. history: ver historyFrom (util.js).
+async function chooseEngineMove({ fen, cfg, analyze, legal, bookMoves = [], rng = Math.random, stockfishMove, history = null }) {
   if (!legal.length) return null;
+  if (legal.length === 1) return legal[0];  // lance único: não gasta tempo
   const pick = (list) => list[Math.floor(rng() * list.length)];
-  if (cfg.motor === 'stockfish') return stockfishMove ? stockfishMove(fen, cfg) : null;
+  if (cfg.motor === 'stockfish') return stockfishMove ? stockfishMove(fen, cfg, history) : null;
   if (cfg.estilo === 'aleatorio') return pick(legal);
   if (cfg.erro && rng() < cfg.erro) return pick(legal);
   if (cfg.book !== false && cfg.estilo !== 'pior' && bookMoves.length) return pick(bookMoves);
   const multipv = cfg.estilo === 'pior' ? Math.min(legal.length, 256) : (cfg.multipv || 1);
-  const lines = await analyze(fen, cfg.depth, cfg.movetime || 0, multipv);
+  const lines = await analyze(fen, cfg.depth, cfg.movetime || 0, multipv, history);
   if (!lines || !lines.length) return null;
   return pickMove(lines, cfg, rng);
 }

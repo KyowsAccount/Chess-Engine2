@@ -15,7 +15,10 @@ a:focus-visible, button:focus-visible, pre:focus-visible, .tabela:focus-visible 
 /* ---------- topo ---------- */
 .topo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; max-width: 78rem; margin: 0 auto; padding: 0.75rem clamp(1rem, 4vw, 3rem); }
 .marca { display: flex; align-items: center; gap: 0.6rem; margin-right: auto; font: 400 2.1rem/1 var(--titulo); text-decoration: none; }
-.marca svg { width: 2.4rem; height: 1.6rem; }
+.marca svg { width: 2.4rem; height: 1.6rem; color: var(--olho); overflow: visible; }
+/* o olho do bicho pisca de vez em quando; no jogo ele faz mais (app/src/style.css) */
+.globo { transform-origin: 48px 40px; animation: piscar 6.5s ease-in-out infinite; }
+@keyframes piscar { 0%, 41%, 45%, 100% { transform: scaleY(1); } 43% { transform: scaleY(0.07); } 70% { transform: scaleY(1); } 72% { transform: scaleY(0.07); } 74% { transform: scaleY(1); } }
 .topo nav { display: flex; flex-wrap: wrap; gap: 0 1.25rem; order: 3; width: 100%; font-size: 1rem; font-weight: 500; }
 .topo nav a { padding: 0.3rem 0; text-decoration: none; border-bottom: 2px solid transparent; }
 .topo nav a:hover, .topo nav a[aria-current] { border-color: var(--acento); }
@@ -34,6 +37,17 @@ h1 { margin: 0 0 1.25rem; font: 400 clamp(2.9rem, 6.4vw, 5.6rem)/0.98 var(--titu
 .botao:hover { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
 .nota { max-width: 33em; margin: 0; font-size: 1rem; }
 .gravura { margin: 0; }
+/* O bicho está vivo: pisca, espia em volta (com o ponteiro na página, segue o ponteiro: heroi.js), mastiga de vez em
+   quando, e a lua atrás dele gira bem devagar. Os centros vêm de tools/site/xilo.mjs. */
+.gravura .palpebra { transform-origin: 210px 116px; animation: piscar 6.5s ease-in-out infinite; }
+.gravura .olho { animation: espia 11s ease-in-out infinite; transition: transform 0.15s ease-out; }
+@keyframes espia { 0%, 22%, 86%, 100% { transform: translate(0, 0); } 26%, 40% { transform: translate(-17px, 2px); } 45%, 62% { transform: translate(3px, 4px); } 66%, 81% { transform: translate(-9px, -3px); } }
+.gravura.segue .olho { animation: none; }
+.gravura .boca { transform-origin: 201px 262px; animation: mastiga 8s ease-in-out infinite; transition: transform 0.2s ease; }
+@keyframes mastiga { 0%, 68%, 84%, 100% { transform: scaleY(1); } 72% { transform: scaleY(0.42); } 75% { transform: scaleY(1.08); } 79% { transform: scaleY(0.42); } }
+.gravura svg:hover .boca { animation: none; transform: scaleY(1.16); }
+.gravura .sol { transform-origin: 300px 92px; animation: gira 120s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
 .gravura svg { display: block; width: 100%; height: auto; max-height: 34rem; }
 .gravura figcaption { margin-top: 0.5rem; text-align: center; font-size: 0.95rem; }
 @media (max-width: 52rem) {
@@ -68,9 +82,8 @@ footer { max-width: 78rem; margin: 0 auto; padding: 2.5rem clamp(1rem, 4vw, 3rem
 footer p { max-width: 44rem; margin: 0 0 0.5rem; }
 
 /* ---------- tabuleiros ---------- */
-.piece.w { --f: #fdfcf4; --s: #17150f; }
-.piece.b { --f: #35322a; --s: #0b0a07; }
-#luz stop { stop-opacity: 0.12; }
+.piece.w { --f: #f6f1df; --s: #24211a; --vol: 0.9; --brilho: 0.9; }
+.piece.b { --f: #4a453c; --s: #0d0c09; --vol: 0.85; --brilho: 0.34; }
 .castigo[hidden] { display: none; }
 .quebra { display: grid; grid-template-columns: minmax(0, 30rem) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
 .tab { display: grid; grid-template-rows: repeat(8, 1fr); width: 100%; aspect-ratio: 1; outline: 3px solid var(--tinta); user-select: none; }
@@ -79,17 +92,16 @@ footer p { max-width: 44rem; margin: 0 0 0.5rem; }
 .sq.light { background: var(--casa-clara); }
 .sq.dark { background: repeating-linear-gradient(45deg, var(--risco) 0 1.5px, transparent 1.5px 6px), var(--casa-escura); }
 .sq:focus-visible { outline: 3px solid var(--acento); outline-offset: -4px; z-index: 3; }
-.sq .piece { width: 92%; height: 92%; z-index: 2; pointer-events: none; }
+.sq .piece { width: 96%; height: 96%; z-index: 2; pointer-events: none; }
 .sq .co { position: absolute; font-size: 0.68rem; font-weight: 700; line-height: 1; color: #17150f; pointer-events: none; }
 .sq .co::after { content: attr(data-c); }
 .sq .co.r { left: 0.18rem; top: 0.16rem; }
 .sq .co.f { right: 0.22rem; bottom: 0.14rem; }
 .sq.dark .co { background: var(--casa-escura); padding: 0 0.1rem; }
-.sq.last::before { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 0.22rem #a22f19; }
+.sq.last::before { content: ""; position: absolute; inset: 0; background: rgba(240, 190, 40, 0.46); }
 .sq.sel::before { content: ""; position: absolute; inset: 0; background: rgba(255, 244, 196, 0.6); box-shadow: inset 0 0 0 0.22rem #17150f; }
 .sq.hint::after { content: ""; position: absolute; width: 26%; height: 26%; border-radius: 50%; background: rgba(23, 21, 15, 0.42); }
 .sq.hint.cap::after { width: 100%; height: 100%; border-radius: 0; background: none; box-shadow: inset 0 0 0 0.3rem rgba(23, 21, 15, 0.42); }
-.pegada { position: absolute; width: 62%; height: 62%; color: #17150f; opacity: 0.55; pointer-events: none; }
 .fala h2 { margin-bottom: 0.75rem; }
 .fala p { max-width: 32rem; }
 .resposta { min-height: 5rem; padding-left: 0.9rem; border-left: 4px solid var(--linha); font-weight: 500; }
@@ -156,6 +168,7 @@ footer p { max-width: 44rem; margin: 0 0 0.5rem; }
 @media (max-width: 30rem) { body { font-size: 1.06rem; } .lances { grid-template-columns: 1fr; } section { margin-top: 3.5rem; } .marca { font-size: 1.8rem; } }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .globo, .gravura .palpebra, .gravura .olho, .gravura .boca, .gravura .sol { animation: none; }
   .js .tabuleiro svg .mv { transform: none !important; transition: none !important; }
   .js .tabuleiro svg .stamp, .js .tabuleiro svg .mate { opacity: 1 !important; transition: none !important; }
   .rever { display: none; }

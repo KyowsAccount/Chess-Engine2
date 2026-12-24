@@ -8,12 +8,12 @@ const readline = require('node:readline');
 const { loadCore } = require('./helpers.cjs');
 const { LEVELS, chooseEngineMove } = require('../src/levels.js');
 const { BOOK_LINES } = require('../src/book-lines.js');
-const { keyOf } = require('../src/util.js');
+const { keyOf, historyFrom } = require('../src/util.js');
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const core = loadCore();
 const book = core.buildBook(BOOK_LINES, START);
-let level = 'medio', fen = START, rng = Math.random, override = {};
+let level = 'medio', fen = START, fens = [START], moves = [], rng = Math.random, override = {};
 const OWN = Object.keys(LEVELS).filter((k) => LEVELS[k].motor !== 'stockfish');  // os níveis do Stockfish não passam por aqui
 
 // Sorteio com semente (mulberry32): a mesma semente repete as mesmas escolhas.
@@ -27,14 +27,16 @@ function setPosition(tokens) {
   let i = 1;
   if (tokens[i] === 'startpos') { fen = START; i++; }
   else if (tokens[i] === 'fen') { fen = tokens.slice(i + 1, i + 7).join(' '); i += 7; }
-  if (tokens[i] === 'moves') for (const m of tokens.slice(i + 1)) { const s = core.step(fen, m); if (!s) break; fen = s.fen; }
+  fens = [fen]; moves = [];
+  if (tokens[i] === 'moves') for (const m of tokens.slice(i + 1)) { const s = core.step(fen, m); if (!s) break; fen = s.fen; fens.push(fen); moves.push(m); }
 }
 
 async function go() {
   const legal = core.legal(fen).moves;
   const uci = await chooseEngineMove({
     fen, cfg: { ...LEVELS[level], ...override }, legal, bookMoves: book.next[keyOf(fen)] || [], rng,
-    analyze: async (f, d, t, n) => core.analyze(f, d, t, n),
+    history: historyFrom(fens, moves),
+    analyze: async (f, d, t, n, h) => core.analyze(f, d, t, n, h),
   });
   send(`bestmove ${uci || '0000'}`);
 }

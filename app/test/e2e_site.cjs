@@ -99,6 +99,34 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
     check('a armadilha mostra o castigo', (await page.locator('#gente .armadilha').first().innerText()).includes('castigo'));
   }
 
+  // o motor vê os lances já jogados (pelo mesmo caminho do jogo, no Web Worker): aqui Tb2 repete a posição e vale empate
+  const tb2 = await page.evaluate(async () => {
+    const linhas = await analysis.analyze('7k/8/8/8/8/8/R7/K7 w - - 4 3', 4, 0, 32, 1, { fen: '7k/8/8/8/8/8/R7/K7 w - - 0 1', moves: ['a2b2', 'h8g8', 'b2a2', 'g8h8'] });
+    return linhas.find((l) => l.pv[0] === 'a2b2').score.value;
+  });
+  check('com o histórico da partida, o lance que repete a posição vale 0', tb2 === 0, tb2);
+
+  // partida longa: nada estoura para o lado, a serra fica na largura do tabuleiro e a avaliação não some atrás do nome
+  await page.evaluate(async () => {
+    await loadGame({ sans: [], fonte: 'teste', resultado: '*', brancas: { nome: 'Nome de Jogador Muito Muito Comprido da Silva Sauro', elo: 2800 }, pretas: { nome: 'Outro_Nome_De_Usuario_Sem_Espaco_Muito_Comprido', elo: 2750 } });
+    newGame('w', null, { mode: 'livre' });
+  });
+  await waitFor(() => S.mode === 'livre' && S.legalList.length === 20);
+  await page.evaluate(async () => { let s = 11; for (let i = 0; i < 300 && !S.over; i++) { s = (s * 48271) % 2147483647; await applyMove(S.legalList[s % S.legalList.length]); } });
+  await page.evaluate(() => { S.mode = 'analise'; S.game = { fonte: 'teste', resultado: '*', brancas: { nome: 'Nome de Jogador Muito Muito Comprido da Silva Sauro' }, pretas: { nome: 'Outro_Nome_De_Usuario_Sem_Espaco_Muito_Comprido' } }; });
+  for (const [width, height] of [[375, 812], [1366, 768]]) {
+    await page.setViewportSize({ width, height });
+    const m = await page.evaluate(() => {
+      render(); setEval(0.6, 'Stockfish +12.3 · Mapinguari +11.8');
+      const r = (s) => document.querySelector(s).getBoundingClientRect(), ev = document.querySelector('#who-top .ev');
+      return { lances: S.plies.length, sobra: document.documentElement.scrollWidth - innerWidth, tabuleiro: r('#board').width, serra: r('#serra').width, quem: r('#who-top').width,
+        ev: ev.getBoundingClientRect().right - r('#board').right, evCortado: ev.scrollWidth > ev.clientWidth + 1 };
+    });
+    check(`partida de ${m.lances} lances em ${width} px: sem rolagem lateral, serra e nomes na largura do tabuleiro, avaliação inteira`,
+      m.lances >= 100 && m.sobra <= 0 && Math.abs(m.serra - m.tabuleiro) < 2 && Math.abs(m.quem - m.tabuleiro) < 2 && m.ev <= 1 && !m.evCortado, m);
+  }
+  await page.setViewportSize({ width: 1360, height: 900 });
+
   // ---------- página inicial ----------
   const core = require('./helpers.cjs').loadCore();
   const herois = new Function(`${fs.readFileSync(path.resolve(__dirname, '../../docs/herois.js'), 'utf8')}return HEROIS;`)().herois;

@@ -10,6 +10,7 @@
   --tinta-3: #5d5c50;
   --linha: rgba(23, 21, 15, 0.18);
   --acento: #a22f19;          /* urucum, a segunda cor da gravura */
+  --olho: #17150f;            /* o olho do bicho: tinta no claro */
   --sobre-acento: #fff8ee;
   --capa: #e8d47a;            /* papel da capa de cordel, só na abertura do site */
   --sobre-capa: #17150f;
@@ -33,6 +34,7 @@
     --tinta-3: #99a290;
     --linha: rgba(230, 234, 217, 0.17);
     --acento: #efb04a;        /* o olho do bicho no escuro */
+    --olho: #efb04a;
     --sobre-acento: #1a1204;
     --capa: #14281c;
     --sobre-capa: #eef0dd;
@@ -54,6 +56,7 @@
   --tinta-3: #99a290;
   --linha: rgba(230, 234, 217, 0.17);
   --acento: #efb04a;
+  --olho: #efb04a;
   --sobre-acento: #1a1204;
   --capa: #14281c;
   --sobre-capa: #eef0dd;

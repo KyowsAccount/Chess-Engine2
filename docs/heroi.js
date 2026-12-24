@@ -17,13 +17,6 @@
     return out;
   }
 
-  // A pegada do Mapinguari na casa de onde o erro saiu, com os dedos apontando para o lado contrário do caminho.
-  function footprint(from, to) {
-    const xy = (sq) => { const i = index(sq), x = i % 8, y = Math.floor(i / 8); return side === 'w' ? [x, 7 - y] : [7 - x, y]; };
-    const [x0, y0] = xy(from), [x1, y1] = xy(to);
-    return `<svg class="pegada" style="transform:rotate(${Math.round((Math.atan2(x0 - x1, y1 - y0) * 180) / Math.PI)}deg)" aria-hidden="true"><use href="#pegada"/></svg>`;
-  }
-
   function draw() {
     const hadFocus = $('tab').contains(document.activeElement);
     const targets = new Set(selected ? puzzle.legais.filter((m) => m.startsWith(selected)).map((m) => m.slice(2, 4)) : []);
@@ -39,7 +32,6 @@
         const color = ch && (ch === ch.toUpperCase() ? 'branc' : 'pret') + (/[rq]/i.test(ch) ? 'a' : 'o');
         const label = (ch ? `${NOMES[ch.toUpperCase()]} ${color} em ${sq}` : `${sq}, vazia`) + (targets.has(sq) ? ', destino possível' : '');
         html += `<div class="${cls.join(' ')}" role="gridcell" data-sq="${sq}" tabindex="${sq === cursor ? 0 : -1}" aria-selected="${sq === selected}" aria-label="${label}">`
-          + (sq === last[0] && !ch ? footprint(last[0], last[1]) : '')
           + (col === 0 ? `<span class="co r" aria-hidden="true" data-c="${rank + 1}"></span>` : '')
           + (row === 7 ? `<span class="co f" aria-hidden="true" data-c="${'abcdefgh'[file]}"></span>` : '')
           + (ch ? `<svg class="piece ${ch === ch.toUpperCase() ? 'w' : 'b'}" viewBox="0 0 100 100" aria-hidden="true"><use href="#${ch.toUpperCase()}"/></svg>` : '')
@@ -107,3 +99,16 @@
   $('castigo').hidden = false;
   load(0);
 }());
+
+// O olho do bicho da abertura segue o ponteiro (parado, ele espia sozinho: site.css).
+(() => {
+  const gravura = document.querySelector('.gravura');
+  if (!gravura || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const olho = gravura.querySelector('.olho'), branco = gravura.querySelector('.palpebra');
+  addEventListener('pointermove', (e) => {
+    const r = branco.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1;
+    gravura.classList.add('segue');
+    olho.style.transform = `translate(${(dx / d * 15 - 5).toFixed(1)}px, ${(dy / d * 6).toFixed(1)}px)`;  // a pupila nasce 7 à direita do centro
+  });
+})();

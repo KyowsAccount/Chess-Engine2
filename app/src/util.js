@@ -46,10 +46,18 @@ function toSan(fen, uci, legal, afterStatus) {
 }
 
 // Empate por material insuficiente (R+D+P ausentes e no máximo uma peça menor) ou 50 lances.
+// O que o motor precisa para ver repetições: o FEN depois do último lance irreversível (captura ou peão) e os lances desde
+// então. fens tem um item a mais que moves.
+function historyFrom(fens, moves) {
+  let i = moves.length;
+  while (i > 0 && +fens[i].split(' ')[4] !== 0) i--;
+  return { fen: fens[i], moves: moves.slice(i) };
+}
+
 function insufficientMaterial(fen) {
   const pieces = fen.split(' ')[0].replace(/[^a-zA-Z]/g, '').replace(/[kK]/g, '');
   if (/[pPrRqQ]/.test(pieces)) return false;
   return pieces.length <= 1;
 }
 
-if (typeof module !== 'undefined') module.exports = { parseFen, sq, sqName, keyOf, toSan, insufficientMaterial };
+if (typeof module !== 'undefined') module.exports = { parseFen, sq, sqName, keyOf, toSan, historyFrom, insufficientMaterial };

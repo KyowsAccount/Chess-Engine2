@@ -79,5 +79,25 @@ const t1 = performance.now();
 call('w_analyze', KIWI, 64, 150, 1);
 check('movetime 150 ms respeitado (<400 ms)', performance.now() - t1 < 400, true);
 
+// 5) Histórico: depois de 1.Tb2 Rg8 2.Ta2 Rh8 a posição é a do começo; jogar Tb2 de novo repete e passa a valer empate
+const RAIZ = '7k/8/8/8/8/8/R7/K7 w - - 0 1', DEPOIS = '7k/8/8/8/8/8/R7/K7 w - - 4 3';
+const notaDeTb2 = (fen, lances) => {
+  put(w.w_moves_ptr(), lances);
+  call('w_analyze', fen, 4, 0, 32);
+  const linha = out().trim().split('\n').map((l) => l.split(' ')).find((l) => l[6] === 'a2b2');
+  return +linha[3];
+};
+check('sem histórico, Tb2 ganha', notaDeTb2(DEPOIS, '') > 300, true);
+check('com histórico, Tb2 é repetição (0)', notaDeTb2(RAIZ, 'a2b2 h8g8 b2a2 g8h8'), 0);
+check('o histórico não passa para a análise seguinte', (call('w_analyze', DEPOIS, 4, 0, 32), +out().trim().split('\n').map((l) => l.split(' ')).find((l) => l[6] === 'a2b2')[3]) > 300, true);
+
+// 6) keep_tt (aprofundamento em segundo plano): aproveita a tabela; sem ele, o resultado não depende do que veio antes
+const nos = (d, keep) => { call('w_analyze', KIWI, d, 0, 2, keep); return +out().trim().split('\n')[0].split(' ')[4]; };
+const frio = nos(9, 0);
+nos(8, 1);
+check('keep_tt: o degrau seguinte gasta menos nós', nos(9, 1) < frio, true);
+check('sem keep_tt depois dele: os mesmos nós de antes', nos(9, 0), frio);
+check('keep_tt cortado pelo tempo não anuncia a profundidade pedida', (call('w_analyze', KIWI, 40, 60, 1, 1), +out().trim().split(' ')[1]) < 40, true);
+
 console.log(`\n${total} verificações, ${fails} falha(s).`);
 process.exit(fails ? 1 : 0);

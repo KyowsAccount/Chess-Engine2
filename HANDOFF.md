@@ -2,7 +2,59 @@
 
 Passagem de bastão entre sessões. Leia este arquivo antes de continuar; não refaça a escolha de skills nem as decisões abaixo.
 
-## Atualização 2026-12-23 (Fases 3, 4 e 6): leia primeiro
+## Atualização 2026-12-24, parte 2 (profundidade 12→18, peças e selos novos): leia primeiro
+
+### Objetivo
+(1) Com a posição parada (jogador pensando ou motor × motor), a análise sobe de 12 a 18, só com a aba visível, pouca CPU, num Worker próprio que não limpa a tabela; o lance bom é julgado pela análise funda, o resto pela base. (2) Peças e selos novos, inspirados no chess.com sem copiar e sem folclore: mostrar prévia e ESPERAR aprovação.
+
+### Estado atual (commitado em `mapinguari-v2/fases-3-4-6`, sem push; o commit é o que traz este texto)
+- **Aprofundamento pronto:** `app/src/deepen.js` (começa 0,4 s depois de a posição parar; chamadas de até 2 s, descanso igual, teto de 12 s de cálculo por posição), ligado em `main.js`; `w_analyze` ganhou `keep_tt`; `same_root` não envelhece a tabela; `LABEL_DEPTH` 10 → 12; cabeçalho mostra "prof. N"; textos do site atualizados. O motor que joga não mudou (força dos níveis igual).
+- **Medido:** d18 na posição inicial em 1,5 s (Stockfish) e 4,8 s (Mapinguari); até uns 10 s numa abertura difícil.
+- **Testes vistos passando:** unitários 168/168 (`deepen.test.cjs` é novo), `test_wasm` 46/46, `ctest` 12/12, e2e 91 + 42 + 34 + 14, axe limpo nos dois temas; no navegador: sobe a 18, volta a 12, para com a aba escondida, motor × motor.
+- **Brilhantes remedidos com a base 12:** WAC, melhor lance brilhante 46 → 100 de 300; 1.234 lances de partidas comuns: 0; Stockfish d18 confirma os 54 novos.
+- **Não testado:** celular real, consumo de bateria, Safari e Firefox.
+- **Selo escuro no cartão de explicação:** corrigido (`.why-head span:not(.badge)`).
+- **Exemplo da página inicial:** com a base 12, o app rotula 1.f3 do mate do tolo como Imprecisão (antes Excelente); `docs/index.html` atualizado. Se `LABEL_DEPTH` mudar, conferir esse exemplo.
+- **Peças e selos: APROVADOS e aplicados** em `app/src` (`pieces.svg`, `style.css`), `docs/index.html` e `docs/forca.html` (cópias dos símbolos), `docs/site.css` e `docs/heroi.js`; último lance com casas amarelas; pegada removida; capivara trocada por "??". `build/previa/` (fora do git) só guarda as capturas.
+- **Revisões:** `/code-review` e `/grill:roast` (`docs/grill-report-2026-12-24.md`): os achados graves foram corrigidos; sobram 7 baixos. Pesquisa em `build/pesquisa/reports/` (fora do git).
+
+### Próximo passo
+Perguntar ao usuário sobre push da branch e publicação do site (nenhum dos dois autorizado).
+
+### Decisões
+- "Guardar só os lances bons": no cache do app (as 2 melhores linhas), não na tabela de transposição (as refutações dos lances ruins são o que a deixa rápida).
+- 2 linhas e não 3: com 3 linhas e chamadas curtas não se chegava a 18.
+- Lance entre os 2 melhores da análise funda é julgado por ela; os outros, pela base. O rótulo pode variar com o tempo que se pensou.
+- Aprofunda com o analisador escolhido (no site o padrão é o Stockfish).
+- Elo: o usuário não quer análise de Elo (respondido em 12-24).
+
+## Atualização 2026-12-24 (site, repetição e brilhantes): leia depois da parte 2
+
+### Objetivo
+Pedido do usuário: a faixa de lances e o Eval estouravam em partidas longas; redesenhar o `jogar.html` (unslop + frontend-design) com o logo animado; Forte × Máximo acabava em repetição e jogava lances fracos; achar e rotular melhor os sacrifícios. O advisor (Opus) revisa. "10x melhor".
+
+### Estado atual (commitado junto com a parte 2; anterior: `7c02197`)
+- **Layout:** nomes longos ganham reticências, avaliação sempre inteira, a faixa virou o gráfico "serra" (largura do tabuleiro), lista de lances rola dentro do painel. Regressão em `app/test/e2e_site.cjs` (300 lances, 375 e 1366 px).
+- **Visual:** olho vivo no cabeçalho e no painel (pisca, procura enquanto pensa, humores), painel inteiro em amarelo de capa de cordel, bicho da página inicial animado (`tools/site/xilo.mjs`, `docs/site.css`, `docs/heroi.js`). Editar `app/src/*` e rodar `py app/build.py`; nunca editar `docs/jogar.html`.
+- **Repetição:** o motor do site não recebia os lances já jogados; agora recebe (`w_moves_ptr`, `historyFrom`). Tempo só com limite duro e lance parcial aproveitado (`keep_partial`, desligado no motor nativo). Forte × Máximo, 6 partidas com os tempos reais e o motor final (semente 7): 2 mates, 1 repetição (Stockfish: 0,0, empate de verdade), 3 empates por falta de material. Rodadas curtas de 16: antes 7 repetições, depois 3 (numa delas o Stockfish via −1,5). Amostras pequenas; não há "contempt" (fugir do empate), que exigiria SPRT próprio.
+- **Busca (variante B): testada e TIRADA.** Na quiescência em xeque, buscar todas as defesas: WAC 282 → 285/300 (ruído), `bench` +16%, sem SPRT. O patch está em `build/variante-b.patch` (fora do git). Sem ela o nativo é idêntico ao commitado (`bench` 74119, `ctest` 12/12 com as referências originais). Achar sacrifícios JOGANDO não tem ganho medido; o que melhorou foi rotulá-los.
+- **Brilhantes:** sacrifício oferecido e recusado agora conta; exige peça (não só peões); `LABEL_DEPTH` 10. WAC: melhor lance brilhante 44 → 96 de 300; 1.234 lances de partidas comuns: 0 → 0; Stockfish d18 confirma 50 dos 52 novos. A armadilha de Légal está resolvida.
+- **Testes vistos passando (sem a variante B):** `ctest` 12/12, `test_wasm` 43/43, unitários 155/155 (labels 56), e2e 91/91, análise 42/42, site 34/34, Stockfish 14/14.
+- **Elos de Forte e Máximo desatualizados** (o tempo de busca mudou; os níveis por profundidade quase não mudam). Não publicar o site sem remedir ou avisar na tela.
+
+### Próximo passo
+Ver a parte 2, acima. A pergunta sobre remedir os Elos foi respondida: sem análise de Elo.
+
+### Anotado para depois (pedido do usuário em 12-24: só registrar, NÃO fazer)
+- Níveis de jogo pensarem mais quando o melhor lance fica mudando. Exige remedir o Elo.
+- Livro de aberturas maior, com posições analisadas a fundo.
+- O usuário não quer rodar análise de Elo ("demora demais"): os Elos de Forte e Máximo na tela continuam sendo os da versão anterior.
+
+### Detalhes importantes
+- Níveis abaixo de Casual jogam lance aleatório de propósito (padrão Intermediário II: 12% das vezes). Explica parte dos "lances ruins"; não mudar sem perguntar.
+- Temporários (playwright-core, axe, capturas) ficam na pasta scratchpad da sessão; apagar no fim. `AGENTS.md` não rastreado: não entra em commit sem o usuário pedir.
+
+## Atualização 2026-12-23 (Fases 3, 4 e 6): leia depois da de 12-24
 
 ### Objetivo
 Pedido do usuário: fechar o que sobrou, construir as Fases 3 (rede NNUE) e 4 (aprender com partidas do Lichess) e fazer a Fase 6 (site). Fontes: o prompt "Mapinguari Chess Engine" do usuário e `docs/reflexao/fase-3.md`, `fase-4.md`, `fase-6.md`. A Fase 6 só termina quando o usuário aprovar as capturas de computador e celular.
@@ -19,7 +71,7 @@ Pedido do usuário: fechar o que sobrou, construir as Fases 3 (rede NNUE) e 4 (a
 
 ### Próximo passo
 Esperar o usuário: aprovação do visual do site e o que ele decidir sobre:
-1. O rótulo errado na armadilha de Légal (abaixo): subir `LABEL_DEPTH` para 8 ou deixar.
+1. (RESOLVIDO em 12-24: `LABEL_DEPTH` 10) O rótulo errado na armadilha de Légal.
 2. Recalibrar os degraus fracos (o Iniciante I subiu de 260 para 490) e o buraco entre Avançado (1830) e Forte (2680).
 A pasta temporária de testes (`C:\Users\ADM\Tools\mapinguari-temp`) foi criada e apagada de novo em 2026-12-24.
 Publicar o site **não** foi autorizado. A `main` já tem a rede e os registros para onde a página de força aponta.
@@ -42,7 +94,7 @@ Pendentes: segunda geração da rede (o `datagen` ainda rotula com a clássica);
 
 ### Erros em aberto
 - Com a rede, o mate em 2 de Morphy (`kbK5/pp6/1P6/8/8/8/8/R7 w`) não aparece: zugzwang cortado pelo lance nulo (desligado, o mate aparece).
-- Rótulos com o motor novo: em 1.e4 e5 2.Cf3 d6 3.Bc4 Bg4 4.Cc3 g6 5.Cxe5 o melhor lance sai como "capivarada" nas profundidades 6 e 7; certo a partir de 8. `labels.test.cjs` falha nessa verificação.
+- Rótulos com o motor novo: em 1.e4 e5 2.Cf3 d6 3.Bc4 Bg4 4.Cc3 g6 5.Cxe5 o melhor lance sai como "capivarada" nas profundidades 6 e 7; certo a partir de 8. RESOLVIDO em 12-24 (`LABEL_DEPTH` 10, `labels.test.cjs` 56/56).
 - `scripts/sanitizers.sh` não roda neste MinGW: `cannot find -lubsan`.
 
 ### Decisões

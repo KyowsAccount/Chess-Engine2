@@ -34,8 +34,13 @@ struct Limits {
   // "go searchmoves": só estes lances da raiz são buscados. Vazio = todos. Quem monta confere que são legais.
   std::vector<Move> searchmoves;
   // Chaves Zobrist das posições ANTERIORES à da raiz, na ordem da partida (as da última linha "position ... moves" do UCI).
-  // Servem para ver repetições com lances já jogados. Vazio quando só se tem um FEN (WebAssembly).
+  // Servem para ver repetições com lances já jogados. Vazio quando só se tem um FEN.
   std::vector<uint64_t> history;
+  // Se o tempo cortar uma iteração no meio, usa o melhor lance que ela já achou (só com MultiPV 1). Ligado no WebAssembly;
+  // o motor nativo fica como estava (mudar lá pede SPRT).
+  bool keep_partial = false;
+  // A busca continua a anterior (mesma posição): a tabela não envelhece, e o que já é fundo não é trocado por raso.
+  bool same_root = false;
 };
 
 struct SearchInfo {

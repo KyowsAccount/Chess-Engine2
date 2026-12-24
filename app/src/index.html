@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 96 96%27%3E%3Crect width=%2796%27 height=%2796%27 rx=%2716%27 fill=%27%23e8d47a%27/%3E%3Cg transform=%27translate(0 16)%27 fill=%27none%27 stroke=%27%2317150f%27 stroke-width=%277%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M8 40Q48 8 88 40Q48 68 8 40Z%27/%3E%3Cpath d=%27M12 22Q48-6 84 22%27/%3E%3Ccircle cx=%2752%27 cy=%2739%27 r=%2710%27 fill=%27%2317150f%27/%3E%3C/g%3E%3C/svg%3E">
 <title>Mapinguari: jogar e analisar xadrez</title>
 <meta name="description" content="Jogue contra o Mapinguari, um motor de xadrez feito do zero, e analise suas partidas lance a lance.">
 <script>{{TEMA}}</script>
@@ -11,7 +12,7 @@
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">{{SYMBOLS}}</svg>
 <header class="top">
-  <h1 class="marca"><svg aria-hidden="true"><use href="#olho"/></svg>Mapinguari</h1>
+  <h1 class="marca"><svg class="olho acorda" viewBox="0 0 96 64" aria-hidden="true"><clipPath id="fenda-marca"><path d="M8 40Q48 8 88 40Q48 68 8 40Z"/></clipPath><path class="sobrancelha" d="M12 22Q48 -6 84 22" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path class="fechado" d="M8 40Q48 62 88 40" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><g class="globo"><path d="M8 40Q48 8 88 40Q48 68 8 40Z" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/><g clip-path="url(#fenda-marca)"><g class="pupila"><g class="iris"><circle cx="50" cy="39" r="12" fill="currentColor"/><circle class="brilho" cx="54" cy="35" r="3.5"/></g></g></g></g></svg>Mapinguari</h1>
   <nav aria-label="Páginas do site" id="site-nav" hidden><a href="index.html">Início</a><a href="forca.html">Força</a></nav>
   <button type="button" class="tema" id="btn-tema" aria-label="Trocar o tema claro e escuro" title="Tema claro ou escuro"><svg aria-hidden="true"><use href="#i-tema"/></svg></button>
 </header>
@@ -28,11 +29,24 @@
         <div class="endband" id="endband" role="status" hidden></div>
       </div>
       <div class="who" id="who-bottom"></div>
-      <div class="strip" id="strip" role="group" aria-label="Linha do jogo: um traço por lance, na cor do rótulo"></div>
+      <div class="serra" id="serra" role="slider" tabindex="0" aria-label="Linha da partida: quem esteve melhor a cada lance" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" title="Quem esteve melhor a cada lance. Clique para ir até lá.">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="noite" id="serra-noite"/><path class="area" id="serra-area"/><path class="meio" d="M0 50H100"/><path class="agora" id="serra-agora"/></svg>
+        <div id="serra-pontos" aria-hidden="true"></div>
+      </div>
     </div>
   </section>
   <aside class="notebook" aria-label="Partida">
-    <p class="sub" id="levelline"></p>
+    <div class="capa">
+      <svg class="olho acorda" id="olho-capa" viewBox="0 0 96 64" aria-hidden="true"><clipPath id="fenda-capa"><path d="M8 40Q48 8 88 40Q48 68 8 40Z"/></clipPath><path class="sobrancelha" d="M12 22Q48 -6 84 22" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path class="fechado" d="M8 40Q48 62 88 40" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><g class="globo"><path d="M8 40Q48 8 88 40Q48 68 8 40Z" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/><g clip-path="url(#fenda-capa)"><g class="pupila"><g class="iris"><circle cx="50" cy="39" r="12" fill="currentColor"/><circle class="brilho" cx="54" cy="35" r="3.5"/></g></g></g></g></svg>
+      <div>
+        <p class="sub" id="levelline"></p>
+        <p class="status" id="status" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="btn-new">Nova partida</button>
+      <button id="btn-import">Analisar partida</button>
+    </div>
     <p class="opening" id="opening"></p>
     <ol class="moves" id="moves" aria-label="Lances da partida"></ol>
     <div class="nav" role="group" aria-label="Navegar pelos lances">
@@ -41,20 +55,16 @@
       <button id="nav-play" type="button" aria-label="Reproduzir partida" title="Reproduzir partida" disabled><svg><use href="#i-play"/></svg></button>
       <button id="nav-next" type="button" aria-label="Avançar um lance" title="Avançar um lance (seta para a direita)" disabled><svg><use href="#i-next"/></svg></button>
       <button id="nav-last" type="button" aria-label="Último lance" title="Último lance (End)" disabled><svg><use href="#i-last"/></svg></button>
+      <span class="solto"></span>
+      <button id="btn-undo" type="button">Desfazer</button>
+      <button id="btn-flip" type="button">Virar</button>
     </div>
     <p class="pv" id="pv"></p>
     <div class="why" id="why" aria-live="polite"></div>
-    <p class="status" id="status" role="status" aria-live="polite"></p>
     <p class="sr" id="announce" role="status" aria-live="assertive"></p>
     <div class="summary" id="summary" hidden></div>
-    <div class="actions">
-      <button class="primary" id="btn-new">Nova partida</button>
-      <button id="btn-import">Analisar partida</button>
-      <button id="btn-undo">Desfazer</button>
-      <button id="btn-flip">Virar</button>
-      <button id="btn-pgn" hidden title="Baixa a partida em PGN, para colar ou abrir em Analisar partida">Baixar PGN</button>
-      <button id="btn-pgn-copy" hidden title="Copia a partida em PGN">Copiar PGN</button>
-      <button id="btn-pause" hidden>Pausar</button>
+    <div class="options">
+      <button id="btn-pause" type="button" hidden>Pausar</button>
       <label class="speed" id="speed-row" hidden>Velocidade
         <select id="speed" aria-label="Velocidade do motor contra motor">
           <option value="300">Rápida</option><option value="1000">Normal</option><option value="2200">Lenta</option>
@@ -66,6 +76,8 @@
           <option value="mapinguari">Mapinguari</option><option value="stockfish">Stockfish 19</option><option value="ambos">Os dois</option>
         </select>
       </label>
+      <button id="btn-pgn" type="button" hidden title="Baixa a partida em PGN, para colar ou abrir em Analisar partida">Baixar PGN</button>
+      <button id="btn-pgn-copy" type="button" hidden title="Copia a partida em PGN">Copiar PGN</button>
     </div>
     <p class="note" id="pgn-msg" role="status" aria-live="polite"></p>
     <section class="gente" id="gente" hidden aria-labelledby="gente-titulo">
@@ -76,7 +88,7 @@
     <details>
       <summary>Como os rótulos funcionam</summary>
       <ul id="legend"></ul>
-      <p>O motor avalia a posição antes e depois de cada lance (profundidade 6, duas linhas) e compara com o melhor lance dele. Por isso o rótulo é a opinião deste motor, que é bem mais fraco que um Stockfish, e não a de uma análise profunda. No site, em “Análise por”, dá para trocar para o Stockfish 19 (profundidade 12, duas linhas); aí o rótulo e a barra são a opinião dele, e “Os dois” mostra o número de cada motor. Brilhante é raro: exige um sacrifício que vale a pena sob a melhor defesa. Ótimo é o melhor lance quando todos os outros perdem bastante; retomar na casa do lance anterior ou dar mate nunca vale Ótimo. Chance perdida aparece quando o adversário errou, você tinha vantagem de verdade e seu lance devolve parte dela. Clique em qualquer lance para ver o motivo do rótulo.</p>
+      <p>O motor avalia a posição antes e depois de cada lance (profundidade 12, duas linhas) e compara com o melhor lance dele. Enquanto a posição não muda e a aba está visível, a análise continua até a profundidade 18; se o lance seguinte estiver entre os dois melhores dessa análise mais funda, o rótulo vem dela, então ele pode variar com o tempo que se pensou. Por isso o rótulo é a opinião deste motor, que é bem mais fraco que um Stockfish, e não a de uma análise profunda. No site, em “Análise por”, dá para trocar para o Stockfish 19 (profundidade 12, duas linhas); aí o rótulo e a barra são a opinião dele, e “Os dois” mostra o número de cada motor. Brilhante é raro: exige oferecer material (uma peça que o adversário pode tomar, ou uma troca que sai no prejuízo) num lance que continua entre os melhores, mesmo que o adversário faça bem em recusar. Ótimo é o melhor lance quando todos os outros perdem bastante; retomar na casa do lance anterior ou dar mate nunca vale Ótimo. Chance perdida aparece quando o adversário errou, você tinha vantagem de verdade e seu lance devolve parte dela. Clique em qualquer lance para ver o motivo do rótulo.</p>
     </details>
   </aside>
 </main>

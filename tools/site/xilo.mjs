@@ -131,15 +131,15 @@ const paper = 'var(--papel,#fff)';
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 446" fill="currentColor">
 <circle cx="300" cy="92" r="72"/>
 <circle cx="300" cy="92" r="62" fill="${paper}"/>
-<path d="${rays.join('')}"/>
+<path class="sol" d="${rays.join('')}"/>
 <path d="${ground.join('')}"/>
 <path d="${poly(fur)}" stroke="${paper}" stroke-width="7" paint-order="stroke" stroke-linejoin="round"/>
 <path d="${cuts.join('')}" fill="${paper}"/>
 <g fill="none" stroke="${paper}" stroke-width="4" stroke-linecap="round">${brow.map((d) => `<path d="${d}"/>`).join('')}</g>
-<path d="M${eye.x - eye.w} ${eye.y}Q${eye.x} ${eye.y - eye.h * 1.55} ${eye.x + eye.w} ${eye.y}Q${eye.x} ${eye.y + eye.h * 1.35} ${eye.x - eye.w} ${eye.y}Z" fill="${paper}"/>
-<g class="olho"><circle cx="${eye.x + 7}" cy="${eye.y}" r="15"/><circle cx="${eye.x + 12}" cy="${eye.y - 5}" r="4.5" fill="${paper}"/></g>
-<path d="${mouth}" stroke="${paper}" stroke-width="9" paint-order="stroke"/>
-<path d="${teeth.join('')}" fill="${paper}"/>
+<g class="palpebra"><path d="M${eye.x - eye.w} ${eye.y}Q${eye.x} ${eye.y - eye.h * 1.55} ${eye.x + eye.w} ${eye.y}Q${eye.x} ${eye.y + eye.h * 1.35} ${eye.x - eye.w} ${eye.y}Z" fill="${paper}"/>
+<g class="olho"><circle cx="${eye.x + 7}" cy="${eye.y}" r="15"/><circle cx="${eye.x + 12}" cy="${eye.y - 5}" r="4.5" fill="${paper}"/></g></g>
+<g class="boca"><path d="${mouth}" stroke="${paper}" stroke-width="9" paint-order="stroke"/>
+<path d="${teeth.join('')}" fill="${paper}"/></g>
 <path d="${claws.join('')}" stroke="${paper}" stroke-width="5" paint-order="stroke" stroke-linejoin="round"/>
 </svg>
 `;

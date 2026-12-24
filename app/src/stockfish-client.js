@@ -51,7 +51,8 @@ class StockfishClient {
         if (!ok && /^uciok/.test(line)) finish(true);
         else if (this.onLine) this.onLine(line);
       };
-      w.onerror = () => { if (!ok) finish(false); };
+      // Morreu depois de pronto (falta de memória, por exemplo): recomeça, e a busca pendente volta como null.
+      w.onerror = () => { if (!ok) finish(false); else if (this.worker === w) this.restart(); };
       w.postMessage('uci');
     });
   }
@@ -88,17 +89,19 @@ class StockfishClient {
   }
 
   // Mesma assinatura do EngineClient.analyze (a prioridade não se aplica: a fila é só desta instância).
-  async analyze(fen, depth, movetime, multipv) {
-    const r = await this.search([`setoption name MultiPV value ${multipv || 1}`, `position fen ${fen}`],
-      movetime ? `go movetime ${movetime}` : `go depth ${depth}`);
+  async analyze(fen, depth, movetime, multipv, history = null) {
+    const r = await this.search([`setoption name MultiPV value ${multipv || 1}`,
+      history && history.moves.length ? `position fen ${history.fen} moves ${history.moves.join(' ')}` : `position fen ${fen}`],
+      ['go', depth && `depth ${depth}`, movetime && `movetime ${movetime}`].filter(Boolean).join(' '));
     return r && r.lines.length ? r.lines : null;
   }
 
   // Jogar: com uciElo, o Stockfish limita a própria força a esse Elo; sem ele, joga sem limite.
-  async play(fen, { uciElo, movetime }) {
+  async play(fen, { uciElo, movetime }, history = null) {
     const limit = uciElo ? ['setoption name UCI_LimitStrength value true', `setoption name UCI_Elo value ${uciElo}`]
       : ['setoption name UCI_LimitStrength value false'];
-    const r = await this.search([...limit, 'setoption name MultiPV value 1', `position fen ${fen}`], `go movetime ${movetime}`);
+    const r = await this.search([...limit, 'setoption name MultiPV value 1',
+      history && history.moves.length ? `position fen ${history.fen} moves ${history.moves.join(' ')}` : `position fen ${fen}`], `go movetime ${movetime}`);
     return r && r.best && r.best !== '(none)' ? r.best : null;
   }
 }

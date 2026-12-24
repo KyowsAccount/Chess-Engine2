@@ -67,9 +67,13 @@ function makeCore(b64) {
   function material(fen) { load(fen); return w.w_material(); }
 
   // Linhas da última profundidade completa, do ponto de vista de quem joga.
-  function analyze(fen, depth, movetime, multipv) {
-    load(fen);
-    const n = w.w_analyze(depth, movetime, multipv);
+  // history = { fen, moves }: a posição de onde o motor parte e os lances até `fen`, para ele ver repetições.
+  function analyze(fen, depth, movetime, multipv, history, keepTt) {
+    const past = history && history.moves.join(' ');
+    const use = past && past.length < w.w_moves_size();
+    load(use ? history.fen : fen);
+    put(w.w_moves_ptr(), use ? past : '');
+    const n = w.w_analyze(depth, movetime, multipv, keepTt ? 1 : 0);
     if (n <= 0) return [];
     return out().trim().split('\n').map((l) => {
       const t = l.split(' ');

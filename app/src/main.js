@@ -2,7 +2,7 @@
 'use strict';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-const LABEL_DEPTH = 6;  // fixo, para o mesmo lance ter o mesmo rótulo em qualquer máquina
+const LABEL_DEPTH = 12;  // base fixa dos rótulos; com a posição parada, deepen.js passa disso (até 18)
 const PIECE_NAMES = { P: 'peão', N: 'cavalo', B: 'bispo', R: 'torre', Q: 'dama', K: 'rei' };
 const $ = (id) => document.getElementById(id);
 // Texto que vem de fora (nomes de jogadores do Lichess, do Chess.com ou de um PGN) nunca entra no HTML sem passar por aqui.
@@ -15,7 +15,7 @@ const analysis = new EngineClient(b64);
 // um analisa (sem limite) e outro joga os níveis do Stockfish (com UCI_Elo), para a força limitada não vazar para os rótulos.
 const sfAnalysis = new StockfishClient();
 let sfPlay = null;
-const SF_LABEL_DEPTH = 12;  // fixo, como o LABEL_DEPTH: o mesmo lance tem o mesmo rótulo em qualquer máquina
+const SF_LABEL_DEPTH = 12;  // base fixa dos rótulos, como o LABEL_DEPTH
 let BOOK = { next: {}, names: {}, errors: [] };
 rules.buildBook(BOOK_LINES, START_FEN).then((b) => { BOOK = b; render(); });
 
@@ -90,44 +90,85 @@ function analyzeCached(fen, qual = primaryAnalyzer()) {
   return cache.get(key);
 }
 const restartAnalysis = () => { cache.clear(); analysis.restart(); if (S.sf) sfAnalysis.restart(); };
-const adapter = { material: (f) => rules.material(f), step: (f, m) => rules.step(f, m) };
+
+// ---------- aprofundamento enquanto a posição não muda (deepen.js) ----------
+// Só alimenta a tela e os rótulos. O motor que joga não usa nada disto, então a força dos níveis não muda.
+const deepLines = new Map();  // "analisador|fen" -> linhas mais fundas que as da análise base
+let deepMapinguari = null, deepStockfish = null, labeling = 0;  // Workers próprios, criados no primeiro degrau
+
+async function deepAnalyze(p, depth, movetime) {
+  if (p.qual === 'stockfish') return (deepStockfish = deepStockfish || new StockfishClient()).analyze(p.fen, depth, movetime, 2, p.history);
+  if (!analysis.worker) return null;  // sem Worker o motor rodaria na própria página e travaria a tela: não aprofunda
+  deepMapinguari = deepMapinguari || new EngineClient(b64);
+  await deepMapinguari.ready;
+  return deepMapinguari.worker ? deepMapinguari.analyze(p.fen, depth, movetime, 2, 0, p.history, true) : null;
+}
+
+const deepener = makeDeepener({
+  analyze: deepAnalyze,
+  hidden: () => document.hidden,
+  // Com o motor da partida pensando, só ocupa um segundo núcleo em máquina com 4 ou mais; fora isso, espera os rótulos.
+  busy: () => (S.thinking ? (navigator.hardwareConcurrency || 2) < 4 : analysis.busy || labeling > 0),
+  found: (p, lines) => { deepLines.set(p.key, lines); updateEval(true); },
+});
+document.addEventListener('visibilitychange', () => deepener.wake());
+const adapter = { material: (f) => rules.material(f), step: (f, m) => rules.step(f, m), legal: async (f) => ((await rules.legal(f)) || {}).moves || null };
+
+// A chance das brancas depois do lance, para a serra. A análise quase sempre já está no cache (o rótulo a pede).
+async function winAfter(ply, qual) {
+  if (ply.status === 2) return ply.white ? 1 : 0;
+  if (ply.status === 3) return 0.5;
+  const lines = await analyzeCached(ply.fenAfter, qual);
+  if (!lines || !lines.length) return ply.win;
+  const sc = lines[0].score;
+  return winChance({ type: sc.type, value: sc.value * (turnOf(ply.fenAfter) === 'w' ? 1 : -1) });
+}
 
 async function labelLater(ply, gid) {
   const qual = primaryAnalyzer();  // se a pessoa trocar o analisador no meio, este resultado fica velho e é descartado
+  // Lance que está entre os melhores da análise funda é julgado por ela; os outros, pela análise base.
+  const deep = deepLines.get(`${qual}|${ply.fenBefore}`);
+  ply.deeper = deep && deep.some((l) => l.pv[0] === ply.uci) ? deep : null;
+  labeling++;
   try {
     const i = S.plies.indexOf(ply);
     const r = await labelPly({
       analyze: async (fen) => { const lines = await analyzeCached(fen, qual); if (!lines) throw new Error('cancelado'); return lines; },
       engine: adapter, fenBefore: ply.fenBefore, fenAfter: ply.fenAfter, uci: ply.uci, moverIsWhite: ply.white,
       legalCount: ply.legalCount, inBook: ply.inBook, afterStatus: ply.status,
-      prev: i > 0 ? S.plies[i - 1] : null, opening: BOOK.names[keyOf(ply.fenAfter)] || '',
+      prev: i > 0 ? S.plies[i - 1] : null, opening: BOOK.names[keyOf(ply.fenAfter)] || '', deeper: ply.deeper,
     });
+    if (gid !== S.gid || qual !== primaryAnalyzer()) return;
+    ply.win = await winAfter(ply, qual);
     if (gid !== S.gid || qual !== primaryAnalyzer()) return;
     ply.label = r.id || 'nenhum'; ply.loss = r.loss; ply.best = r.best; ply.reason = r.reason;
     render();
-  } catch (e) { /* cancelado por nova partida ou desfazer: some da fila */ }
+  } catch (e) { /* cancelado por nova partida ou desfazer: some da fila */ } finally { labeling--; }
 }
 
-async function updateEval() {
+async function updateEval(deeperOnly = false) {
   const gid = S.gid, idx = S.view, fen = S.fens[idx], qual = primaryAnalyzer();
   const ply = idx > 0 ? S.plies[idx - 1] : null;
-  renderPv(fen, null);
+  if (!deeperOnly) renderPv(fen, null);  // degrau novo da mesma posição: a linha é trocada sem piscar
+  const key = `${qual}|${fen}`, over = (ply && ply.status >= 2) || (S.over && idx === S.plies.length);  // partida acabada: nada a aprofundar
+  deepener.look(over ? null : { key, qual, fen, depth: deepLines.has(key) ? deepLines.get(key)[0].depth : 0, history: historyFrom(S.fens, S.plies.slice(0, idx).map((p) => p.uci)) });
   if (ply && ply.status === 2) return setEval(ply.white ? 1 : 0, ply.white ? '1-0' : '0-1');
   if (ply && ply.status === 3) return setEval(0.5, '½');
-  const lines = await analyzeCached(fen, qual);
+  const waited = deepLines.has(key) ? null : await analyzeCached(fen, qual);
+  const lines = deepLines.get(key) || waited;  // o aprofundamento pode ter chegado durante a espera
   if (!lines || !lines.length || gid !== S.gid || idx !== S.view || qual !== primaryAnalyzer()) return;
   const sign = turnOf(fen) === 'w' ? 1 : -1;
   const evalText = (sc) => (sc.type === 'mate' ? `M${Math.abs(sc.value)}` : ((sc.value * sign) / 100 >= 0 ? '+' : '') + ((sc.value * sign) / 100).toFixed(1));
   const sc = lines[0].score;
   const win = winChance({ type: sc.type, value: sc.value * sign });
-  setEval(win, evalText(sc));
+  setEval(win, evalText(sc), lines[0].depth);
   if (reviewing() || S.mode === 'motores') renderPv(fen, lines[0].pv);
   if (S.sf && S.analyzer === 'ambos') {  // a barra e os rótulos seguem o Stockfish; o número do Mapinguari vem ao lado
     const other = await analyzeCached(fen, 'mapinguari');
-    if (other && other.length && gid === S.gid && idx === S.view && qual === primaryAnalyzer()) setEval(win, `Stockfish ${evalText(sc)} · Mapinguari ${evalText(other[0].score)}`);
+    if (other && other.length && gid === S.gid && idx === S.view && qual === primaryAnalyzer() && (deepLines.get(key) || lines) === lines) setEval(win, `Stockfish ${evalText(sc)} · Mapinguari ${evalText(other[0].score)}`, lines[0].depth);
   }
 }
-function setEval(win, text) { S.evalWhite = win; S.evalText = text; renderEval(); }
+function setEval(win, text, depth = 0) { S.evalWhite = win; S.evalText = text; S.evalDepth = depth; renderEval(); }
 
 let pvToken = 0;
 async function renderPv(fen, pv) {
@@ -178,8 +219,9 @@ async function engineTurn() {
   const t0 = performance.now(), fen = curFen();
   const uci = await chooseEngineMove({
     fen, cfg, legal: S.legalList, bookMoves: BOOK.next[keyOf(fen)] || [],
-    analyze: (f, d, t, n) => analysis.analyze(f, d, t, n, 1),
-    stockfishMove: (f, c) => (sfPlay = sfPlay || new StockfishClient()).play(f, c),
+    history: historyFrom(S.fens, S.plies.map((p) => p.uci)),
+    analyze: (f, d, t, n, h) => analysis.analyze(f, d, t, n, 1, h),
+    stockfishMove: (f, c, h) => (sfPlay = sfPlay || new StockfishClient()).play(f, c, h),
   });
   if (gid !== S.gid || !uci) return;
   await wait(Math.max(0, (S.mode === 'motores' ? S.speed : 420) - (performance.now() - t0)));
@@ -206,7 +248,7 @@ async function newGame(color, level, opts = {}) {
   }
   S.fens = [START_FEN]; S.plies = []; S.view = 0; S.selected = null; S.drag = null; clearDraw();
   S.thinking = false; S.over = null; S.opening = ''; S.evalWhite = 0.5; S.evalText = '';
-  restartAnalysis();
+  restartAnalysis(); deepLines.clear(); deepener.look(null);
   $('promo').hidden = true;
   if (LEVELS[level]) try { localStorage.setItem('xadrez', JSON.stringify({ level })); } catch (e) { /* sem localStorage */ }
   const info = await rules.legal(START_FEN);
@@ -235,13 +277,6 @@ async function undo() {
 function pieceSvg(ch, extra = '', style = '') {
   const white = ch === ch.toUpperCase();
   return `<svg class="piece ${white ? 'w' : 'b'} ${extra}" style="${style}" viewBox="0 0 100 100" aria-hidden="true"><use href="#${ch.toUpperCase()}"/></svg>`;
-}
-// A assinatura do bicho: a pegada na casa de onde a peça saiu, com os dedos apontando para o lado contrário do caminho.
-function footprint(from, to, flip) {
-  const at = (name) => { const i = sq(name); return flip ? [7 - (i & 7), i >> 3] : [i & 7, 7 - (i >> 3)]; };
-  const [x0, y0] = at(from), [x1, y1] = at(to);
-  const deg = Math.round((Math.atan2(x0 - x1, y1 - y0) * 180) / Math.PI);
-  return `<svg class="pegada" style="transform:rotate(${deg}deg)" aria-hidden="true"><use href="#pegada"/></svg>`;
 }
 const endBadge = (glyph, cor, titulo) => `<span class="badge badge-board badge-end" style="--c:${cor}" title="${titulo}"><svg><use href="#${glyph}"/></svg></span>`;
 
@@ -293,7 +328,6 @@ function renderBoard() {
     const label = (ch ? `${PIECE_NAMES[ch.toUpperCase()]} ${color} em ${name}` : `${name}, vazia`) + (targets.has(name) ? ', destino possível' : '');
     const bd = name === lastTo && ply ? badge(ply.label && ply.label !== 'nenhum' ? ply.label : null, 'badge-board') : '';
     html += `<div class="${cls.join(' ')}" role="gridcell" data-sq="${name}" tabindex="${name === cursor ? 0 : -1}" aria-selected="${name === S.selected}" aria-label="${label}">` +
-      (name === lastFrom && !ch ? footprint(lastFrom, lastTo, flip) : '') +
       (col === 0 ? `<span class="co r" data-c="${r + 1}"></span>` : '') + (row === 7 ? `<span class="co f" data-c="${'abcdefgh'[f]}"></span>` : '') +
       (ch ? pieceSvg(ch, fx[ch] ? fx[ch].cls : '', fx[ch] ? fx[ch].style : '') : '') + bd + (ch && fx[ch] ? fx[ch].badge : '') + '</div>';
     if (col === 7) html += '</div>';
@@ -359,19 +393,77 @@ function renderMoves() {
   const on = $('moves').querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
 }
 
-function renderStrip() {
-  $('strip').innerHTML = S.plies.map((p, i) => {
-    const cor = p.label && p.label !== 'nenhum' ? LABELS[p.label].cor : '';
-    return `<button class="tick ${S.view === i + 1 ? 'on' : ''}" data-i="${i + 1}" style="${cor ? 'background:' + cor : ''}" title="${p.san}${p.label && p.label !== 'nenhum' ? ' · ' + LABELS[p.label].nome : ''}" aria-label="Lance ${i + 1}"></button>`;
-  }).join('');
+// A serra: a chance das brancas depois de cada lance (ply.win, preenchido junto com o rótulo). Antes de 16 lances ela cresce
+// para a direita; depois se aperta, sempre na largura do tabuleiro.
+const PONTOS = ['brilhante', 'otimo', 'chanceperdida', 'erro', 'capivarada'];  // os rótulos que ganham um ponto
+const serraSpan = () => Math.max(S.plies.length, 16);
+function renderSerra() {
+  const n = S.plies.length, span = serraSpan(), x = (i) => +(i * 100 / span).toFixed(2);
+  const lidos = S.plies.reduce((k, p, i) => (p.win === undefined ? k : i + 1), 0);  // até onde a análise chegou
+  let win = 0.5, area = 'M0 100L0 50', pontos = '';
+  S.plies.slice(0, lidos).forEach((p, i) => {
+    if (p.win !== undefined) win = p.win;
+    const y = +((1 - win) * 100).toFixed(1);
+    area += `L${x(i + 1)} ${y}`;
+    if (PONTOS.includes(p.label)) pontos += `<i class="ponto" style="left:${x(i + 1)}%;top:${Math.min(92, Math.max(8, y))}%;background:${LABELS[p.label].cor}"></i>`;
+  });
+  $('serra-noite').setAttribute('d', `M0 0H${x(lidos)}V100H0Z`);
+  $('serra-area').setAttribute('d', `${area}L${x(lidos)} 100Z`);
+  $('serra-agora').setAttribute('d', n ? `M${x(S.view)} 0V100` : '');
+  $('serra-pontos').innerHTML = pontos;
+  const p = S.view > 0 ? S.plies[S.view - 1] : null, box = $('serra');
+  box.setAttribute('aria-valuemax', n);
+  box.setAttribute('aria-valuenow', S.view);
+  box.setAttribute('aria-valuetext', p ? `Lance ${S.view} de ${n}: ${p.san}${p.label && p.label !== 'nenhum' ? ', ' + LABELS[p.label].nome : ''}` : 'Posição inicial');
 }
+
+// ---------- o olho do bicho ----------
+const olhos = document.querySelectorAll('.olho');
+const semMovimento = matchMedia('(prefers-reduced-motion: reduce)');
+// Vira as pupilas para um ponto da tela; sem ponto, voltam ao meio.
+function olhar(x, y) {
+  for (const o of olhos) {
+    const r = o.getBoundingClientRect(), dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2), d = Math.hypot(dx, dy);
+    o.querySelector('.pupila').style.transform = d ? `translate(${(dx / d * 14).toFixed(1)}px,${(dy / d * 5).toFixed(1)}px)` : '';
+  }
+}
+function olharUltimoLance() {
+  const p = S.view > 0 ? S.plies[S.view - 1] : null;
+  const casa = p && $('board').querySelector(`[data-sq="${p.uci.slice(2, 4)}"]`);
+  if (!casa) return olhar();
+  const r = casa.getBoundingClientRect();
+  olhar(r.left + r.width / 2, r.top + r.height / 2);
+}
+function humor() {
+  const p = S.view > 0 ? S.plies[S.view - 1] : null;
+  if (S.over && live() && S.mode === 'jogo') return !S.over.winner ? 'empate' : S.over.winner === S.human ? 'caiu' : 'venceu';
+  if (S.thinking) return 'pensando';
+  if (p && p.label === 'brilhante') return 'surpreso';
+  return p && p.status === 1 ? 'alerta' : '';
+}
+function renderOlho() {
+  const h = humor();
+  for (const o of olhos) o.dataset.humor = h;
+  if (h === 'pensando') olhar(); else olharUltimoLance();  // pensando, ele procura a partir do meio (style.css)
+}
+// Piscadas em intervalos irregulares: é o que faz o desenho parecer vivo.
+(function piscar() {
+  setTimeout(() => {
+    if (!semMovimento.matches && !document.hidden) for (const o of olhos) {
+      o.classList.remove('acorda', 'piscando'); void o.getBoundingClientRect(); o.classList.add('piscando');
+    }
+    piscar();
+  }, 2500 + Math.random() * 5000);
+})();
+$('board').addEventListener('pointermove', (e) => olhar(e.clientX, e.clientY));
+$('board').addEventListener('pointerleave', olharUltimoLance);
 
 function renderEval() {
   const fill = $('evalfill');
   const whiteBottom = S.orientation === 'w';
   fill.style.height = `${S.evalWhite * 100}%`;
   fill.style.top = whiteBottom ? 'auto' : '0'; fill.style.bottom = whiteBottom ? '0' : 'auto';
-  const ev = $('who-top').querySelector('.ev'); if (ev) ev.textContent = S.evalText;
+  const ev = $('who-top').querySelector('.ev'); if (ev) { ev.textContent = S.evalText; ev.dataset.prof = S.evalDepth || ''; }
 }
 
 const playerName = (c) => `${S.game[c === 'w' ? 'brancas' : 'pretas'].nome}${S.game[c === 'w' ? 'brancas' : 'pretas'].elo ? ` (${S.game[c === 'w' ? 'brancas' : 'pretas'].elo})` : ''}`;
@@ -389,9 +481,9 @@ function renderStatus() {
   const who = (c) => free ? '' : ana ? esc(playerName(c)) : eve ? engineName(c) : (c === S.human ? 'Você' : 'Motor');
   const cls = (c) => (S.thinking && turnOf(curFen()) === c ? 'who thinking' : 'who');
   $('who-top').className = cls(top); $('who-bottom').className = cls(top === 'w' ? 'b' : 'w');
-  $('who-top').innerHTML = `<span class="dot"></span><b>${who(top)}</b> <span>${top === 'w' ? 'brancas' : 'pretas'}</span><span class="ev" title="Avaliação (${primaryAnalyzer() === 'stockfish' ? 'Stockfish 19' : 'Mapinguari'}), do ponto de vista das brancas">${S.evalText}</span>`;
+  $('who-top').innerHTML = `<span class="dot ${top}"></span><b>${who(top)}</b> <span>${top === 'w' ? 'brancas' : 'pretas'}</span><span class="ev" data-prof="${S.evalDepth || ''}" title="Avaliação (${primaryAnalyzer() === 'stockfish' ? 'Stockfish 19' : 'Mapinguari'}), do ponto de vista das brancas">${S.evalText}</span>`;
   const bottom = top === 'w' ? 'b' : 'w';
-  $('who-bottom').innerHTML = `<span class="dot"></span><b>${who(bottom)}</b> <span>${bottom === 'w' ? 'brancas' : 'pretas'}</span>`;
+  $('who-bottom').innerHTML = `<span class="dot ${bottom}"></span><b>${who(bottom)}</b> <span>${bottom === 'w' ? 'brancas' : 'pretas'}</span>`;
 
   let text = '';
   if (ana) {
@@ -475,7 +567,7 @@ function renderNav() {
   $('nav-play').disabled = n === 0;
 }
 
-function render() { renderBoard(); renderArrows(); renderMoves(); renderStrip(); renderEval(); renderStatus(); renderSummary(); renderWhy(); renderNav(); renderEnd(); renderGente(); if (!reviewing() && S.mode !== 'motores') renderPv('', null); }
+function render() { renderBoard(); renderArrows(); renderMoves(); renderSerra(); renderEval(); renderStatus(); renderSummary(); renderWhy(); renderNav(); renderEnd(); renderOlho(); renderGente(); if (!reviewing() && S.mode !== 'motores') renderPv('', null); }
 
 // ---------- o que as pessoas jogam (partidas do Lichess) e as armadilhas ----------
 // GENTE e ARMADILHAS vêm de gente.js, gerado por tools/lichess/montar.mjs. Só na revisão e no modo livre: numa partida
@@ -630,7 +722,10 @@ function togglePlay() {
 function navigate(i) { stopPlay(); if (S.mode === 'motores' && !S.over) S.paused = true; go(i); }
 
 $('moves').addEventListener('click', (e) => { const b = e.target.closest('.mv'); if (b) navigate(+b.dataset.i); });
-$('strip').addEventListener('click', (e) => { const b = e.target.closest('.tick'); if (b) navigate(+b.dataset.i); });
+$('serra').addEventListener('click', (e) => {
+  const r = $('serra').getBoundingClientRect();
+  if (S.plies.length) navigate(Math.max(0, Math.min(S.plies.length, Math.round((e.clientX - r.left) / r.width * serraSpan()))));
+});
 $('nav-first').onclick = () => navigate(0);
 $('nav-prev').onclick = () => navigate(S.view - 1);
 $('nav-next').onclick = () => navigate(S.view + 1);
@@ -752,7 +847,7 @@ async function loadGame(sum, orientation = 'w') {
   const fen0 = gameSetup({ tags: { FEN: sum.fen || '' } }).fen;
   S.fens = [fen0]; S.plies = []; S.view = 0; clearDraw();
   if (S.sf && !S.analyzerChosen) { S.analyzer = 'stockfish'; $('analysis-by').value = 'stockfish'; }
-  restartAnalysis();
+  restartAnalysis(); deepLines.clear(); deepener.look(null);
   $('promo').hidden = true;
   setLegal([]); render();
   const r = await replayGame({ fen: fen0, sans: sum.sans, legalFn: (f) => rules.legal(f), stepFn: (f, m) => rules.step(f, m) });

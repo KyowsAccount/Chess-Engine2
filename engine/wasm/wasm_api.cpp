@@ -31,6 +31,7 @@ namespace {
 
 char g_in[4096];
 char g_in2[256];
+char g_lances[4096];      // lances desde o FEN de g_in ("e2e4 e7e5 ..."): a busca precisa deles para ver repetições
 char g_out[1 << 16];
 
 nnue::Network g_rede;   // a mesma rede do motor nativo (ADR 0005)
@@ -44,6 +45,35 @@ int out_text(const std::string& s) {
 }
 
 bool load(Position& pos) { return pos.set_fen(g_in); }
+
+// Como o "position ... moves" do UCI: joga os lances de g_lances sobre `pos` e guarda as chaves das posições anteriores.
+// Consome o texto, para uma análise seguinte sem histórico não herdar o desta. Devolve false se um lance for ilegal.
+bool replay(Position& pos, std::vector<uint64_t>& keys) {
+  const std::string text(g_lances);
+  g_lances[0] = '\0';
+  size_t i = 0;
+  while (i < text.size()) {
+    size_t j = text.find(' ', i);
+    if (j == std::string::npos) j = text.size();
+    const std::string lance = text.substr(i, j - i);
+    i = j + 1;
+    if (lance.empty()) continue;
+    MoveList list;
+    generate_legal(pos, list);
+    bool found = false;
+    for (const Move m : list) {
+      if (move_to_uci(m) == lance) {
+        StateInfo st;
+        keys.push_back(pos.key());
+        pos.do_move(m, st);
+        found = true;
+        break;
+      }
+    }
+    if (!found) return false;
+  }
+  return true;
+}
 
 uint32_t perft(Position& pos, int depth) {
   if (depth <= 0) return 1;
@@ -72,6 +102,8 @@ EXPORT(w_in_ptr) char* w_in_ptr() { return g_in; }
 EXPORT(w_in_size) int w_in_size() { return int(sizeof(g_in)); }
 EXPORT(w_in2_ptr) char* w_in2_ptr() { return g_in2; }
 EXPORT(w_in2_size) int w_in2_size() { return int(sizeof(g_in2)); }
+EXPORT(w_moves_ptr) char* w_moves_ptr() { return g_lances; }
+EXPORT(w_moves_size) int w_moves_size() { return int(sizeof(g_lances)); }
 EXPORT(w_out_ptr) const char* w_out_ptr() { return g_out; }
 
 EXPORT(w_version) int w_version() { return out_text("Mapinguari 0.5 (WebAssembly)"); }
@@ -137,19 +169,26 @@ EXPORT(w_perft) uint32_t w_perft(int depth) {
 //   "<multipv> <profundidade> <cp|mate> <valor> <nós> <ms> <lance1 lance2 ...>"
 // com a pontuação do ponto de vista de quem joga. Devolve o número de linhas
 // (0 = sem lance legal, -1 = FEN inválido).
-EXPORT(w_analyze) int w_analyze(int depth, int movetime_ms, int multipv) {
+EXPORT(w_analyze) int w_analyze(int depth, int movetime_ms, int multipv, int keep_tt) {
   Position pos;
   if (g_com_rede) pos.attach(&g_rede);  // ligada antes do FEN, que mantém a rede
   if (!load(pos)) return -1;
 
   // Tabela de transposição zerada a cada análise: o resultado de uma posição não depende do que foi analisado antes
   // (o rótulo de um lance tem de ser o mesmo em qualquer ordem). Limpar custa tempo constante.
-  tt_clear();
+  // keep_tt: o aprofundamento em segundo plano (outro Worker) pede para manter, e assim aproveita o que já calculou.
+  if (!keep_tt) tt_clear();
 
   Limits limits;
   limits.max_depth = depth > 0 ? depth : 1;
   limits.multipv = multipv > 0 ? multipv : 1;
-  if (movetime_ms > 0) limits.soft_us = limits.hard_us = int64_t(movetime_ms) * 1000;
+  // Por tempo, só o limite duro: o lance usa o tempo todo, e o que a última iteração (cortada) já achou é aproveitado.
+  if (movetime_ms > 0) limits.hard_us = int64_t(movetime_ms) * 1000;
+  limits.keep_partial = !keep_tt;  // no aprofundamento só vale profundidade completa
+  if (!replay(pos, limits.history)) return -1;
+  static uint64_t last_root = 0;
+  limits.same_root = keep_tt && pos.key() == last_root;
+  last_root = pos.key();
 
   std::vector<SearchInfo> all;
   std::atomic<bool> stop{false};

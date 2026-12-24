@@ -4,7 +4,7 @@ const { winChance, classify, explain, labelPly, accuracy } = require('../src/lab
 const { keyOf } = require('../src/util.js');
 const { BOOK_LINES } = require('../src/book-lines.js');
 
-const LABEL_DEPTH = +(process.env.LABEL_DEPTH || 6);
+const LABEL_DEPTH = +(process.env.LABEL_DEPTH || 12);
 const core = loadCore();
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const book = core.buildBook(BOOK_LINES, START);
@@ -64,24 +64,27 @@ check('sem sacrifício (troca) = não brilhante', bril(20, 100, { ...sac, materi
 check('2º melhor lance já ganha = não brilhante', bril(400, 100) !== 'brilhante');
 check('sacrifício que deixa a posição pior = não brilhante', classify([line(-150, 'f3e5'), line(-200, 'd2d4')], [line(150, 'd6e5')], sac).id !== 'brilhante');
 check('sacrifício pequeno (peão) = não brilhante', bril(20, 100, { ...sac, materialAfterLine: -1 }) !== 'brilhante');
+check('dois peões a menos não é sacrifício de peça', bril(20, 100, { ...sac, materialAfterLine: -2, pieceLost: 0 }) !== 'brilhante');
+check('qualidade (torre por peça menor) é sacrifício', bril(20, 100, { ...sac, materialAfterLine: -2, pieceLost: 5 }) === 'brilhante');
 
 // ---------- integração com o motor ----------
 const cache = new Map();
 const analyze = async (fen) => { if (!cache.has(fen)) cache.set(fen, core.analyze(fen, LABEL_DEPTH, 0, 2)); return cache.get(fen); };
-const engine = { material: async (f) => core.material(f), step: async (f, m) => core.step(f, m) };
+const engine = { material: async (f) => core.material(f), step: async (f, m) => core.step(f, m), legal: async (f) => (core.legal(f) || {}).moves || null };
 
-async function labelAfter(movesBefore, uci, fen0 = START) {
+async function labelAfter(movesBefore, uci, fen0 = START, fundo = {}) {
   let fen = fen0, prev = null;
   for (const m of movesBefore) {
     const s0 = core.step(fen, m);
     prev = { fenBefore: fen, uci: m, status: s0.status, legalCount: core.legal(fen).moves.length, inBook: keyOf(s0.fen) in book.names };
     fen = s0.fen;
   }
+  if (fundo.prev) prev.deeper = fundo.prev;
   const info = core.legal(fen);
   const s = core.step(fen, uci);
   const mover = fen.split(' ')[1] === 'w';
   const inBook = keyOf(s.fen) in book.names;
-  return labelPly({ analyze, engine, fenBefore: fen, fenAfter: s.fen, uci, moverIsWhite: mover, legalCount: info.moves.length, inBook, afterStatus: s.status, prev, opening: book.names[keyOf(s.fen)] || '' });
+  return labelPly({ analyze, engine, fenBefore: fen, fenAfter: s.fen, uci, moverIsWhite: mover, legalCount: info.moves.length, inBook, afterStatus: s.status, prev, opening: book.names[keyOf(s.fen)] || '', deeper: fundo.deeper });
 }
 
 (async () => {
@@ -106,9 +109,15 @@ async function labelAfter(movesBefore, uci, fen0 = START) {
   check('recaptura simples (Cxe5) NÃO é brilhante', r.id !== 'brilhante', r);
 
   r = await labelAfter(['e2e4', 'e7e5', 'g1f3', 'd7d6', 'f1c4', 'c8g4', 'b1c3', 'g7g6'], 'f3e5');
-  // A melhor defesa (dxe5) RECUSA a dama (aceitar leva a mate), então o sacrifício não é forçado:
-  // o motor acha Cxe5 o melhor lance, mas sem sacrifício sob jogo perfeito. Então: Melhor (ou Ótimo), nunca Brilhante.
-  check('Légal (Cxe5!): melhor lance, sacrifício recusado = melhor ou ótimo', r.id === 'melhor' || r.id === 'otimo', r);
+  // A melhor defesa (dxe5) RECUSA a dama (aceitar leva a mate): o sacrifício é oferecido, e isso vale Brilhante.
+  check('Légal (Cxe5!): sacrifício oferecido e recusado = brilhante', r.id === 'brilhante' && r.declined === true, r);
+  check('o motivo do oferecido diz que aceitar não compensa', /aceitar não compensa/.test(r.reason), r.reason);
+
+  r = await labelAfter(['a2a3', 'a7a6', 'e2e4', 'e7e5', 'g1f3', 'b8c6', 'd2d4', 'e5d4'], 'f3d4');
+  check('troca igual (o cavalo pode ser tomado e retomado) não é brilhante', r.id !== 'brilhante', r);
+
+  r = await labelAfter(['e2e4', 'e7e5', 'g1f3', 'b8c6'], 'f1a6');
+  check('bispo pendurado de graça não é brilhante', r.id !== 'brilhante', r);
 
   r = await labelAfter([], 'e2e4');
   check('1.e4 = livro', r.id === 'livro', r);
@@ -121,5 +130,13 @@ async function labelAfter(movesBefore, uci, fen0 = START) {
 
   r = await labelAfter([], 'a8a7', 'k7/2K5/8/8/8/8/8/1R6 b - - 0 1');
   check('lance forçado (única jogada) = sem selo', r.id === null, r);
+
+  // Análise funda (aprofundamento): a nota do lance sai dela, e a perda do lance anterior sai da dele.
+  const linha = (uci, value) => ({ depth: 18, score: { type: 'cp', value }, pv: [uci] });
+  r = await labelAfter(['a2a3', 'a7a6'], 'h2h3', START, { deeper: [linha('h2h3', 20), linha('e2e4', 15)] });
+  check('com análise funda, o melhor dela não perde nada', r.loss === 0 && r.best === 'h2h3', r);
+  r = await labelAfter(['a2a3', 'a7a6'], 'h2h3', START, { prev: [linha('e7e5', 300), linha('a7a6', -300)] });
+  const esperado = winChance({ type: 'cp', value: 300 }) - winChance({ type: 'cp', value: -300 });
+  check('o lance anterior é medido pela análise funda que o rotulou', Math.abs(r.prevLoss - esperado) < 1e-12, [r.prevLoss, esperado]);
   finish();
 })();

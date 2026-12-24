@@ -109,8 +109,8 @@ class EngineClient {
   async step(fen, uci) { await this.ready; return this.call('step', [fen, uci], 2); }
   async material(fen) { await this.ready; return this.call('material', [fen], 2); }
   async buildBook(lines, startFen) { await this.ready; return this.call('buildBook', [lines, startFen], 2); }
-  async analyze(fen, depth, movetime, multipv, priority = 0) {
+  async analyze(fen, depth, movetime, multipv, priority = 0, history = null, keepTt = false) {
     await this.ready;
-    return this.call('analyze', [fen, depth, movetime, multipv], priority);
+    return this.call('analyze', [fen, depth, movetime, multipv, history, keepTt], priority);
   }
 }

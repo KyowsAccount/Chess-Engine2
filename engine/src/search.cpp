@@ -52,7 +52,7 @@ class TranspositionTable {
     }
   }
 
-  void new_search() { ensure(); ++age_; }
+  void new_search(bool same_root) { ensure(); if (!same_root) ++age_; }  // ver Limits::same_root
 
   bool probe(uint64_t key, TTEntry& out) const {
     const TTEntry& e = table_[key & mask_];
@@ -155,6 +155,7 @@ struct Searcher {
   int16_t history[2][64][64] = {};   // [cor][origem][destino]
   Move played[MAX_PLY];              // lance feito em cada ply (vazio no lance nulo)
   int evals[MAX_PLY];                // avaliação parada de cada ply (-VALUE_INF em xeque)
+  int root_score = 0;                // nota de pv[0], mesmo numa iteração cortada (ver Limits::keep_partial)
 
   Searcher(Position& p, const Limits& l, std::atomic<bool>& s) : pos(p), limits(l), stop(s) {}
 
@@ -410,6 +411,7 @@ struct Searcher {
           pv[ply][ply] = m;
           for (int j = ply + 1; j < pv_len[ply + 1]; ++j) pv[ply][j] = pv[ply + 1][j];
           pv_len[ply] = pv_len[ply + 1];
+          if (ply == 0) root_score = score;
           if (alpha >= beta) {
             if (quiet) reward_quiet(m, ply, depth, quiets, quiet_count);
             break;
@@ -453,7 +455,7 @@ SearchResult search(Position& pos, const Limits& limits, std::atomic<bool>& stop
   if (root.count == 0) return result;
   result.best = root.moves[0];  // plano B: se nada terminar, ainda é um lance legal
 
-  g_tt.new_search();
+  g_tt.new_search(limits.same_root);
   Searcher s(pos, limits, stop);
   s.base = int(limits.history.size());
   s.stack = limits.history;
@@ -485,7 +487,24 @@ SearchResult search(Position& pos, const Limits& limits, std::atomic<bool>& stop
       current.push_back({s.pv[0][0], score, std::vector<Move>(s.pv[0], s.pv[0] + s.pv_len[0])});
       s.excluded[s.excluded_count++] = s.pv[0][0];
     }
-    if (s.aborted) break;  // iteração incompleta: fica com a anterior inteira
+    if (s.aborted) {  // iteração incompleta: fica com a anterior, a não ser que ela já tenha um lance medido (keep_partial)
+      if (limits.keep_partial && lines == 1 && s.pv_len[0] > 0) {
+        result.best = s.pv[0][0];
+        result.score = s.root_score;
+        result.depth = depth;
+        result.pv.assign(s.pv[0], s.pv[0] + s.pv_len[0]);
+        if (on_info) {
+          SearchInfo info;
+          info.depth = depth;
+          info.score = s.root_score;
+          info.nodes = s.nodes;
+          info.time_ms = s.elapsed_us() / 1000;
+          info.pv = result.pv;
+          on_info(info);
+        }
+      }
+      break;
+    }
 
     std::stable_sort(current.begin(), current.end(),
                      [](const Line& a, const Line& b) { return a.score > b.score; });
