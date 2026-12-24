@@ -82,7 +82,7 @@
   <button type="button" class="tema" id="btn-tema" aria-label="Trocar o tema claro e escuro"><svg aria-hidden="true"><use href="#i-tema"/></svg></button>
 </header>
 
-<div class="capa">
+<div class="capa" role="region" aria-label="Apresentação">
   <div class="capa-dentro">
     <div>
       <h1>Um motor de xadrez feito do zero, que avisa quando você faz uma capivarada.</h1>
@@ -250,7 +250,7 @@
       </figcaption>
     </figure>
   </div>
-    <div class="tabela">
+    <div class="tabela selos" tabindex="0">
       <table>
         <caption class="vh">Os dez rótulos, o que cada um quer dizer e quanto de chance de vitória o lance perde</caption>
         <thead><tr><th scope="col"><span class="vh">Selo</span></th><th scope="col">Rótulo</th><th scope="col">Quando aparece</th><th scope="col" class="num">Perda de chance</th></tr></thead>
@@ -272,7 +272,7 @@
 
     <h3>Os níveis do motor</h3>
     <p>São dezessete níveis, do Iniciante I (cerca de 490 de Elo) ao Stockfish sem limite, mais o Personalizado. Os do Mapinguari funcionam sem internet. Os do Stockfish só existem aqui no site.</p>
-    <div class="tabela">
+    <div class="tabela" tabindex="0">
       <table>
         <caption class="vh">Níveis do Mapinguari e o Elo de cada um</caption>
         <thead><tr><th scope="col">Nível</th><th scope="col">Como joga</th><th scope="col" class="num">Elo</th></tr></thead>
@@ -290,7 +290,7 @@
         </tbody>
       </table>
     </div>
-    <div class="tabela">
+    <div class="tabela" tabindex="0">
       <table>
         <caption class="vh">Níveis do Stockfish (só no site) e o Elo de cada um</caption>
         <thead><tr><th scope="col">Nível</th><th scope="col">Como joga</th><th scope="col" class="num">Elo</th></tr></thead>
@@ -346,26 +346,26 @@
     <p>O motor fala UCI, o protocolo que os motores de xadrez usam para conversar com as interfaces. Você precisa de <code>git</code>, CMake 3.16 ou mais novo e um compilador C++17 (GCC ou Clang). Só o Linux foi testado. No Windows o caminho mais provável é o WSL, e o macOS ficou de fora. O Visual Studio (MSVC) não serve, porque o motor usa recursos do GCC e do Clang.</p>
     <ol class="passos">
       <li>Baixe e compile. Leva poucos segundos.
-<pre><code>git clone https://github.com/KyowsAccount/Chess-Engine2.git
+<pre tabindex="0"><code>git clone https://github.com/KyowsAccount/Chess-Engine2.git
 cd Chess-Engine2
 cmake -S engine -B build &amp;&amp; cmake --build build</code></pre></li>
       <li>Confira mandando lances por UCI. A resposta termina em <code>bestmove</code>, com o lance escolhido.
-<pre><code>printf 'uci\nisready\nposition startpos moves e2e4\ngo movetime 1000\n' \
+<pre tabindex="0"><code>printf 'uci\nisready\nposition startpos moves e2e4\ngo movetime 1000\n' \
   | ./build/chess_engine</code></pre></li>
       <li>Para chamá-lo de qualquer pasta, copie o binário para uma pasta do seu <code>PATH</code> (a lista de pastas onde o terminal procura programas). O motor não lê nenhum arquivo, então só o binário basta.
-<pre><code>install -Dm755 build/chess_engine ~/.local/bin/chess-engine2</code></pre></li>
+<pre tabindex="0"><code>install -Dm755 build/chess_engine ~/.local/bin/chess-engine2</code></pre></li>
     </ol>
 
     <h3>Levar para outra máquina Linux</h3>
     <p>O binário comum usa bibliotecas do sistema. Compilado de forma estática, vira um arquivo único de 2,6 MB. Ele passou no verificador de análise aqui, em x86-64, mas ainda não foi testado em outra máquina.</p>
-<pre><code>cmake -S engine -B build-static -DCMAKE_EXE_LINKER_FLAGS="-static" &amp;&amp; cmake --build build-static</code></pre>
+<pre tabindex="0"><code>cmake -S engine -B build-static -DCMAKE_EXE_LINKER_FLAGS="-static" &amp;&amp; cmake --build build-static</code></pre>
 
     <h3>O que o motor entende</h3>
     <p><code>uci</code>, <code>isready</code>, <code>ucinewgame</code>, <code>position</code>, <code>go</code> (com <code>depth</code>, <code>movetime</code>, <code>wtime</code>, <code>btime</code>, <code>winc</code>, <code>binc</code> e <code>infinite</code>), <code>stop</code>, <code>setoption</code>, <code>quit</code> e <code>d</code>, que mostra o tabuleiro. As opções são <code>MultiPV</code> (de 1 a 256) e <code>Hash</code>, o tamanho em megabytes da tabela de transposição (de 1 a 1024, padrão 16). Ainda não existem <code>go ponder</code>, <code>go nodes</code>, <code>go mate</code> nem <code>searchmoves</code>. Ligar o motor a uma interface gráfica, como o Cute Chess, nunca foi testado.</p>
 
     <h3>Ferramentas em Rust: partidas entre motores</h3>
     <p>Precisam do Rust 1.88 ou mais novo (testado com 1.97), instalado pelo <a href="https://rustup.rs">rustup</a>. Um juiz independente confere lances ilegais e estouro de tempo, e o resultado vem com placar, diferença de Elo e margem de erro. Sem <code>--engine2</code>, o motor joga contra si mesmo.</p>
-<pre><code>cd tools &amp;&amp; cargo build --release &amp;&amp; cd ..
+<pre tabindex="0"><code>cd tools &amp;&amp; cargo build --release &amp;&amp; cd ..
 tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --tc 1000+20</code></pre>
   </section>
 
@@ -373,7 +373,7 @@ tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --
     <h2>Quão forte é</h2>
     <p><a href="forca.html">Ver os gráficos de força</a>: cada medida do motor e cada ganho testado, com a margem de erro.</p>
     <p>Medimos em partidas contra o Stockfish com a força limitada pelo próprio Stockfish, usado só como programa externo para comparar. Cada rodada teve 100 partidas, com relógio de 2 s mais 30 ms por lance para cada lado.</p>
-    <div class="tabela">
+    <div class="tabela" tabindex="0">
       <table>
         <caption class="vh">Resultados contra o Stockfish com força limitada</caption>
         <thead><tr><th scope="col">Adversário</th><th scope="col" class="num">Vitórias</th><th scope="col" class="num">Empates</th><th scope="col" class="num">Derrotas</th><th scope="col" class="num">Placar</th><th scope="col" class="num">Diferença de Elo (95%)</th></tr></thead>
@@ -390,7 +390,7 @@ tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --
   <section id="provas">
     <h2>Como sabemos que funciona</h2>
     <p>As regras foram conferidas contando posições (perft): o motor tem de achar exatamente o mesmo número de lances possíveis que o valor conhecido.</p>
-    <div class="tabela">
+    <div class="tabela" tabindex="0">
       <table>
         <caption class="vh">Contagens de perft que o motor acerta</caption>
         <thead><tr><th scope="col">Posição</th><th scope="col" class="num">Profundidade</th><th scope="col" class="num">Posições contadas</th></tr></thead>
@@ -419,7 +419,7 @@ tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --
 
   <section id="estado">
     <h2>O que está pronto e o que falta</h2>
-    <div class="tabela">
+    <div class="tabela" tabindex="0">
       <table>
         <caption class="vh">Metas do projeto e seu estado</caption>
         <thead><tr><th scope="col">Meta</th><th scope="col">Estado</th></tr></thead>
@@ -450,7 +450,7 @@ tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --
 
   <section id="repositorio">
     <h2>O que tem no repositório</h2>
-    <div class="tabela">
+    <div class="tabela" tabindex="0">
       <table>
         <caption class="vh">Pastas do repositório</caption>
         <thead><tr><th scope="col">Pasta</th><th scope="col">O que tem</th></tr></thead>

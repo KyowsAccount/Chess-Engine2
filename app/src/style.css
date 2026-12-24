@@ -70,7 +70,7 @@ a { color: inherit; }
 .dot.b { background: #17150f; }
 
 .board-wrap { position: relative; width: var(--board); height: var(--board); outline: 3px solid var(--tinta); outline-offset: 0; }
-.board { display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); width: 100%; height: 100%; touch-action: none; user-select: none; }
+.board { display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .rank { display: contents; }
 .sq { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; }
 .sq.light { background: var(--casa-clara); }
@@ -273,10 +273,13 @@ dialog select, .speed select { width: 100%; padding: 0.5rem 0.6rem; border: 1px 
 input[type=radio] { position: absolute; opacity: 0; }
 input:checked + .opt { background: var(--tinta); color: var(--fundo); border-color: var(--tinta); }
 input:checked + .opt small { color: var(--fundo); opacity: 0.8; }
-.dialog-actions { display: flex; gap: 0.5rem; justify-content: flex-end; }
+/* o rodapé gruda embaixo: "Jogar" fica à vista mesmo quando o diálogo rola */
+.dialog-actions { display: flex; gap: 0.5rem; justify-content: flex-end; position: sticky; bottom: -1.6rem; z-index: 1; margin: 0 -1.6rem -1.6rem; padding: 0.8rem 1.6rem 1.6rem; background: var(--superficie); }
+#elo-detalhe { margin-top: 0.6rem; }
 
 @media (max-width: 64rem) {
-  :root { --board: min(calc(100vw - 4rem), 38rem); }
+  :root { --board: min(calc(100vw - 4rem), calc(100vh - 5rem), 38rem); }
+  #levels { max-height: none; }
   .app { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 24px; padding-inline: 12px; }
   .stage { grid-template-columns: 12px var(--board); gap: 8px; }
   .bar { width: 12px; }
@@ -288,6 +291,10 @@ input:checked + .opt small { color: var(--fundo); opacity: 0.8; }
   .top { padding-inline: 12px; gap: 16px; }
   .top nav { gap: 16px; }
 }
+@supports (height: 100svh) {
+  @media (max-width: 64rem) { :root { --board: min(calc(100vw - 4rem), calc(100svh - 5rem), 38rem); } }
+}
+
 @media (max-width: 26rem) {
   :root { --board: calc(100vw - 2.75rem); }
   .marca { font-size: 1.7rem; }
@@ -296,6 +303,9 @@ input:checked + .opt small { color: var(--fundo); opacity: 0.8; }
   .top { gap: 12px; }
   .marca .olho { width: 36px; height: 24px; }
 }
+/* tela de toque: com menos de 16 px o iPhone dá zoom sozinho ao tocar no campo */
+@media (pointer: coarse) { input, select, textarea { font-size: 1rem !important; } }
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
   /* sem animação a faixa fica parada, pequena, na borda de baixo (senão ficaria invisível) */
