@@ -17,7 +17,9 @@ Atualizado em 2026-12-24.
 - **Branch de trabalho:** `mapinguari-v2/fases-3-4-6`, já junta na `main`.
 - **Motor:** avaliação por rede NNUE `g1` embutida no executável (≈ 2730 ±43 na escala `UCI_Elo` do Stockfish 19, medida com a busca daquela data).
 - **Site:** 10 níveis do Mapinguari (490 a 2810) e, só no site, níveis do Stockfish 19 lite (2000 a 3070 e sem limite); análise que sobe de 12 a 18 com a posição parada; rótulos; importação de PGN, Lichess e Chess.com; explorador e armadilhas; tema claro e escuro.
-- **Elos de Forte (2680) e Máximo (2810) são de uma versão anterior** (o uso do tempo mudou). A tela avisa. O usuário decidiu não remedir.
+- **Elos de Forte (2680) e Máximo (2810) são de uma versão anterior** (o uso do tempo mudou, e agora eles também pensam na vez do adversário). A tela avisa. O usuário decidiu não remedir.
+- **Só local, sem push e sem publicar (24/12, parte 3):** (a) rótulos sem fila atrás do lance do motor; (b) Forte, Máximo e Stockfish sem limite pensam na vez do adversário; (c) o olho não se sobrepõe mais ao texto nem pula entre um lance e outro; (d) itens 1 a 6 da auditoria de Safari e celular.
+- **Plano das próximas fases:** [PLANO.md](PLANO.md) (táticas, Brilhante, níveis, livro). Nada começado; espera o usuário.
 - **Máquina:** Ryzen 5 5600X (6 núcleos, 12 threads), 16 GB, Windows 11.
 - **Faxina de 2026-12-24:** apagados os 4 zips de instalação em `%USERPROFILE%\Tools\_dl` (conteúdo idêntico, por CRC, ao já extraído). `build/verifica` (47 MB, fora do git) foi **mantida**: o `ex.tsv` dela é a entrada de `tools/lichess/armadilhas.mjs` e `montar.mjs`, e os dados de origem não estão mais neste PC.
 
@@ -29,7 +31,7 @@ Atualizado em 2026-12-24.
 
 **Não testado:** Safari de verdade, iPhone, Android; importação real do Lichess e do Chess.com no Safari e no Firefox; "Copiar PGN" no Safari e no Firefox (a simulação não confirma nem a cópia nova nem a antiga); arrastar peça com o dedo; segurar o dedo numa casa; escolher um `.pgn` no iPhone; bateria.
 
-**Achados, esperando o usuário escolher o que corrigir:**
+**Achados.** Itens 1 a 6 corrigidos em 24/12 (locais, não publicados), conferidos no WebKit em 844×390, 390×844, 320×568 e 1366×768; axe limpo na página inicial. Itens 7 a 10 e a lista do unslop: não pedidos, continuam.
 
 | # | Gravidade | Onde | Problema | Correção proposta |
 |---|---|---|---|---|
@@ -65,7 +67,7 @@ Sem gradiente de enfeite, brilho colorido, emoji, caixa alta espaçada, itálico
 
 ## 3. Próximo passo e pendências
 
-**Próximo:** o usuário dizer quais achados da auditoria corrigir (itens 1 a 10 e a lista do unslop). Depois: corrigir em `app/src` e `docs/`, rodar as suítes, mostrar capturas de celular e só então perguntar sobre publicar.
+**Próximo:** o usuário (1) decidir sobre o push da branch e a publicação, (2) dizer em qual nível viu o cavalo sacrificado à toa e mandar o PGN, se tiver, e (3) aprovar ou mudar o [PLANO.md](PLANO.md). Depois: fase 1 do plano (reconhecer e explicar táticas).
 
 **Anotado a pedido do usuário, sem fazer:**
 - Níveis pensarem mais quando o melhor lance fica mudando (exige remedir o Elo).
@@ -128,7 +130,8 @@ app/src/*  ──py app/build.py──> app/xadrez.html  (arquivo único, funcio
 
 `w_analyze(profundidade, tempo_ms, multipv, keep_tt)`:
 - normalmente **zera a tabela** antes, para o rótulo de um lance não depender da ordem das análises;
-- com `keep_tt` (o aprofundamento) mantém a tabela, só aceita profundidade completa e não envelhece as entradas se a posição é a mesma;
+- com `keep_tt` = 1 (o aprofundamento) mantém a tabela, só aceita profundidade completa e não envelhece as entradas se a posição é a mesma;
+- com `keep_tt` = 2 (lance de nível que pensou na vez do adversário) mantém a tabela e aproveita a iteração cortada pelo tempo, como num lance normal;
 - recebe os lances já jogados, para ver repetição.
 
 `build.sh` compila com `-msimd128`, o que exige Chrome 91, Firefox 89 ou Safari 16.4; a rede vai dentro do módulo.
@@ -149,11 +152,13 @@ app/src/*  ──py app/build.py──> app/xadrez.html  (arquivo único, funcio
 | `book-lines.js`, `gente.js` | Livro de aberturas escrito à mão; dados do explorador e armadilhas (gerado, não editar). |
 | `pgn.js`, `import.js`, `util.js` | PGN e SAN; Lichess e Chess.com; FEN, notação e chave de posição. |
 
-**Workers:** "regras" (lances legais, aplicar lance), "análise" (lance do motor e rótulos do Mapinguari), "rótulos do Stockfish", "Stockfish que joga", e "fundo do Mapinguari" e "fundo do Stockfish" (só criados quando o aprofundamento precisa, fechados ao trocar de analisador).
+**Workers:** "regras" (lances legais, aplicar lance), "quem joga" (um por cor, criado no primeiro lance do motor e fechado ao começar, carregar ou desfazer uma partida), "análise" (rótulos e barra do Mapinguari), "rótulos do Stockfish", e "fundo do Mapinguari" e "fundo do Stockfish" (só criados quando o aprofundamento precisa, fechados ao trocar de analisador).
 
 **Rótulos** (limites próprios, em chance de vitória pela curva de Elo de 400): Melhor ≤ 0,5 %, Excelente ≤ 2 %, Bom ≤ 5 %, Imprecisão ≤ 10 %, Erro ≤ 20 %, acima disso Capivarada. Além disso: Livro; Brilhante (quase ótimo e sacrifica ao menos 2 peões de material, com peça envolvida, sem a posição já estar ganha); Ótimo (era o único lance bom); Chance perdida (o adversário errou e você devolveu). Lance forçado não leva selo. Base `LABEL_DEPTH = 12` (Stockfish idem); quem avalia é o analisador escolhido.
 
-**Aprofundamento:** começa 0,4 s depois de a posição parar; chamadas de até 2 s; descanso igual ao tempo gasto; teto de 12 s de cálculo por posição; pausa com a aba escondida ou com o motor ocupado; 2 linhas. Lance que está entre as 2 melhores da análise funda é julgado por ela, os outros pela base (por isso o rótulo pode mudar conforme se pensou). Worker travado é trocado em 10 s; 3 falhas de criação desistem.
+**Aprofundamento:** começa 0,4 s depois de a posição parar; chamadas de até 2 s; descanso igual ao tempo gasto; teto de 12 s de cálculo por posição; pausa com a aba escondida ou com o motor ocupado; 2 linhas. Lance que está entre as 2 melhores da análise funda é julgado por ela, os outros pela base (por isso o rótulo pode mudar conforme se pensou). Worker travado é trocado em 10 s; 3 falhas de criação desistem. Também espera os rótulos pendentes e, contra outro motor, o "pensar na vez do adversário" (`ponderingVsEngine`).
+
+**Pensar na vez do adversário** (`ponder` em `main.js`): só quem joga por tempo e sem limite de força (`ponders`: Forte, Máximo e Stockfish sem limite). O Worker de quem acabou de jogar busca a posição atual em fatias de 250 ms, mantendo a tabela, até 12 s; contra uma pessoa descansa o mesmo tempo que buscou; para com a aba escondida, na pausa, no fim ou quando sai um lance. Na vez dele, a busca começa com a tabela quente. Medido com lance de 0,9 s depois de 2 s pensando: de 1 a 4 profundidades a mais em 3 de 4 posições (na outra, igual). Níveis por profundidade não usam (a tabela mudaria a força deles). Com os dois lados no Máximo o uso de CPU sobe: em média 2,1 buscas ao mesmo tempo contra 1,5 antes.
 
 **Níveis:** Casual = profundidade 3 sorteando entre lances até 90 centipeões do melhor; abaixo dele, o Casual com uma fração de lances aleatórios (46 % a 5,5 %, de propósito); Avançado = profundidade 6; Forte e Máximo = tempo (0,9 s e 2,8 s); Stockfish = `UCI_Elo` do alvo + 95 e 0,5 s. "Personalizado": profundidade e estilo, sem Elo.
 
@@ -180,7 +185,7 @@ app/src/*  ──py app/build.py──> app/xadrez.html  (arquivo único, funcio
 2. O Worker "regras" aplica o lance (`w_apply`) e devolve SAN, FEN novo, estado (xeque, mate, afogamento) e os lances legais.
 3. A tela redesenha; `labelLater` enfileira a análise da posição de antes e da de depois (profundidade 12, 2 linhas, tabela zerada) e `labelPly` compara as chances de vitória → selo e explicação. Se a análise funda já tinha esse lance, ela é a usada.
 4. `updateEval` atualiza a barra e o gráfico e aponta o `deepener` para a posição nova.
-5. Se é a vez do motor, `engineTurn` → `chooseEngineMove` (livro, sorteio do nível, busca ou Stockfish) → `applyMove`.
+5. Se é a vez do motor, `engineTurn` → `chooseEngineMove` (livro, sorteio do nível, busca ou Stockfish, no Worker daquela cor) → `applyMove` → `ponder` (o outro lado pensa enquanto espera).
 6. Com a posição parada, `deepen.js` pede profundidade 13, 14, … 18 ao Worker fundo.
 
 ## 7. Estrutura de pastas
@@ -215,6 +220,8 @@ Makefile  README.md  CLAUDE.md  LICENSE  HANDOFF.md
 ## 9. Compilar, testar e publicar
 
 **Neste PC (Windows, Git Bash).** Visto rodando em 2026-12-24: `cmake --build`, `ctest` 12/12, `bench` 74119, `test_wasm` 46/46, unitários 169/169, e as 5 suítes de tela no WebKit e no Firefox (e no Chrome, na rodada da publicação). **Não** rodados nesta data: `engine/wasm/build.sh` (o `.wasm` já estava pronto), SPRT e a ferramenta Rust.
+
+**24/12, parte 3:** `engine/wasm/build.sh` refeito, `test_wasm` 46/46, unitários sem falha, as 5 suítes de tela no Chrome sem falha (91, 42, 19, 34, 14). No WebKit, `e2e_analise`, `e2e_site` e `e2e_stockfish` sem falha; `e2e` e `e2e_falhas` com as falhas descritas em "Em aberto". Firefox não foi rodado de novo.
 
 ```bash
 cmake -S engine -B build -G Ninja && cmake --build build   # motor nativo
@@ -270,7 +277,13 @@ for t in e2e e2e_analise e2e_site e2e_stockfish e2e_falhas; do node app/test/$t.
 | `fastchess` com `nohup ... &` em segundo plano | O aviso "concluído" é do lançador; conferir com `tasklist`. |
 | Caminho `/c/...` dentro de código Python no Windows | Usar `C:/...`; `fastchess` e `subprocess` pedem caminho absoluto. |
 
+| Rótulos chegando 3 a 7 s atrasados com Máximo jogando | Lance e rótulo dividiam um Worker; agora quem joga tem Worker próprio (atraso medido depois: 0 a 1 s). |
+| Olho por cima do texto em janelas de 650 px ou menos de altura | A capa encolhia abaixo do conteúdo (`flex: 1`); agora `flex: 1 0 auto` e o olho limitado por `vh`. |
+| Íris pulando 17 vezes em 6 s no motor contra motor | O humor alternava entre um lance e outro e a animação recomeçava; agora fica "pensando" enquanto a partida corre. |
+
 **Em aberto:**
+- No WebKit, `e2e` falha em "pausar para a partida" e às vezes em "revendo, a partida não anda": o lance já em curso entra logo depois de `S.thinking` virar falso e o teste conta cedo demais. A versão anterior (`3adf98f`) faz igual; o motor não continua jogando. A falha do "jeito antigo" de copiar também é da área de transferência simulada e existe nas duas.
+- No WebKit, `e2e_falhas` falha em "motor contra motor com stockfish analisando: aprofunda" (nenhuma posição além de 12). **Essa é nova:** o pensar na vez do adversário ocupa o lugar do aprofundamento. Em 25 s de Avançado × Forte, as posições aprofundadas caíram de 16 para 8 no Chrome e de 15 para 6 no WebKit; o teste zera porque ainda atrasa o Stockfish de propósito. No Chrome passa. Se incomodar: deixar os dois juntos em máquina com 8 núcleos ou mais (custa até 4 buscas ao mesmo tempo).
 - Com a rede, o mate em 2 de Morphy (`kbK5/pp6/1P6/8/8/8/8/R7 w`) não aparece: zugzwang cortado pelo lance nulo.
 - `halfmove`/`fullmove` em INT_MAX disparam overflow em `do_move`; `uci.cpp` não passa por fuzzing.
 - `do_null_move` soma 1 ao `halfmove`, então a subárvore do lance nulo pode ver uma repetição que não existe (não mexido; pede teste e SPRT).
@@ -294,6 +307,9 @@ for t in e2e e2e_analise e2e_site e2e_stockfish e2e_falhas; do node app/test/$t.
 | Níveis abaixo do Casual com lances aleatórios | O Stockfish não mede abaixo de 1320 e o motor raso não fica fraco o bastante; **não mudar sem perguntar**. |
 | Variante de busca "B" (todas as defesas em xeque) tirada | Ganho dentro do ruído, `bench` +16 %, sem SPRT (patch em `build/variante-b.patch`). |
 | Livro feito de partidas não entrou | Nenhuma das 7 versões ganhou de forma clara. |
+| Quem joga tem um Worker por cor | O rótulo não espera o lance, e cada lado pensa na vez do outro com a própria tabela. |
+| Pensar na vez do adversário só em Forte, Máximo e Stockfish sem limite | Nos outros a tabela quente mudaria a força medida. |
+| O aprofundamento espera o pensar contra outro motor | Os dois juntos chegavam a 4 buscas ao mesmo tempo. |
 
 ---
 
