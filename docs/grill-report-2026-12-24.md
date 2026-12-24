@@ -41,6 +41,20 @@ atravessavam para a partida seguinte.
 6. `app/src/main.js`: no modo sem Worker, a base 12 trava a página um pouco mais que a antiga 10 (não medido).
 7. Anterior a esta mudança: se `chooseEngineMove` devolver nada, `S.thinking` fica ligado.
 
+## Resultado dos 7 (feito no mesmo dia)
+
+Regressão em `app/test/e2e_falhas.cjs`, que provoca cada falha no site servido por http.
+
+| Item | O que foi feito |
+|---|---|
+| 1 | Resultado vazio sai do cache, e o lance é rotulado mais uma vez na mesma partida |
+| 2 | Depois de 10 s sem resposta, o Worker fundo é reiniciado |
+| 3 | Worker fundo que não sobe é descartado; desiste depois de 3 na sessão |
+| 4 | Com o Stockfish analisando e o motor pensando, o aprofundamento espera o rótulo. No teste, com o rótulo atrasado em 0,7 s: 56 sobreposições sem o conserto, 0 com ele |
+| 5 | Trocar de analisador encerra o Worker fundo do outro (`close()` nos dois clientes) |
+| 6 | Aceito, base 12 mantida. Medido no Node, um núcleo, 6 posições, 2 linhas: d10 média 45 ms (pior 73), d12 média 143 ms (pior 274) |
+| 7 | Sem lance ou com erro: tenta de novo uma vez; depois sai de "pensando", pausa o motor contra motor e explica na tela |
+
 ## Três ações, se for fazer só três
 
 1. Apagar do cache a promessa que resolve `null` (item 1).

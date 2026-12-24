@@ -86,7 +86,13 @@ const cache = new Map();  // chave: "analisador|fen"; trocar o analisador nunca 
 const primaryAnalyzer = () => (S.sf && S.analyzer !== 'mapinguari' ? 'stockfish' : 'mapinguari');
 function analyzeCached(fen, qual = primaryAnalyzer()) {
   const key = `${qual}|${fen}`;
-  if (!cache.has(key)) cache.set(key, qual === 'stockfish' ? sfAnalysis.analyze(fen, SF_LABEL_DEPTH, 0, 2) : analysis.analyze(fen, LABEL_DEPTH, 0, 2, 0));
+  if (!cache.has(key)) {
+    const p = qual === 'stockfish' ? sfAnalysis.analyze(fen, SF_LABEL_DEPTH, 0, 2) : analysis.analyze(fen, LABEL_DEPTH, 0, 2, 0);
+    cache.set(key, p);
+    // Resultado vazio (o motor caiu ou foi reiniciado) não fica guardado: a próxima chamada tenta de novo.
+    const drop = () => { if (cache.get(key) === p) cache.delete(key); };
+    p.then((lines) => { if (!lines) drop(); }, drop);
+  }
   return cache.get(key);
 }
 const restartAnalysis = () => { cache.clear(); analysis.restart(); if (S.sf) sfAnalysis.restart(); };
@@ -95,20 +101,33 @@ const restartAnalysis = () => { cache.clear(); analysis.restart(); if (S.sf) sfA
 // Só alimenta a tela e os rótulos. O motor que joga não usa nada disto, então a força dos níveis não muda.
 const deepLines = new Map();  // "analisador|fen" -> linhas mais fundas que as da análise base
 let deepMapinguari = null, deepStockfish = null, labeling = 0;  // Workers próprios, criados no primeiro degrau
+let deepFails = 0;
+const DEEP_TRIES = 3, DEEP_DEADLINE = 10000;  // Workers que não subiram antes de desistir; ms até dar um Worker por travado
 
 async function deepAnalyze(p, depth, movetime) {
-  if (p.qual === 'stockfish') return (deepStockfish = deepStockfish || new StockfishClient()).analyze(p.fen, depth, movetime, 2, p.history);
-  if (!analysis.worker) return null;  // sem Worker o motor rodaria na própria página e travaria a tela: não aprofunda
-  deepMapinguari = deepMapinguari || new EngineClient(b64);
-  await deepMapinguari.ready;
-  return deepMapinguari.worker ? deepMapinguari.analyze(p.fen, depth, movetime, 2, 0, p.history, true) : null;
+  const sf = p.qual === 'stockfish';
+  // sem Worker o motor rodaria na própria página e travaria a tela: não aprofunda
+  if ((!sf && !analysis.worker) || deepFails >= DEEP_TRIES) return null;
+  const engine = sf ? (deepStockfish = deepStockfish || new StockfishClient()) : (deepMapinguari = deepMapinguari || new EngineClient(b64));
+  await engine.ready.catch(() => {});
+  if (!engine.worker) {  // não subiu: descarta, para a próxima posição criar outro (um fechado de propósito não conta)
+    if (engine === deepStockfish) { deepStockfish = null; deepFails++; }
+    if (engine === deepMapinguari) { deepMapinguari = null; deepFails++; }
+    return null;
+  }
+  const stuck = setTimeout(() => engine.restart(), DEEP_DEADLINE);  // travado sem dar erro: troca por um novo
+  try {
+    return await (sf ? engine.analyze(p.fen, depth, movetime, 2, p.history) : engine.analyze(p.fen, depth, movetime, 2, 0, p.history, true));
+  } finally { clearTimeout(stuck); }
 }
 
 const deepener = makeDeepener({
   analyze: deepAnalyze,
   hidden: () => document.hidden,
   // Com o motor da partida pensando, só ocupa um segundo núcleo em máquina com 4 ou mais; fora isso, espera os rótulos.
-  busy: () => (S.thinking ? (navigator.hardwareConcurrency || 2) < 4 : analysis.busy || labeling > 0),
+  // Com o Stockfish analisando, o rótulo roda num Worker à parte: espera por ele também, para não somar três buscas.
+  busy: () => (S.thinking ? (navigator.hardwareConcurrency || 2) < 4 || (primaryAnalyzer() === 'stockfish' && labeling > 0)
+    : analysis.busy || labeling > 0),
   found: (p, lines) => { deepLines.set(p.key, lines); updateEval(true); },
 });
 document.addEventListener('visibilitychange', () => deepener.wake());
@@ -124,7 +143,7 @@ async function winAfter(ply, qual) {
   return winChance({ type: sc.type, value: sc.value * (turnOf(ply.fenAfter) === 'w' ? 1 : -1) });
 }
 
-async function labelLater(ply, gid) {
+async function labelLater(ply, gid, again = true) {
   const qual = primaryAnalyzer();  // se a pessoa trocar o analisador no meio, este resultado fica velho e é descartado
   // Lance que está entre os melhores da análise funda é julgado por ela; os outros, pela análise base.
   const deep = deepLines.get(`${qual}|${ply.fenBefore}`);
@@ -143,7 +162,10 @@ async function labelLater(ply, gid) {
     if (gid !== S.gid || qual !== primaryAnalyzer()) return;
     ply.label = r.id || 'nenhum'; ply.loss = r.loss; ply.best = r.best; ply.reason = r.reason;
     render();
-  } catch (e) { /* cancelado por nova partida ou desfazer: some da fila */ } finally { labeling--; }
+  } catch (e) {
+    // Cancelado por nova partida ou desfazer: some da fila. Na mesma partida, foi o motor que caiu: tenta mais uma vez.
+    if (again && gid === S.gid && qual === primaryAnalyzer()) labelLater(ply, gid, false);
+  } finally { labeling--; }
 }
 
 async function updateEval(deeperOnly = false) {
@@ -215,15 +237,22 @@ async function engineTurn() {
   const gid = S.gid, cfg = S.engines[turnOf(curFen())];
   if (S.over || !cfg || S.thinking) return;                       // sem motor na vez (é a vez de quem joga) ou já pensando
   if (S.mode === 'motores' && (S.paused || !live())) return;      // pausada, ou revendo um lance antigo
-  S.thinking = true; render();
+  S.thinking = true; S.stuck = false; render();
   const t0 = performance.now(), fen = curFen();
-  const uci = await chooseEngineMove({
+  const choose = () => chooseEngineMove({
     fen, cfg, legal: S.legalList, bookMoves: BOOK.next[keyOf(fen)] || [],
     history: historyFrom(S.fens, S.plies.map((p) => p.uci)),
     analyze: (f, d, t, n, h) => analysis.analyze(f, d, t, n, 1, h),
     stockfishMove: (f, c, h) => (sfPlay = sfPlay || new StockfishClient()).play(f, c, h),
-  });
-  if (gid !== S.gid || !uci) return;
+  }).catch((e) => { console.warn('motor:', e); return null; });
+  let uci = await choose();
+  if (!uci && gid === S.gid) uci = await choose();  // o motor pode ter caído e recomeçado
+  if (gid !== S.gid) return;
+  if (!uci) {  // sem lance: sai de "pensando", para dar para desfazer, continuar ou começar outra partida
+    S.thinking = false; S.stuck = true;
+    if (S.mode === 'motores') S.paused = true;
+    render(); return;
+  }
   await wait(Math.max(0, (S.mode === 'motores' ? S.speed : 420) - (performance.now() - t0)));
   if (gid !== S.gid) return;
   S.thinking = false;
@@ -247,7 +276,7 @@ async function newGame(color, level, opts = {}) {
     S.orientation = S.human;
   }
   S.fens = [START_FEN]; S.plies = []; S.view = 0; S.selected = null; S.drag = null; clearDraw();
-  S.thinking = false; S.over = null; S.opening = ''; S.evalWhite = 0.5; S.evalText = '';
+  S.thinking = false; S.stuck = false; S.over = null; S.opening = ''; S.evalWhite = 0.5; S.evalText = '';
   restartAnalysis(); deepLines.clear(); deepener.look(null);
   $('promo').hidden = true;
   if (LEVELS[level]) try { localStorage.setItem('xadrez', JSON.stringify({ level })); } catch (e) { /* sem localStorage */ }
@@ -260,7 +289,7 @@ async function newGame(color, level, opts = {}) {
 async function undo() {
   if (!S.plies.length || (S.mode !== 'jogo' && S.mode !== 'livre')) return;
   stopPlay();
-  S.gid++; S.thinking = false; S.over = null; S.selected = null; clearDraw();
+  S.gid++; S.thinking = false; S.stuck = false; S.over = null; S.selected = null; clearDraw();
   do { S.plies.pop(); S.fens.pop(); } while (S.mode === 'jogo' && S.plies.length && turnOf(curFen()) !== S.human);
   S.view = S.plies.length;
   restartAnalysis();
@@ -495,7 +524,8 @@ function renderStatus() {
   else if (free && !S.over) text = `Vez d${turnOf(curFen()) === 'w' ? 'as brancas' : 'as pretas'}.`;
   else if (S.over) {
     text = S.over.winner ? `${S.over.text}. ${eve || free ? `As ${S.over.winner === 'w' ? 'brancas' : 'pretas'} venceram.` : S.over.winner === S.human ? 'Você venceu.' : 'O motor venceu.'}` : `${S.over.text}.`;
-  } else if (eve && S.paused) text = 'Partida em pausa.';
+  } else if (S.stuck) text = `O motor não devolveu lance. ${eve ? 'Aperte Continuar para tentar de novo' : 'Desfaça ou comece uma nova partida'}.`;
+  else if (eve && S.paused) text = 'Partida em pausa.';
   else if (eve) text = S.thinking ? `${who(turnOf(curFen()))} está pensando…` : `Vez d${turnOf(curFen()) === 'w' ? 'as brancas' : 'as pretas'}.`;
   else if (S.thinking) text = 'O motor está pensando…';
   else {
@@ -800,7 +830,13 @@ $('speed').onchange = () => { S.speed = +$('speed').value; };
 $('analysis-by').onchange = () => {
   const before = primaryAnalyzer(), gid = S.gid;
   S.analyzer = $('analysis-by').value; S.analyzerChosen = true;
-  if (primaryAnalyzer() !== before) for (const ply of S.plies) ply.label = null;
+  if (primaryAnalyzer() !== before) {
+    // o Worker fundo do outro analisador não serve mais: libera a memória
+    const idle = before === 'stockfish' ? deepStockfish : deepMapinguari;
+    if (before === 'stockfish') deepStockfish = null; else deepMapinguari = null;
+    if (idle) idle.close();
+    for (const ply of S.plies) ply.label = null;
+  }
   render(); updateEval();
   if (primaryAnalyzer() !== before) for (const ply of S.plies) labelLater(ply, gid);
 };

@@ -57,12 +57,15 @@ class StockfishClient {
     });
   }
 
-  // Recomeça com um Stockfish novo (nova partida): o que estava na fila ou em andamento volta como null.
-  restart() {
+  // Encerra o Stockfish: o que estava na fila ou em andamento volta como null.
+  close() {
+    this.generation++;
     if (this.cancel) this.cancel();
     if (this.worker) { try { this.worker.terminate(); } catch (e) { /* já morto */ } this.worker = null; }
-    this.start();
   }
+
+  // Recomeça com um Stockfish novo (nova partida).
+  restart() { this.close(); this.start(); }
 
   // setup: comandos UCI antes do "go". Resolve { lines, best } ou null (cancelada, ou Stockfish ausente).
   search(setup, go) {

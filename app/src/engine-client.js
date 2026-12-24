@@ -37,14 +37,17 @@ class EngineClient {
     this.ready = this.call('init', [this.b64], 0);
   }
 
-  // Descarta o que está na fila e recomeça com um motor novo (usado em "nova partida").
-  restart() {
+  // Encerra o Worker: o que estava na fila ou em andamento volta como null.
+  close() {
     for (const task of this.queue) task.resolve(null);
     if (this.current) this.current.resolve(null);
+    clearTimeout(this.watchdog);
     if (this.worker) { this.worker.terminate(); URL.revokeObjectURL(this.url); }
-    this.current = null;
-    this.start();
+    this.worker = null; this.current = null; this.queue = []; this.busy = false;
   }
+
+  // Descarta o que está na fila e recomeça com um motor novo (usado em "nova partida").
+  restart() { this.close(); this.start(); }
 
   // Abandona o Worker e roda o motor na própria página; a tarefa em andamento recomeça nesse modo.
   toInline() {

@@ -115,7 +115,7 @@ footer p { max-width: 44rem; margin: 0 0 0.5rem; }
 /* o mate do tolo, dentro da seção de rótulos */
 .duas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
 .tabuleiro { margin: 0; }
-.tabuleiro svg { display: block; width: 100%; height: auto; outline: 3px solid var(--tinta); }
+.tabuleiro > svg { display: block; width: 100%; height: auto; outline: 3px solid var(--tinta); }
 .c1 { fill: var(--casa-clara); }
 .c2 { fill: url(#hachura); }
 .coord { font: 700 15px var(--texto); fill: #17150f; }
