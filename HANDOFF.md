@@ -13,12 +13,12 @@ Atualizado em 2026-12-24.
 
 ## 2. Estado atual
 
-- **No ar:** `37ad581` (branch `claude/fervent-hawking-q60ryq`, pasta `/docs`). Para voltar atrás: `d5cdebf`. O que veio depois (abaixo) ainda não está no ar.
-- **Branch de trabalho:** `mapinguari-v2/fases-3-4-6`. Juntada na `main` até `0bc24c2`; os commits seguintes estão no GitHub só na branch de trabalho (fora da `main` e do site).
+- **No ar:** `c7e67e4` (branch `claude/fervent-hawking-q60ryq`, pasta `/docs`), publicado e conferido em 24/12: os arquivos iguais aos do commit, uma partida Máximo × Super Grande Mestre no Chrome e as telas em 844×390 e 390×844 sem erro. Para voltar atrás: `37ad581`.
+- **Branch de trabalho:** `mapinguari-v2/fases-3-4-6`, já junta na `main`.
 - **Motor:** avaliação por rede NNUE `g1` embutida no executável (≈ 2730 ±43 na escala `UCI_Elo` do Stockfish 19, medida com a busca daquela data).
 - **Site:** 10 níveis do Mapinguari (490 a 2810) e, só no site, níveis do Stockfish 19 lite (2000 a 3070 e sem limite); análise que sobe de 12 a 18 com a posição parada; rótulos; importação de PGN, Lichess e Chess.com; explorador e armadilhas; tema claro e escuro.
 - **Elos de Forte (2680) e Máximo (2810) são de uma versão anterior** (o uso do tempo mudou, e agora eles também pensam na vez do adversário). A tela avisa. O usuário decidiu não remedir.
-- **Na branch de trabalho, fora da `main` e do site (24/12, parte 3):** (a) rótulos sem fila atrás do lance do motor; (b) Forte, Máximo e Stockfish sem limite pensam na vez do adversário; (c) o olho não se sobrepõe mais ao texto nem pula entre um lance e outro; (d) itens 1 a 6 da auditoria de Safari e celular.
+- **Publicado em 24/12 (parte 3):** (a) rótulos sem fila atrás do lance do motor; (b) Forte, Máximo e Stockfish sem limite pensam na vez do adversário; (c) o olho não se sobrepõe mais ao texto nem pula entre um lance e outro; (d) itens 1 a 6 da auditoria de Safari e celular.
 - **Plano das próximas fases:** [PLANO.md](PLANO.md) (1: o motor fazer as táticas e se defender delas; 2: livro de aberturas com contra-ataques e variedade; 3: Brilhante; 4: níveis). Nada começado; espera o usuário.
 - **Máquina:** Ryzen 5 5600X (6 núcleos, 12 threads), 16 GB, Windows 11.
 - **Faxina de 2026-12-24:** apagados os 4 zips de instalação em `%USERPROFILE%\Tools\_dl` (conteúdo idêntico, por CRC, ao já extraído). `build/verifica` (47 MB, fora do git) foi **mantida**: o `ex.tsv` dela é a entrada de `tools/lichess/armadilhas.mjs` e `montar.mjs`, e os dados de origem não estão mais neste PC.
@@ -31,7 +31,7 @@ Atualizado em 2026-12-24.
 
 **Não testado:** Safari de verdade, iPhone, Android; importação real do Lichess e do Chess.com no Safari e no Firefox; "Copiar PGN" no Safari e no Firefox (a simulação não confirma nem a cópia nova nem a antiga); arrastar peça com o dedo; segurar o dedo numa casa; escolher um `.pgn` no iPhone; bateria.
 
-**Achados.** Itens 1 a 6 corrigidos em 24/12 (locais, não publicados), conferidos no WebKit em 844×390, 390×844, 320×568 e 1366×768; axe limpo na página inicial. Itens 7 a 10 e a lista do unslop: não pedidos, continuam.
+**Achados.** Itens 1 a 6 corrigidos em 24/12 (publicados), conferidos no WebKit em 844×390, 390×844, 320×568 e 1366×768; axe limpo na página inicial. Itens 7 a 10 e a lista do unslop: não pedidos, continuam.
 
 | # | Gravidade | Onde | Problema | Correção proposta |
 |---|---|---|---|---|
@@ -67,7 +67,7 @@ Sem gradiente de enfeite, brilho colorido, emoji, caixa alta espaçada, itálico
 
 ## 3. Próximo passo e pendências
 
-**Próximo:** o usuário (1) decidir sobre publicar o site e juntar na `main`, (2) dizer em qual nível viu o cavalo sacrificado à toa e mandar o PGN, se tiver, e (3) aprovar ou mudar o [PLANO.md](PLANO.md). Depois: fase 1 do plano, passo A (medir ataque e defesa por tema com os problemas do Lichess). O usuário quer as táticas **no motor**, não um aviso na tela.
+**Próximo:** o usuário (1) dizer em qual nível joga e em qual viu o cavalo sacrificado à toa, com o PGN se tiver, (2) decidir se do Intermediário I para cima o motor deve parar de entregar peça de graça, e (3) aprovar ou mudar o [PLANO.md](PLANO.md). Depois: fase 1 do plano, passo A (medir ataque e defesa por tema com os problemas do Lichess). O usuário quer as táticas **no motor**, não um aviso na tela.
 
 **Anotado a pedido do usuário, sem fazer:**
 - Níveis pensarem mais quando o melhor lance fica mudando (exige remedir o Elo).
@@ -256,6 +256,7 @@ for t in e2e e2e_analise e2e_site e2e_stockfish e2e_falhas; do node app/test/$t.
 | 12-24 | Elos dos 10 níveis remedidos com a rede | 490 a 2810 |
 | 12-24 | Layout, olho vivo, repetição, brilhantes | sacrifício recusado conta |
 | 12-24 | Profundidade 12 → 18, peças e selos novos, revisão, publicação | `37ad581` |
+| 12-24 | Rótulos sem fila, pensar na vez do adversário, celular e Safari, plano novo | publicado em `c7e67e4` |
 
 ## 11. Erros e correções
 
@@ -334,7 +335,7 @@ Daqui para baixo estão os blocos antigos, na ordem em que foram escritos (do ma
 - **Exemplo da página inicial:** com a base 12, o app rotula 1.f3 do mate do tolo como Imprecisão (antes Excelente); `docs/index.html` atualizado. Se `LABEL_DEPTH` mudar, conferir esse exemplo.
 - **Peças e selos: APROVADOS e aplicados** em `app/src` (`pieces.svg`, `style.css`), `docs/index.html` e `docs/forca.html` (cópias dos símbolos), `docs/site.css` e `docs/heroi.js`; último lance com casas amarelas; pegada removida; capivara trocada por "??".
 - **Revisões:** `/code-review` e `/grill:roast` (`docs/grill-report-2026-12-24.md`): tudo tratado, inclusive os 7 baixos (tabela "Resultado dos 7"). Falhas provocadas em `app/test/e2e_falhas.cjs` (19 verificações, ~2 min). Pesquisa em `build/pesquisa/reports/` (fora do git).
-- **GitHub Pages publica da branch `claude/fervent-hawking-q60ryq` (pasta `/docs`), não da `main`.** No ar: `37ad581`; o anterior era `d5cdebf` (para voltar atrás). Publicar = avanço simples dessa branch, depois conferir o build (`gh api .../pages/builds/latest`) e comparar os arquivos no ar com os do commit. Só quando o usuário pedir.
+- **GitHub Pages publica da branch `claude/fervent-hawking-q60ryq` (pasta `/docs`), não da `main`.** (O que está no ar agora e como voltar atrás: ver o começo deste arquivo.) Publicar = avanço simples dessa branch, depois conferir o build (`gh api .../pages/builds/latest`) e comparar os arquivos no ar com os do commit. Só quando o usuário pedir.
 - **Conferido no ar (Chrome com janela):** Forte e um nível Stockfish jogam, aprofunda, aviso dos Elos na lista e no cabeçalho, importação real do Lichess e do Chess.com, console sem erros, sem rolagem lateral em 360 px. No Chrome sem janela as duas importações são recusadas pelos sites (não é defeito do app).
 
 #### Próximo passo
