@@ -42,3 +42,10 @@ O que o usuário relatou: joga no **Forte ou no Máximo** e viu o motor entregar
 ## Resultado do juiz externo
 
 Forte: 99% no ataque e 97% na defesa (479 problemas); Avançado 90% e 79%; Casual 60% e 61%. Nas 9 partidas do Forte contra o Stockfish a 2700: 5 vitórias, nenhuma derrota, 4 entregas em 407 lances, uma delas com perda de cavalo. Números e limites em `tools/medicoes/taticas.md`.
+
+## Passo B: o que as respostas mudaram
+
+- Com o Forte no teto (99%), a métrica passou a ser **acerto calculando pouco** (20 mil posições), determinística.
+- Os exemplos que o banco não tem vieram de regras testadas (`motivos.mjs`) e de posições sorteadas que o Stockfish confirmou, não de posições desenhadas de memória.
+- O exercício de mates básicos, que não estava no plano, achou a maior fraqueza: torre contra rei.
+- Juiz externo da mudança: as posições guardadas. **Falta o SPRT**, que é quem decide se a mudança fica.

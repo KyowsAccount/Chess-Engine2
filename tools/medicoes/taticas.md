@@ -59,3 +59,42 @@ Posições completas em `taticas/partidas.jsonl`. A primeira fica abaixo do cort
 - **Diz:** em táticas curtas tiradas de partidas humanas, o Forte quase não erra.
 - **Não diz** que o motor do site não entrega peça: as falhas aparecem em partidas, cerca de 1 a cada 100 lances, e nenhuma é o caso relatado com certeza (falta o PGN).
 - **Lacunas:** o ataque confere só o **primeiro** lance da solução; `medir` zera a tabela e não tem histórico; as partidas não simulam o pensar na vez do adversário; o corte por tempo faz o resultado variar entre rodadas; o processador não foi vigiado por temperatura.
+
+## Passo B: mudanças no motor (2026-12-24, só no programa do PC)
+
+Comparação com **quantidade fixa de posições por lance** (`go nodes`), que não depende da velocidade nem da temperatura do processador e dá sempre o mesmo resultado. Referência: o motor do commit `8259841` (o mesmo código de `c7e67e4`).
+
+```bash
+node tools/medicoes/taticas.mjs exemplos <lichess_db_puzzle.csv.zst>     # táticas sem tema no Lichess (motivos.mjs)
+node tools/medicoes/compostas.mjs                                        # afogamento e xeque perpétuo
+node tools/medicoes/taticas.mjs medir --motor <exe> --nos 20000 --rotulo nome --saida arquivo.jsonl [--conjunto conferencia]
+node tools/medicoes/taticas.mjs mates --motor <exe> --nos 20000          # rei e dama / torre / dois bispos
+node tools/medicoes/motivos.test.mjs
+```
+
+O medidor passou a cobrar também a **sequência inteira** da solução.
+
+Quatro mudanças, nesta ordem (cada uma com um teste em `engine/tests/uci_tactics.sh` que falhava antes):
+
+1. Em xeque, a quiescência olha todas as saídas; sem saída é mate.
+2. Em xeque, a busca vai um meio-lance mais fundo.
+3. Lances quietos que dão xeque direto ou fazem garfo (sem perder a peça) vão para o começo da fila.
+4. Contra o rei sozinho, com material de mate, a avaliação sobe quando o rei vai para a borda e o outro se aproxima (`eval.cpp`, `mop_up`).
+
+| Posições de **ajuste**, 20 mil | Ataque (1º lance) | Sequência inteira | Defesa |
+|---|---|---|---|
+| Referência | 94,7% | 92,7% | 82,0% |
+| + 1 | 94,3% | 92,1% | 85,3% |
+| + 2 | 95,2% | 93,5% | 85,2% |
+| + 3 e 4 (final) | 97,1% | 95,4% | 88,1% |
+
+| Posições **guardadas** (nunca usadas no desenvolvimento) | Ataque | Sequência | Defesa |
+|---|---|---|---|
+| 20 mil: referência → final (637; defesa 544) | 94,3 → 95,9% | 91,2 → 93,2% | 82,4 → 89,2% |
+| 200 mil: referência → 1 a 3 | 97,8 → 98,4% | 97,0 → 97,5% | 92,5 → 94,7% |
+
+A 20 mil, a defesa ganhou 48 posições e perdeu 11. Com 200 mil o ganho é menor, e não há medição em 200 mil com o item 4 (que só age contra o rei sozinho). Mates básicos contra o Stockfish: 6/20, 10/20 e 0/20 → 20/20 nos três. Por tática, em `docs/taticas-exemplos.md`.
+
+**Custo:** cerca de 7% menos posições por segundo, e mais posições para chegar à mesma profundidade (`bench 11`: 710.843 → 1.097.836). `bench`: 74.119 → 97.909. As duas referências de `search_baseline` foram regravadas e o limite de `regra_trocas_ruins_fora_da_quiescencia` recalculado (mutante: 141.775).
+
+**O que falta:** **nenhuma partida foi jogada.** Sem SPRT contra a referência não se sabe se o motor ficou mais forte. O motor do site não mudou: recompilá-lo pede o wasi-sdk, e até lá `test_wasm` acusará diferença contra `search_baseline_rede.txt`.

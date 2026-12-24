@@ -37,6 +37,31 @@ check "mate do pastor (Dxf7)" "${out}" '^bestmove h5f7$'
 out="$(run $'position fen 4k3/8/8/3q4/8/2N5/8/4K3 w - - 0 1\ngo depth 3')"
 check "ganha a dama pendurada (Cxd5)" "${out}" '^bestmove c3d5$'
 
+# Xeque no fim do cálculo: quem está em xeque não pode "não fazer nada". Profundidade 1 de propósito.
+# Garfo: o cavalo dá xeque no rei e ataca a torre; depois que o rei sai, a torre cai.
+out="$(run $'position fen r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1\ngo depth 1')"
+check "vê o garfo de cavalo no rei e na torre (Cc7+)" "${out}" '^bestmove b5c7$'
+
+# Mate sufocado vale mais que ganhar a dama de a5.
+out="$(run $'position fen 6rk/6pp/8/q5N1/8/8/8/R5K1 w - - 0 1\ngo depth 1')"
+check "prefere o mate a ganhar a dama (Cf7#)" "${out}" '^bestmove g5f7$'
+check "mate sufocado: placar" "${out}" 'score mate 1 '
+
+# Mate em 3 com xeques (problema 2JvHp do Lichess): sem calcular um lance a mais em xeque, a profundidade 4 não chega lá.
+out="$(run $'position fen 1k6/1p2qp2/1p1p4/4pQ2/4P3/2PP2rr/5K2/R4R2 w - - 0 26\ngo depth 4')"
+check "acha o mate em 3 que começa com xeque (Ta8+)" "${out}" '^bestmove a1a8$'
+
+# Lances que criam problema (xeque, garfo) vão para o começo da fila: assim são vistos calculando pouco (25E5r).
+out="$(run $'position fen 7k/1pr2p2/1q4pp/8/3R1P2/b1B3P1/2K3P1/3R4 w - - 1 33\ngo nodes 3000')"
+check "com 3000 posições acha o xeque de torre (Td8+)" "${out}" '^bestmove d4d8$'
+
+# Final contra o rei sozinho: a nota tem de subir quando o rei vai para o canto, senão o motor não progride até o mate.
+nota() { printf 'position fen %s\neval\n' "$1" | "${engine}" | awk '/^eval static/ {print $3}'; }
+for peca in R Q; do  # em b1 nenhuma das duas dá xeque nas duas posições
+  canto="$(nota "7k/8/8/8/8/8/8/1${peca}2K3 w - - 0 1")"; centro="$(nota "8/8/8/4k3/8/8/8/1${peca}2K3 w - - 0 1")"
+  check "final com ${peca}: rei no canto vale bem mais que no centro" "$((canto - centro))" '^[1-9][0-9]{2,}$'
+done
+
 # Quem joga já está em mate / afogado: não há lance, responde 0000.
 check "posição de mate: bestmove 0000" \
   "$(run $'position fen R5k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1\ngo depth 3')" '^bestmove 0000$'
@@ -95,10 +120,10 @@ check "Hash de 1 MB: a busca ainda termina com um lance legal" "${out}" '^bestmo
 # Propriedades, não números: os valores mudam quando as tabelas da avaliação mudam (Fase 7).
 check "eval na posição inicial (tranquila): estática e busca de capturas dão o mesmo valor" "$(run $'position startpos\neval')" '^eval static (-?[0-9]+) qs \1$'
 check "eval com dama de vantagem (tranquila): vale pelo menos 500 para quem tem a dama e os dois valores coincidem" \
-  "$(run $'position fen 4k3/8/8/8/8/8/8/3QK3 w - - 0 1\neval')" '^eval static ([5-9][0-9]{2}|1[0-9]{3}) qs \1$'
+  "$(run $'position fen 4k3/7p/8/8/8/8/8/3QK3 w - - 0 1\neval')" '^eval static ([5-9][0-9]{2}|1[0-9]{3}) qs \1$'
 check "eval com peão pendurado: a busca de capturas enxerga o que a avaliação estática não vê (os valores diferem)" \
   "$(run $'position fen 8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1\neval' | awk '/^eval/ {print ($3 != $5) ? "difere" : "igual"}')" '^difere$'
-check "eval vale para quem joga: a mesma posição com as pretas a jogar vale muito negativo" "$(run $'position fen 4k3/8/8/8/8/8/8/3QK3 b - - 0 1\neval')" '^eval static -([5-9][0-9]{2}|1[0-9]{3}) qs -\1$'
+check "eval vale para quem joga: a mesma posição com as pretas a jogar vale muito negativo" "$(run $'position fen 4k3/7p/8/8/8/8/8/3QK3 b - - 0 1\neval')" '^eval static -([5-9][0-9]{2}|1[0-9]{3}) qs -\1$'
 # comando evalfeat (depuração): 16 contagens de termos; par de bispos na posição inicial vale 0 (dois de cada lado), e a posição só de dama tem as contagens zeradas
 check "evalfeat imprime 16 contagens" "$(run $'position startpos\nevalfeat')" '^evalfeat( -?[0-9]+){16}$'
 check "evalfeat na posição inicial: tudo simétrico, contagens zeradas" "$(run $'position startpos\nevalfeat')" '^evalfeat( 0){16}$'

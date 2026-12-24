@@ -73,7 +73,7 @@ class TranspositionTable {
     e.key = key;
     e.score = int16_t(score);
     e.move = move.data;
-    e.depth = int8_t(depth);
+    e.depth = int8_t(std::min(depth, 127));  // a extensão de xeque pode pedir 128
     e.bound = bound;
     e.epoch = epoch_;
     e.age = age_;
@@ -111,6 +111,9 @@ constexpr int ORDER_VALUE[7] = {0, 1, 3, 3, 5, 9, 10};
 
 // Quietos especiais: acima de qualquer histórico (±HISTORY_MAX) e abaixo de capturas e promoções (ADR 0006).
 constexpr int KILLER_1 = 8'000, KILLER_2 = 7'900, COUNTER = 7'800;
+// Somados ao histórico de um quieto que dá xeque ou faz garfo (threat_bonus).
+constexpr int CHECK_BONUS = 5'000, FORK_BONUS = 6'500;
+constexpr int QUIET_MAX = 9'900;  // com o bônus, um quieto ainda vem depois das capturas boas (ADR 0006)
 
 bool is_quiet(Move m) { return !m.is_capture() && !m.is_promotion(); }
 
@@ -194,8 +197,34 @@ struct Searcher {
            std::find(limits.searchmoves.begin(), limits.searchmoves.end(), m) != limits.searchmoves.end();
   }
 
+  // Lance quieto que cria problema: dá xeque direto, ou a peça passa a atacar duas coisas que valem mais que ela ou o
+  // rei (garfo). Só conta se a peça não cai na casa de destino (SEE). Serve para olhar esses lances antes dos outros.
+  int threat_bonus(Move m) const {
+    const Color us = pos.side_to_move(), them = ~us;
+    const PieceType pt = type_of(pos.piece_on(m.from()));
+    const Square to = m.to();
+    const Bitboard occ = (pos.occupied() ^ bit(m.from())) | bit(to);
+    Bitboard hits = 0;
+    switch (pt) {
+      case PAWN: hits = PawnAttacks[us][to]; break;
+      case KNIGHT: hits = KnightAttacks[to]; break;
+      case BISHOP: hits = bishop_attacks(to, occ); break;
+      case ROOK: hits = rook_attacks(to, occ); break;
+      case QUEEN: hits = queen_attacks(to, occ); break;
+      default: return 0;  // o rei não dá xeque nem faz este garfo
+    }
+    Bitboard targets = pos.pieces(them, KING) | pos.pieces(them, QUEEN);
+    if (pt < ROOK) targets |= pos.pieces(them, ROOK);
+    if (pt == PAWN) targets |= pos.pieces(them, KNIGHT) | pos.pieces(them, BISHOP);
+    targets &= ~pos.pieces(them, pt);  // atacar uma peça igual não ganha nada
+    const bool check = hits & pos.pieces(them, KING);
+    const bool fork = popcount(hits & targets) >= 2;
+    if ((!check && !fork) || pos.see(m) < 0) return 0;
+    return fork ? FORK_BONUS : CHECK_BONUS;
+  }
+
   // Ordenação: lance da iteração anterior, depois capturas (maior vítima, menor
-  // atacante primeiro) e promoções, depois killers, countermove e o resto pelo histórico.
+  // atacante primeiro) e promoções, depois killers, countermove e o resto pelo histórico (mais o bônus de ameaça).
   int order_score(Move m, Move pv_move, Move tt_move = Move(), int ply = 0, Move counter = Move()) const {
     if (m == pv_move) return 1'000'000;
     if (m == tt_move) return 900'000;
@@ -203,7 +232,7 @@ struct Searcher {
       if (m == killers[ply][0]) return KILLER_1;
       if (m == killers[ply][1]) return KILLER_2;
       if (m == counter) return COUNTER;
-      return history[pos.side_to_move()][m.from()][m.to()];
+      return std::min(history[pos.side_to_move()][m.from()][m.to()] + threat_bonus(m), QUIET_MAX);
     }
     int s = 0;
     if (m.is_capture()) {
@@ -248,14 +277,21 @@ struct Searcher {
 
   // Só capturas e promoções, até a posição "ficar quieta". Sem isso a avaliação
   // pararia no meio de uma troca e veria a dama sendo capturada de graça.
+  // Em xeque não existe "não fazer nada": entram todas as saídas, e sem saída é mate. É assim que um garfo com xeque
+  // aparece no fim da linha (o rei sai e só então a outra peça cai).
   int quiescence(int alpha, int beta, int ply) {
     if ((++nodes & 1023) == 0) check_abort();
     if (aborted) return 0;
 
     if (pos.insufficient_material()) return 0;  // posição morta (F9)
-    const int stand_pat = evaluate(pos);  // "não capturar" é sempre uma opção
-    if (ply >= MAX_PLY - 1 || stand_pat >= beta) return stand_pat;
-    alpha = std::max(alpha, stand_pat);
+    if (ply >= MAX_PLY - 1) return evaluate(pos);
+    const bool in_check = pos.in_check();
+    int best = -VALUE_MATE + ply;
+    if (!in_check) {
+      best = evaluate(pos);  // "não capturar" é sempre uma opção
+      if (best >= beta) return best;
+      alpha = std::max(alpha, best);
+    }
 
     MoveList list;
     generate_legal(pos, list);
@@ -263,16 +299,15 @@ struct Searcher {
     int n = 0;
     for (int i = 0; i < list.count; ++i) {
       const Move m = list.moves[i];
-      if (m.is_capture() || m.is_promotion()) {
-        const int s = order_score(m, Move());
-        if (s < 0) continue;  // troca que perde material (SEE): não vale a pena olhar aqui
+      if (in_check || m.is_capture() || m.is_promotion()) {
+        const int s = order_score(m, Move(), Move(), ply);
+        if (!in_check && s < 0) continue;  // troca que perde material (SEE): não vale a pena olhar aqui
         list.moves[n] = m;
         scores[n++] = s;
       }
     }
     list.count = n;
 
-    int best = stand_pat;
     StateInfo st;
     for (int i = 0; i < list.count; ++i) {
       pick_best(list, scores, i);
@@ -303,13 +338,16 @@ struct Searcher {
       if (pos.insufficient_material()) return 0;                 // posição morta (F9)
     }
 
+    // Extensão de xeque: a resposta a um xeque é forçada e é onde moram os garfos e os mates, então vale um ply a mais.
+    const bool in_check = pos.in_check();
+    if (in_check) ++depth;
+
     if (depth <= 0) return quiescence(alpha, beta, ply);
 
     if ((++nodes & 1023) == 0) check_abort();
     if (aborted) return 0;
 
     const bool pv_node = beta - alpha > 1;  // janela cheia: o valor exato importa e a linha principal sai daqui
-    const bool in_check = pos.in_check();
     // Tabela de transposição. Nó que não é da linha principal pode parar aqui; na raiz não (o MultiPV exclui lances lá) e
     // em nó PV também não (cortaria a linha principal).
     Move tt_move;
