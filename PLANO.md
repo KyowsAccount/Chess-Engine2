@@ -1,78 +1,98 @@
 # Plano das próximas fases do Mapinguari
 
-Nada daqui foi começado. Ordem pensada para entregar primeiro o que você vê na tela e deixar por último o que
-precisa de horas de partidas.
+Nada daqui foi começado.
 
 Antes de começar, preciso de você:
 
-1. **O cavalo sacrificado à toa:** em qual nível foi e, se der, o PGN (botão "Copiar PGN"). Do Iniciante I ao Amador o
-   motor joga ao acaso em 46% a 5,5% dos lances de propósito, e isso explica um cavalo entregue. No Forte ou no Máximo
-   seria defeito de verdade e passaria na frente de tudo.
-2. **Partidas longas:** as fases 4 e 5 só se provam com partidas, que esquentam o PC. Eu pergunto antes de rodar.
+1. **Níveis baixos:** do Iniciante I ao Amador o motor joga parte dos lances ao acaso de propósito, então a melhora nas
+   táticas quase não aparece neles. Minha sugestão: os dois Iniciantes continuam assim, e do Intermediário I para cima
+   entra uma checagem para não entregar peça de graça. Isso muda a força desses níveis. Em qual nível você joga?
+2. **O cavalo sacrificado à toa:** em qual nível foi e, se der, o PGN (botão "Copiar PGN").
+3. **Partidas longas:** esquentam o PC. Eu pergunto antes de rodar.
 
-## Fase 1: reconhecer e explicar as táticas que se veem no tabuleiro
+## Fase 1: o Mapinguari fazer as táticas e se defender delas
 
-O painel do lance passa a dizer o que aconteceu, por exemplo "Garfo: o cavalo ataca a dama e a torre".
-Ideia base: a lista de 38 táticas do [chess.com](https://www.chess.com/pt-BR/article/view/taticas-de-xadrez-38-definicoes-e-exemplos),
-com textos nossos.
+O motor não decora nomes: ele acha um garfo calculando os lances à frente, e se defende calculando a resposta do
+adversário. Por isso o trabalho é na busca (quanto e o que ele calcula) e na rede de avaliação.
 
-- Garfo (ataque duplo), cravada, espeto e raio X, ataque e xeque descoberto, xeque duplo.
-- Peça pendurada, peça presa, rei vulnerável.
-- Mates: em 1, 2 e 3 ou mais, sufocado, apoiado, coordenado, fileira de trás.
-- Promoção, subpromoção, en passant, afogamento, xeque perpétuo.
+**Onde ele está hoje** (24/12, programa do PC): no teste WAC, de 300 posições táticas, acerta 282 calculando 1 milhão
+de posições por lance e 236 calculando 100 mil. Depende muito de quanto calcula. Falta medir a defesa e cada tática
+em separado.
 
-**Pronta quando:** cada tática mostrada tem posições de teste e acerta pelo menos 9 em cada 10 avisos (um aviso
-errado é pior que nenhum). Posições de teste: banco de problemas do [Lichess](https://database.lichess.org/#puzzles),
-licença CC0 (uso livre), com uma coluna de temas. Falta conferir quais dos 38 nomes têm tema lá.
+**Passo A: medir por tema**, com os problemas do [Lichess](https://database.lichess.org/#puzzles) (uso livre, CC0):
 
-## Fase 2: táticas que só aparecem olhando a sequência de lances
+- **Atacar:** depois do lance do adversário, ele acha a sequência?
+- **Defender:** na posição antes desse lance, ele evita deixar a tática acontecer? O Stockfish entra só como juiz.
+- Medir nos níveis de verdade (Casual, Avançado, Forte e Máximo).
+- Um conjunto de problemas para ajustar e outro, separado, para conferir no fim.
+- Tática sem tema no Lichess ganha posições próprias.
 
-Remoção do defensor, desvio, isca, sobrecarga, interferência, liberação, lance intermediário (zwischenzug), moinho,
-peça desesperada, sacrifício de dama e de qualidade, simplificação, ataque a f7/f2 e ao rei rocado, defesa,
-zugzwang e táticas de final.
+**Passo B: melhorar a busca**, uma mudança por vez. Primeiro passa pelos problemas; o que ajudar vai para o teste
+estatístico de partidas (SPRT).
 
-**Pronta quando:** mesmo critério da fase 1. A que não chegar a 9 em 10 fica fora da tela.
+- Olhar os xeques até o fim: a última etapa do cálculo só vê capturas e promoções, mesmo com o rei em xeque. Uma
+  correção parcial já foi feita e tirada sem teste de partidas (WAC 282 → 285).
+- Calcular um lance a mais quando há xeque: hoje não existe.
+- Não pular lance calmo que dá xeque: a poda perto do fim pode deixar de olhar um garfo com xeque.
+- Verificação do lance nulo (há um mate em 2 que ele não vê por isso) e extensões singulares.
+- Depois: janelas de aspiração, históricos de continuação e de capturas, ProbCut e uma rede nova, treinada também com
+  posições táticas (horas de processamento).
+
+**Pronta quando:** atacar e defender melhoram no conjunto separado e as partidas contra a versão anterior não mostram
+piora.
+
+### As táticas (todas do [artigo](https://www.chess.com/pt-BR/article/view/taticas-de-xadrez-38-definicoes-e-exemplos); nenhuma sai)
+
+- **Atacar duas coisas ou por uma linha:** garfo ou ataque duplo, forquilha (espeto), cravada, ataque de raio X,
+  ataque e xeque descoberto, xeque duplo, moinho.
+- **Tirar a defesa:** remoção do defensor (capturar a peça que protegia outra), isca ou desvio, sobrecarregar,
+  interferência, sacrifício de liberação.
+- **Material:** peça pendurada, peça presa, sacrifício, sacrifício de troca, sacrifício de dama, desesperado,
+  simplificação, zwischenzug (lance intermediário).
+- **Atacar o rei:** atacar f7 e f2, atacar um rei rocado, rei vulnerável, fileira de trás, xeque-mates básicos, mate em
+  1, mate em 2, mate em 3 ou mais, mate coordenado, mate sufocado, mate apoiado.
+- **Finais e outras:** tática de final, zugzwang, promoção, subpromoção, en passant, afogamento, xeque perpétuo, defesa.
+
+## Fase 2: livro de aberturas com ataque e contra-ataque
+
+Hoje são cerca de 60 linhas escritas à mão.
+
+- **Fonte:** `lichess-org/chess-openings` (uso livre, CC0): 3.865 aberturas e variantes com nome, cerca de 190 KB de
+  lances.
+- **Ataque e contra-ataque:** para cada lance comum do adversário, uma ou mais boas respostas, até a linha acabar. Fora
+  do livro o motor pensa sozinho, porque nenhuma lista tem todos os lances possíveis.
+- **Duas listas:** os nomes (tudo) e os lances que o Mapinguari pode jogar (só os aprovados por uma análise funda). A
+  fonte tem linhas ruins, até o mate do tolo, que não podem ganhar o selo Livro nem ser jogadas.
+- **Variar:** um repertório de brancas (Londres, Escocesa, Italiana, Gambito da Dama e outras) e um de pretas
+  (Siciliana, Francesa, Defesas Índias e outras). A cada partida sorteia uma família e evita repetir as últimas.
+- O livro é montado na geração da página, não quando ela abre.
+
+**Pronta quando:** toda linha passa no teste de lances legais; o motor responde a qualquer primeiro lance; em 50
+partidas aparecem pelo menos 10 aberturas diferentes; nenhum lance do repertório perde material na análise funda.
+
+**O que esperar:** um livro feito de partidas já foi tentado e não deixou o motor mais forte. O ganho é variedade e não
+cair em armadilha. Os Elos do Mapinguari na tela passam a ser de "versão anterior".
 
 ## Fase 3: Brilhante só quando for necessário
 
-Hoje o selo exige sacrificar material, ser quase o melhor lance e a posição não estar ganha sem ele. Não exige que o
-sacrifício seja melhor que um lance calmo, então um sacrifício que não muda nada pode ganhar o selo.
+Hoje o selo não exige que o sacrifício seja melhor que um lance calmo.
 
 - Exigir que o melhor lance sem sacrifício seja claramente pior (começar com 10 pontos de chance de vitória).
 - Confirmar com uma busca mais funda antes de mostrar.
 - Aceitar partida sem nenhum Brilhante.
 
-**Pronta quando:** sacrifício que empata com um lance calmo não ganha o selo, e as posições de sacrifício
-verdadeiro que já passam nos testes continuam passando.
+**Pronta quando:** sacrifício que empata com um lance calmo não ganha o selo, e os sacrifícios verdadeiros que já
+passam nos testes continuam passando.
 
-## Fase 4: o Mapinguari usar melhor as táticas
-
-Primeiro medir: quantos problemas do Lichess ele resolve em cada tema, no tempo do Forte e do Máximo. Só então mexer
-na busca, nos temas fracos. Nos níveis baixos quase não se veem táticas porque eles buscam raso (profundidade 3) e
-erram de propósito.
-
-Candidatas, uma por vez, cada uma com seu teste estatístico de partidas (SPRT):
-
-- Verificar o lance nulo: hoje o motor não acha um mate em 2 conhecido (de Morphy), que depende de zugzwang.
-- Extensões singulares: olhar mais fundo quando só um lance presta.
-- Janelas de aspiração, históricos de continuação e de capturas, ProbCut: buscar mais fundo no mesmo tempo.
-- Segunda geração da rede de avaliação (horas de processamento).
-
-**Pronta quando:** a porcentagem sobe nos temas fracos e partidas contra a versão anterior não mostram piora.
-
-## Fase 5: níveis e aberturas
+## Fase 4: níveis
 
 - Pensar mais quando o melhor lance fica mudando entre uma profundidade e a outra.
-- Nos níveis baixos, decidir se o lance ao acaso pode entregar uma peça de graça. Mudar isso muda a força de cada
-  nível, então o Elo mostrado deixa de valer até ser medido de novo.
-- Livro de aberturas maior (hoje são cerca de 60 linhas escritas à mão), com as posições analisadas a fundo. Fonte
-  possível: `lichess-org/chess-openings` (conferir a licença antes).
+- A decisão da pergunta 1 sobre os níveis baixos.
 
-**Pronta quando:** o livro novo passa no teste de lances legais e cada mudança de força foi testada em partidas.
+**Pronta quando:** cada mudança de força foi testada em partidas.
 
-## Outras ideias, para você escolher
+## Ideias extras (você não pediu)
 
-- Resumo no fim da partida: táticas que você fez e as que deixou passar (depende das fases 1 e 2).
-- Modo de treino com problemas do Lichess por tema.
-- Busca em vários núcleos (Lazy SMP). No GitHub Pages o navegador não libera a memória compartilhada sem um
-  contorno; precisa de estudo antes, e eu pergunto antes de começar.
+- Mostrar no painel o nome da tática que aconteceu.
+- Resumo das táticas no fim da partida e treino com problemas por tema.
+- Busca em vários núcleos (Lazy SMP). Precisa de estudo no GitHub Pages, e eu pergunto antes.

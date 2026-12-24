@@ -19,7 +19,7 @@ Atualizado em 2026-12-24.
 - **Site:** 10 níveis do Mapinguari (490 a 2810) e, só no site, níveis do Stockfish 19 lite (2000 a 3070 e sem limite); análise que sobe de 12 a 18 com a posição parada; rótulos; importação de PGN, Lichess e Chess.com; explorador e armadilhas; tema claro e escuro.
 - **Elos de Forte (2680) e Máximo (2810) são de uma versão anterior** (o uso do tempo mudou, e agora eles também pensam na vez do adversário). A tela avisa. O usuário decidiu não remedir.
 - **Só local, sem push e sem publicar (24/12, parte 3):** (a) rótulos sem fila atrás do lance do motor; (b) Forte, Máximo e Stockfish sem limite pensam na vez do adversário; (c) o olho não se sobrepõe mais ao texto nem pula entre um lance e outro; (d) itens 1 a 6 da auditoria de Safari e celular.
-- **Plano das próximas fases:** [PLANO.md](PLANO.md) (táticas, Brilhante, níveis, livro). Nada começado; espera o usuário.
+- **Plano das próximas fases:** [PLANO.md](PLANO.md) (1: o motor fazer as táticas e se defender delas; 2: livro de aberturas com contra-ataques e variedade; 3: Brilhante; 4: níveis). Nada começado; espera o usuário.
 - **Máquina:** Ryzen 5 5600X (6 núcleos, 12 threads), 16 GB, Windows 11.
 - **Faxina de 2026-12-24:** apagados os 4 zips de instalação em `%USERPROFILE%\Tools\_dl` (conteúdo idêntico, por CRC, ao já extraído). `build/verifica` (47 MB, fora do git) foi **mantida**: o `ex.tsv` dela é a entrada de `tools/lichess/armadilhas.mjs` e `montar.mjs`, e os dados de origem não estão mais neste PC.
 
@@ -67,7 +67,7 @@ Sem gradiente de enfeite, brilho colorido, emoji, caixa alta espaçada, itálico
 
 ## 3. Próximo passo e pendências
 
-**Próximo:** o usuário (1) decidir sobre o push da branch e a publicação, (2) dizer em qual nível viu o cavalo sacrificado à toa e mandar o PGN, se tiver, e (3) aprovar ou mudar o [PLANO.md](PLANO.md). Depois: fase 1 do plano (reconhecer e explicar táticas).
+**Próximo:** o usuário (1) decidir sobre o push da branch e a publicação, (2) dizer em qual nível viu o cavalo sacrificado à toa e mandar o PGN, se tiver, e (3) aprovar ou mudar o [PLANO.md](PLANO.md). Depois: fase 1 do plano, passo A (medir ataque e defesa por tema com os problemas do Lichess). O usuário quer as táticas **no motor**, não um aviso na tela.
 
 **Anotado a pedido do usuário, sem fazer:**
 - Níveis pensarem mais quando o melhor lance fica mudando (exige remedir o Elo).
@@ -280,6 +280,8 @@ for t in e2e e2e_analise e2e_site e2e_stockfish e2e_falhas; do node app/test/$t.
 | Rótulos chegando 3 a 7 s atrasados com Máximo jogando | Lance e rótulo dividiam um Worker; agora quem joga tem Worker próprio (atraso medido depois: 0 a 0,7 s). |
 | Olho por cima do texto em janelas de 650 px ou menos de altura | A capa encolhia abaixo do conteúdo (`flex: 1`); agora `flex: 1 0 auto` e o olho limitado por `vh`. |
 | Íris pulando 17 vezes em 6 s no motor contra motor | O humor alternava entre um lance e outro e a animação recomeçava; agora fica "pensando" enquanto a partida corre. |
+
+**Táticas, medido em 24/12** (nativo, `tools/medicoes/wac.py`): 282/300 com 1.000.000 de nós, 236/300 com 100.000. Pontos fracos vistos em `search.cpp`: a quiescência só olha capturas e promoções, mesmo em xeque; não há extensão de xeque; a poda de lances tardios pula lance calmo sem ver se dá xeque.
 
 **Em aberto:**
 - No WebKit, `e2e` falha em "pausar para a partida" e às vezes em "revendo, a partida não anda": o lance já em curso entra logo depois de `S.thinking` virar falso e o teste conta cedo demais. A versão anterior (`3adf98f`) faz igual; o motor não continua jogando. A falha do "jeito antigo" de copiar também é da área de transferência simulada e existe nas duas.
