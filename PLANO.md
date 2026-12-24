@@ -51,6 +51,13 @@ Primeiro medir: quantos problemas do Lichess ele resolve em cada tema, no tempo 
 na busca, nos temas fracos. Nos níveis baixos quase não se veem táticas porque eles buscam raso (profundidade 3) e
 erram de propósito.
 
+Candidatas, uma por vez, cada uma com seu teste estatístico de partidas (SPRT):
+
+- Verificar o lance nulo: hoje o motor não acha um mate em 2 conhecido (de Morphy), que depende de zugzwang.
+- Extensões singulares: olhar mais fundo quando só um lance presta.
+- Janelas de aspiração, históricos de continuação e de capturas, ProbCut: buscar mais fundo no mesmo tempo.
+- Segunda geração da rede de avaliação (horas de processamento).
+
 **Pronta quando:** a porcentagem sobe nos temas fracos e partidas contra a versão anterior não mostram piora.
 
 ## Fase 5: níveis e aberturas
@@ -67,6 +74,5 @@ erram de propósito.
 
 - Resumo no fim da partida: táticas que você fez e as que deixou passar (depende das fases 1 e 2).
 - Modo de treino com problemas do Lichess por tema.
-- Rede de avaliação maior, treinada com mais partidas (horas de processamento).
 - Busca em vários núcleos (Lazy SMP). No GitHub Pages o navegador não libera a memória compartilhada sem um
   contorno; precisa de estudo antes, e eu pergunto antes de começar.

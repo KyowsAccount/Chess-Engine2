@@ -13,8 +13,8 @@ Atualizado em 2026-12-24.
 
 ## 2. Estado atual
 
-- **No ar:** `37ad581` (branch `claude/fervent-hawking-q60ryq`, pasta `/docs`). Para voltar atrás: `d5cdebf`. Depois disso só o HANDOFF mudou.
-- **Branch de trabalho:** `mapinguari-v2/fases-3-4-6`, já junta na `main`.
+- **No ar:** `37ad581` (branch `claude/fervent-hawking-q60ryq`, pasta `/docs`). Para voltar atrás: `d5cdebf`. O que veio depois (abaixo) ainda não está no ar.
+- **Branch de trabalho:** `mapinguari-v2/fases-3-4-6`. Juntada na `main` até `0bc24c2`; os commits seguintes são só locais.
 - **Motor:** avaliação por rede NNUE `g1` embutida no executável (≈ 2730 ±43 na escala `UCI_Elo` do Stockfish 19, medida com a busca daquela data).
 - **Site:** 10 níveis do Mapinguari (490 a 2810) e, só no site, níveis do Stockfish 19 lite (2000 a 3070 e sem limite); análise que sobe de 12 a 18 com a posição parada; rótulos; importação de PGN, Lichess e Chess.com; explorador e armadilhas; tema claro e escuro.
 - **Elos de Forte (2680) e Máximo (2810) são de uma versão anterior** (o uso do tempo mudou, e agora eles também pensam na vez do adversário). A tela avisa. O usuário decidiu não remedir.
@@ -158,7 +158,7 @@ app/src/*  ──py app/build.py──> app/xadrez.html  (arquivo único, funcio
 
 **Aprofundamento:** começa 0,4 s depois de a posição parar; chamadas de até 2 s; descanso igual ao tempo gasto; teto de 12 s de cálculo por posição; pausa com a aba escondida ou com o motor ocupado; 2 linhas. Lance que está entre as 2 melhores da análise funda é julgado por ela, os outros pela base (por isso o rótulo pode mudar conforme se pensou). Worker travado é trocado em 10 s; 3 falhas de criação desistem. Também espera os rótulos pendentes e, contra outro motor, o "pensar na vez do adversário" (`ponderingVsEngine`).
 
-**Pensar na vez do adversário** (`ponder` em `main.js`): só quem joga por tempo e sem limite de força (`ponders`: Forte, Máximo e Stockfish sem limite). O Worker de quem acabou de jogar busca a posição atual em fatias de 250 ms, mantendo a tabela, até 12 s; contra uma pessoa descansa o mesmo tempo que buscou; para com a aba escondida, na pausa, no fim ou quando sai um lance. Na vez dele, a busca começa com a tabela quente. Medido com lance de 0,9 s depois de 2 s pensando: de 1 a 4 profundidades a mais em 3 de 4 posições (na outra, igual). Níveis por profundidade não usam (a tabela mudaria a força deles). Com os dois lados no Máximo o uso de CPU sobe: em média 2,1 buscas ao mesmo tempo contra 1,5 antes.
+**Pensar na vez do adversário** (`ponder` em `main.js`): só quem joga por tempo e sem limite de força (`ponders`: Forte, Máximo e Stockfish sem limite). O Worker de quem acabou de jogar busca a posição atual em fatias de 250 ms, mantendo a tabela, até 12 s; contra uma pessoa descansa o mesmo tempo que buscou; para com a aba escondida, na pausa, no fim ou quando sai um lance. Na vez dele, a busca começa com a tabela quente. Medido com lance de 0,9 s depois de 2 s pensando: de 1 a 4 profundidades a mais em 3 de 4 posições (na outra, igual). Níveis por profundidade não usam (a tabela mudaria a força deles). Medido em 60 s no Chrome com os dois lados no Máximo: em média 2,1 buscas ao mesmo tempo (antes 1,5), 4 juntas em menos de 1% das amostras, rótulos com 0 a 0,7 s de atraso (um lance entrou antes de o anterior ter selo). Máximo × Super Grande Mestre: média 1,7, pico 4 em 1%, atraso 0 a 0,6 s. **Com os dois lados pensando fora da vez, o aprofundamento 12 → 18 não roda durante a partida** (0 posições em 25 s; antes, 15): os rótulos ficam na profundidade 12.
 
 **Níveis:** Casual = profundidade 3 sorteando entre lances até 90 centipeões do melhor; abaixo dele, o Casual com uma fração de lances aleatórios (46 % a 5,5 %, de propósito); Avançado = profundidade 6; Forte e Máximo = tempo (0,9 s e 2,8 s); Stockfish = `UCI_Elo` do alvo + 95 e 0,5 s. "Personalizado": profundidade e estilo, sem Elo.
 
@@ -219,7 +219,7 @@ Makefile  README.md  CLAUDE.md  LICENSE  HANDOFF.md
 
 ## 9. Compilar, testar e publicar
 
-**Neste PC (Windows, Git Bash).** Visto rodando em 2026-12-24: `cmake --build`, `ctest` 12/12, `bench` 74119, `test_wasm` 46/46, unitários 169/169, e as 5 suítes de tela no WebKit e no Firefox (e no Chrome, na rodada da publicação). **Não** rodados nesta data: `engine/wasm/build.sh` (o `.wasm` já estava pronto), SPRT e a ferramenta Rust.
+**Neste PC (Windows, Git Bash).** Visto rodando em 2026-12-24: `cmake --build`, `ctest` 12/12, `bench` 74119, `test_wasm` 46/46, unitários 169/169, e as 5 suítes de tela no WebKit e no Firefox (e no Chrome, na rodada da publicação). **Não** rodados nesta data: SPRT e a ferramenta Rust.
 
 **24/12, parte 3:** `engine/wasm/build.sh` refeito, `test_wasm` 46/46, unitários sem falha, as 5 suítes de tela no Chrome sem falha (91, 42, 19, 34, 14). No WebKit, `e2e_analise`, `e2e_site` e `e2e_stockfish` sem falha; `e2e` e `e2e_falhas` com as falhas descritas em "Em aberto". Firefox não foi rodado de novo.
 
@@ -277,13 +277,13 @@ for t in e2e e2e_analise e2e_site e2e_stockfish e2e_falhas; do node app/test/$t.
 | `fastchess` com `nohup ... &` em segundo plano | O aviso "concluído" é do lançador; conferir com `tasklist`. |
 | Caminho `/c/...` dentro de código Python no Windows | Usar `C:/...`; `fastchess` e `subprocess` pedem caminho absoluto. |
 
-| Rótulos chegando 3 a 7 s atrasados com Máximo jogando | Lance e rótulo dividiam um Worker; agora quem joga tem Worker próprio (atraso medido depois: 0 a 1 s). |
+| Rótulos chegando 3 a 7 s atrasados com Máximo jogando | Lance e rótulo dividiam um Worker; agora quem joga tem Worker próprio (atraso medido depois: 0 a 0,7 s). |
 | Olho por cima do texto em janelas de 650 px ou menos de altura | A capa encolhia abaixo do conteúdo (`flex: 1`); agora `flex: 1 0 auto` e o olho limitado por `vh`. |
 | Íris pulando 17 vezes em 6 s no motor contra motor | O humor alternava entre um lance e outro e a animação recomeçava; agora fica "pensando" enquanto a partida corre. |
 
 **Em aberto:**
 - No WebKit, `e2e` falha em "pausar para a partida" e às vezes em "revendo, a partida não anda": o lance já em curso entra logo depois de `S.thinking` virar falso e o teste conta cedo demais. A versão anterior (`3adf98f`) faz igual; o motor não continua jogando. A falha do "jeito antigo" de copiar também é da área de transferência simulada e existe nas duas.
-- No WebKit, `e2e_falhas` falha em "motor contra motor com stockfish analisando: aprofunda" (nenhuma posição além de 12). **Essa é nova:** o pensar na vez do adversário ocupa o lugar do aprofundamento. Em 25 s de Avançado × Forte, as posições aprofundadas caíram de 16 para 8 no Chrome e de 15 para 6 no WebKit; o teste zera porque ainda atrasa o Stockfish de propósito. No Chrome passa. Se incomodar: deixar os dois juntos em máquina com 8 núcleos ou mais (custa até 4 buscas ao mesmo tempo).
+- No WebKit, `e2e_falhas` falha em "motor contra motor com stockfish analisando: aprofunda" (nenhuma posição além de 12). **Essa é nova:** o pensar na vez do adversário ocupa o lugar do aprofundamento. Em 25 s de Avançado × Forte, as posições aprofundadas caíram de 16 para 8 no Chrome e de 15 para 6 no WebKit; o teste zera porque ainda atrasa o Stockfish de propósito. No Chrome passa. Com Máximo × Máximo são 0 (antes 15). Se incomodar: deixar os dois juntos em máquina com 8 núcleos ou mais (custa até 4 buscas ao mesmo tempo).
 - Com a rede, o mate em 2 de Morphy (`kbK5/pp6/1P6/8/8/8/8/R7 w`) não aparece: zugzwang cortado pelo lance nulo.
 - `halfmove`/`fullmove` em INT_MAX disparam overflow em `do_move`; `uci.cpp` não passa por fuzzing.
 - `do_null_move` soma 1 ao `halfmove`, então a subárvore do lance nulo pode ver uma repetição que não existe (não mexido; pede teste e SPRT).
@@ -309,7 +309,7 @@ for t in e2e e2e_analise e2e_site e2e_stockfish e2e_falhas; do node app/test/$t.
 | Livro feito de partidas não entrou | Nenhuma das 7 versões ganhou de forma clara. |
 | Quem joga tem um Worker por cor | O rótulo não espera o lance, e cada lado pensa na vez do outro com a própria tabela. |
 | Pensar na vez do adversário só em Forte, Máximo e Stockfish sem limite | Nos outros a tabela quente mudaria a força medida. |
-| O aprofundamento espera o pensar contra outro motor | Os dois juntos chegavam a 4 buscas ao mesmo tempo. |
+| O aprofundamento espera o pensar contra outro motor | Para não disputar núcleo com quem pensa (o PC já chegou a 90 °C) e não atrasar rótulo. |
 
 ---
 
