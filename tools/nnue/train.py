@@ -140,11 +140,15 @@ def fit(data_path, out_path, hidden, epochs, wdl, seed, batch, val_path=None, li
     k, scale = fit_scale(score_np[:n_train], result_np[:n_train])
     print(f"posicoes={total} treino={n_train} validacao={n_val} K={k:.3f} SCALE={scale} dispositivo={device}")
 
-    # Tudo na GPU: 20 milhões de posições ocupam perto de 1,4 GB.
-    feats = torch.from_numpy(arrays["feats"]).to(device)
-    stm = torch.from_numpy(arrays["stm"]).to(device).bool()
-    score = torch.from_numpy(score_np).to(device)
-    result = torch.from_numpy(result_np).to(device)
+    # Na placa se couber (20 milhões de posições ocupam perto de 1,4 GB); numa placa pequena os dados ficam na memória do
+    # computador e sobem um lote por vez.
+    tamanho = sum(a.nbytes for a in arrays.values())
+    onde = device if device == "cpu" or tamanho < 0.6 * torch.cuda.mem_get_info()[0] else "cpu"
+    print(f"dados: {tamanho / 1e9:.2f} GB em {onde}")
+    feats = torch.from_numpy(arrays["feats"]).to(onde)
+    stm = torch.from_numpy(arrays["stm"]).to(onde).bool()
+    score = torch.from_numpy(score_np).to(onde)
+    result = torch.from_numpy(result_np).to(onde)
 
     # A mesma peça vista pelas pretas: troca a cor relativa e espelha a casa.
     mirror = torch.arange(769, device=device)
@@ -161,25 +165,25 @@ def fit(data_path, out_path, hidden, epochs, wdl, seed, batch, val_path=None, li
     sched = torch.optim.lr_scheduler.MultiStepLR(opt, [int(epochs * 0.6), int(epochs * 0.85)], gamma=0.1)
 
     def loss_of(idx):
-        white = feats[idx].long()
-        black_to_move = stm[idx]
+        white = feats[idx].to(device).long()
+        black_to_move = stm[idx].to(device)
         acc_w = table(white) + bias
         acc_b = table(mirror[white]) + bias
         flip = black_to_move.unsqueeze(1)
         x = torch.cat([torch.where(flip, acc_b, acc_w), torch.where(flip, acc_w, acc_b)], 1)
         y = head(x.clamp(0, 1).square()).squeeze(1)
         sign = 1.0 - 2.0 * black_to_move.float()
-        target = torch.sigmoid(score[idx].float() * sign / scale)
-        res = result[idx]
+        target = torch.sigmoid(score[idx].to(device).float() * sign / scale)
+        res = result[idx].to(device)
         outcome = res.float() / 2
         outcome = torch.where(black_to_move, 1 - outcome, outcome)
         target = torch.where(res == 3, target, (1 - wdl) * target + wdl * outcome)
         return ((torch.sigmoid(y) - target) ** 2).mean()
 
-    val_idx = torch.arange(n_train, total, device=device)
+    val_idx = torch.arange(n_train, total, device=onde)
     for epoch in range(epochs):
         start = time.time()
-        order = torch.randperm(n_train, device=device)
+        order = torch.randperm(n_train, device=onde)
         running = torch.zeros((), device=device)
         steps = max(1, n_train // batch)
         for step in range(steps):
