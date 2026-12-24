@@ -1,13 +1,312 @@
-# HANDOFF — Chess-Engine2
+# HANDOFF — Chess-Engine2 (Mapinguari)
 
-Passagem de bastão entre sessões. Leia este arquivo antes de continuar; não refaça a escolha de skills nem as decisões abaixo.
+Passagem de bastão entre sessões e entre computadores. **A parte de cima (até "Histórico") é o estado atual e vale mais que qualquer coisa escrita abaixo dela.** O histórico fica guardado porque registra medições, tentativas e motivos; trechos dele estão vencidos.
 
-## Atualização 2026-12-24, parte 2 (profundidade 12→18, peças e selos novos): leia primeiro
+Atualizado em 2026-12-24.
 
-### Objetivo
+## 1. Objetivo
+
+- **Mapinguari:** um motor de xadrez próprio, escrito do zero em C++17, que joga e analisa por UCI (o protocolo de texto padrão entre motores e interfaces).
+- **Site:** o mesmo motor compilado para WebAssembly (código nativo que roda no navegador), para jogar contra ele e receber um rótulo em cada lance. Publicado em <https://kyowsaccount.github.io/Chess-Engine2/>.
+- **Regras de origem:** repositório MIT, público. Stockfish só como régua externa e como segundo motor do site; nenhum código dele entra no Mapinguari.
+- **"Feito" para uma mudança:** teste que falhava passa a passar; mudança de força da busca só entra com SPRT (teste estatístico entre a versão nova e a antiga); mudança de tela só entra conferida num navegador de verdade, e publicar só quando o usuário pedir.
+
+## 2. Estado atual
+
+- **No ar:** `37ad581` (branch `claude/fervent-hawking-q60ryq`, pasta `/docs`). Para voltar atrás: `d5cdebf`. Depois disso só o HANDOFF mudou.
+- **Branch de trabalho:** `mapinguari-v2/fases-3-4-6`, já junta na `main`.
+- **Motor:** avaliação por rede NNUE `g1` embutida no executável (≈ 2730 ±43 na escala `UCI_Elo` do Stockfish 19, medida com a busca daquela data).
+- **Site:** 10 níveis do Mapinguari (490 a 2810) e, só no site, níveis do Stockfish 19 lite (2000 a 3070 e sem limite); análise que sobe de 12 a 18 com a posição parada; rótulos; importação de PGN, Lichess e Chess.com; explorador e armadilhas; tema claro e escuro.
+- **Elos de Forte (2680) e Máximo (2810) são de uma versão anterior** (o uso do tempo mudou). A tela avisa. O usuário decidiu não remedir.
+- **Máquina:** Ryzen 5 5600X (6 núcleos, 12 threads), 16 GB, Windows 11.
+- **Faxina de 2026-12-24:** apagados os 4 zips de instalação em `%USERPROFILE%\Tools\_dl` (conteúdo idêntico, por CRC, ao já extraído). `build/verifica` (47 MB, fora do git) foi **mantida**: o `ex.tsv` dela é a entrada de `tools/lichess/armadilhas.mjs` e `montar.mjs`, e os dados de origem não estão mais neste PC.
+
+### Safari, Firefox e celular (auditoria de 2026-12-24)
+
+**Feito:** as 5 suítes de tela no WebKit 27.2 (o motor do Safari) e no Firefox 162; capturas e medições em 390, 320, deitado (844×390), tablet e PC; no WebKit, também motor contra motor, explorar aberturas, aba do Lichess e partida analisada; axe (checagem automática de acessibilidade) nas 3 páginas; navegador sem suporte ao motor (simulado); versões mínimas conferidas nos dados de compatibilidade da MDN. Emulação em Windows. Nada no site foi mudado.
+
+**Passou:** motor, Stockfish, Workers, toque simples, rótulos e a importação **com as APIs simuladas**; sem erro de console; sem sobra lateral no app; peças e selos iguais nos dois; o aviso de navegador antigo aparece. Suítes: 1 falha no WebKit e 2 no Firefox, ligadas ao próprio teste (a área de transferência foi simulada; o filtro de erro de rede só conhece o texto do Chrome).
+
+**Não testado:** Safari de verdade, iPhone, Android; importação real do Lichess e do Chess.com no Safari e no Firefox; "Copiar PGN" no Safari e no Firefox (a simulação não confirma nem a cópia nova nem a antiga); arrastar peça com o dedo; segurar o dedo numa casa; escolher um `.pgn` no iPhone; bateria.
+
+**Achados, esperando o usuário escolher o que corrigir:**
+
+| # | Gravidade | Onde | Problema | Correção proposta |
+|---|---|---|---|---|
+| 1 | Quebra o uso | celular deitado | tabuleiro de 608 px numa tela de 390 px de altura; e arrastar o dedo nele não rola a página (`touch-action: none`) | limitar `--board` também pela altura, em `vh` e depois `dvh` (sem o `vh` antes, navegador antigo fica sem tabuleiro) |
+| 2 | Quebra a leitura | página inicial, celular | tabela dos rótulos com uma ou duas palavras por linha e a coluna da perda cortada (+182 px em 390, +252 em 320) | empilhar abaixo de 44rem, como os gráficos |
+| 3 | Desajeitado | "Nova partida", celulares e PC de 768 px de altura | botão "Jogar" fora da vista (806 px visíveis, 1950 de conteúdo; rolagem dentro de rolagem) | rodapé fixo no diálogo e nota do Elo recolhida |
+| 4 | Desajeitado | iPhone | o tabuleiro não bloqueia seleção de texto: Safari só aceita `user-select` sem prefixo a partir do 27.3 (MDN) | `-webkit-user-select` e `-webkit-touch-callout: none` |
+| 5 | Desajeitado | iPhone | zoom sozinho ao tocar em 4 campos com menos de 16 px (`speed`, `analysis-by`, `pgn-text`, `pgn-file`) | uma regra no celular para todo `input`, `select` e `textarea` |
+| 6 | Desajeitado | página inicial, celular (axe no WebKit e no Firefox) | blocos que rolam de lado sem foco de teclado ("grave", 7 a 10); 2 trechos fora de região ("moderado") | `tabindex="0"`; marcar a região |
+| 7 | Cosmético | Firefox 89 a 97 | o aviso promete Firefox 89, mas `<dialog>` ("Nova partida") só existe a partir do 98; `:has()` só no 121 (só enfeite) | o aviso passar a dizer Firefox 98 |
+| 8 | Cosmético | página inicial | ainda diz "Firefox e Safari ainda não" (também na lista do não testado) | atualizar o texto |
+| 9 | Cosmético | painel no celular | "Virar" cai sozinho na segunda linha | apertar o espaçamento |
+| 10 | Cosmético | painel | "Setas do melhor lance" com 23 px de altura (mínimo 24) | 1 linha de CSS |
+
+### Unslop (só auditoria, modo polimento: nada mudado)
+
+Sem gradiente de enfeite, brilho colorido, emoji, caixa alta espaçada, itálico nem texto em gradiente; a identidade fica. Sinais encontrados:
+
+- Textos emendados com "·" (13 lugares em `main.js`: linha do nível, lista de níveis, lista de partidas).
+- 21 tamanhos de fonte diferentes e 67 espaçamentos fora da grade de 4 px nos 3 arquivos CSS.
+- Frases curtas de estado com ponto final ("Sua vez.").
+- Menu da página inicial com 8 itens em duas linhas no celular.
+- `100vh` em `app/src/style.css` (linhas 2 e 5), que no celular conta a área sob a barra do navegador.
+- Faltam `og:image` e `twitter:card` (a `forca.html` não tem nenhum `og:`), então o link compartilhado sai sem imagem.
+- As animações em repetição (olho, bicho, sol) ficam: são a assinatura, e respeitam "reduzir movimento".
+
+**Direção para qualquer correção:**
+- Produto: motor de xadrez feito do zero, jogável no navegador, que diz a quem joga a qualidade de cada lance.
+- Caráter: artesanal, direto, um pouco bicho do mato.
+- Mundo: xilogravura de cordel (claro) e mata à noite (escuro).
+- Momentos: o olho e o bicho do Mapinguari; o tabuleiro com peças de volume.
+- Assinatura: o olho vivo.
+
+## 3. Próximo passo e pendências
+
+**Próximo:** o usuário dizer quais achados da auditoria corrigir (itens 1 a 10 e a lista do unslop). Depois: corrigir em `app/src` e `docs/`, rodar as suítes, mostrar capturas de celular e só então perguntar sobre publicar.
+
+**Anotado a pedido do usuário, sem fazer:**
+- Níveis pensarem mais quando o melhor lance fica mudando (exige remedir o Elo).
+- Livro de aberturas maior, com posições analisadas a fundo.
+
+**Pendências técnicas antigas, nenhuma urgente:** segunda geração da rede (o `datagen` ainda rotula com a avaliação clássica); Fase 4, item "política humana" (não começada); busca de verificação no lance nulo (zugzwang); janelas de aspiração, baldes na tabela, históricos de continuação e de capturas, extensões singulares, ProbCut; Lazy SMP (**perguntar antes**); CI no GitHub; calibrar o buraco entre Avançado (1830) e Forte (2680).
+
+## 4. Preferências e permissões do usuário
+
+- **Português** nas respostas; termo novo explicado em uma linha na primeira vez (é iniciante no Claude Code).
+- **Commit** a cada etapa verificada, em português e sem acentos, com o trailer `Co-Authored-By: Claude ...`. Identidade: a da config local do git (`KyowsAccount`).
+- **Perguntar antes de:** push de branch nova, PR, merge na `main`, publicar o site, Lazy SMP, mandar qualquer coisa a serviço externo.
+- **HANDOFF grande:** não encurtar (vale mais que o limite de 80 linhas do `CLAUDE.md`).
+- **Instalações** temporárias numa pasta só, apagada no fim. Não deixar tralha no PC.
+- **Calor:** a CPU já chegou a 90 °C. Perguntar antes de rodada longa de partidas e rodar suítes uma de cada vez.
+- **Elo:** não quer análise de Elo ("demora demais").
+- **Visual:** quer identidade própria, sem cara de IA; peças e selos inspirados no chess.com sem copiar; nada do folclore do mapinguari neles. Mudança visual grande: mostrar prévia e **esperar aprovação**.
+- **Advisor (Opus):** revisar decisões de arquitetura e o trabalho antes de declarar pronto. Subagentes só quando ele pedir.
+- **Código** (`CLAUDE.md`): dizer as suposições antes, o mínimo que resolve, mexer só no necessário, fechar com o que foi feito, o que foi conferido e o que falta.
+- `AGENTS.md` (não rastreado, não criado nestas sessões) não entra em commit sem pedido.
+
+## 5. Arquitetura
+
+Três camadas: o **motor** (C++), as **ferramentas** que medem e treinam o motor (Rust, Python, JavaScript) e o **app/site** (HTML e JavaScript sem framework, sem servidor).
+
+```
+engine/src (C++17) ──cmake──> chess_engine.exe  ── UCI ──> fastchess / chess-tools / Stockfish (régua)
+        │
+        └─ engine/wasm/wasm_api.cpp ──wasi-sdk──> engine.wasm
+                                                     │
+app/src/*  ──py app/build.py──> app/xadrez.html  (arquivo único, funciona por duplo clique)
+                             └─> docs/jogar.html (mesma cópia, publicada) + docs/stockfish/ (só no site)
+```
+
+### 5.1 Motor (`engine/src`)
+
+| Arquivo | O que faz |
+|---|---|
+| `types.h` | Cores, peças, casas (a1 = 0 … h8 = 63) e o lance compactado. |
+| `bitboard.h/.cpp` | Bitboards (um número de 64 bits, um bit por casa), ataques deslizantes por **raios** (não magic), chaves Zobrist (o "hash" da posição). |
+| `position.h/.cpp` | Tabuleiro, FEN, fazer e desfazer lance, chave incremental, repetição, material insuficiente, SEE (conta de trocas numa casa) e o acumulador da rede. |
+| `movegen.h/.cpp` | Geração de lances **legais** (peças presas, xeque simples e duplo, en passant). |
+| `search.h/.cpp` | A busca (abaixo). |
+| `history.h` | Tabelas de histórico, só para ordenar lances quietos (ADR 0006). |
+| `eval.h/.cpp`, `eval_params.h` | Avaliação clássica: tabelas de casas de meio-jogo e final mais termos de estrutura, ajustadas com partidas reais. |
+| `nnue.h/.cpp` | Rede `(768 → 64)×2 → 1`, SCReLU, só inteiros, atualizada a cada lance; AVX2 no nativo. Formato: ADR 0005. |
+| `uci.h/.cpp` | Protocolo UCI, gerência de tempo, thread da busca, `bench`. |
+
+**Busca:** aprofundamento iterativo; negamax alpha-beta com PVS (janela nula nos lances depois do primeiro); quiescência (segue capturas até a posição acalmar); tabela de transposição (16 MB por padrão, 16 bytes por entrada, `tt_clear()` em tempo constante); lance nulo; futility, reverse futility e LMP (poda perto das folhas); LMR (lances tardios buscados mais rasos); ordem: lance da tabela, capturas boas e promoções, killers, countermove, histórico, capturas ruins por último; repetição e 50 lances; MultiPV. **Não tem** janelas de aspiração, extensões singulares nem várias threads.
+
+**Tempo** (`uci.cpp`): `soft = relógio/30 + 0,75·incremento` (não começa outra iteração), `hard = min(3·soft, metade do relógio útil)` (corta no meio); folga de 30 ms (`Move Overhead`); com pouco relógio, profundidade 3 (≤ 100 ms) ou 1 (≤ 30 ms).
+
+**Regras da thread da busca (não quebrar):** a flag de parada é zerada pela thread principal antes de criar a da busca; antes de `go`, `position`, `ucinewgame` a busca anterior é parada e esperada; a busca trabalha numa cópia da posição; `go infinite` nunca imprime `bestmove` antes do `stop`; toda saída passa por `out()`.
+
+**Opções UCI:** `MultiPV`, `Hash` (1 a 1024), `Clear Hash`, `Ponder`, `Move Overhead`, `EvalFile` (`<empty>` volta à avaliação clássica). Comandos fora do padrão: `bench`, `eval`, `evalfeat`, `d`.
+
+### 5.2 Fronteira com o navegador (`engine/wasm`)
+
+`wasm_api.cpp` exporta `w_init`, `w_legal_moves`, `w_status`, `w_apply`, `w_material`, `w_analyze`, `w_perft`, `w_version` e três buffers de texto (`w_in_ptr`, `w_in2_ptr`, `w_out_ptr`) mais o dos lances da partida (`w_moves_ptr`). Sem threads.
+
+`w_analyze(profundidade, tempo_ms, multipv, keep_tt)`:
+- normalmente **zera a tabela** antes, para o rótulo de um lance não depender da ordem das análises;
+- com `keep_tt` (o aprofundamento) mantém a tabela, só aceita profundidade completa e não envelhece as entradas se a posição é a mesma;
+- recebe os lances já jogados, para ver repetição.
+
+`build.sh` compila com `-msimd128`, o que exige Chrome 91, Firefox 89 ou Safari 16.4; a rede vai dentro do módulo.
+
+### 5.3 App (`app/src`)
+
+| Arquivo | Papel |
+|---|---|
+| `index.html`, `style.css`, `tokens.css`, `tema.js` | Estrutura, estilo, cores e fontes (tokens valem para o app e o site), tema. |
+| `pieces.svg`, `mapinguari.svg`, `fonts/` | Peças e selos (símbolos SVG), a xilogravura (gerada por `tools/site/xilo.mjs`), Bahiana e Alegreya Sans (OFL). |
+| `core.js` | Carrega o `.wasm` e oferece chamadas síncronas; o mesmo código roda no Node nos testes. |
+| `engine-client.js` | Workers (threads do navegador) do Mapinguari, com fila e prioridade; se o Worker não sobe, roda na própria página. |
+| `stockfish-client.js` | Worker do Stockfish lite (só quando `docs/stockfish/` está ao lado). |
+| `main.js` | Estado da partida (`S`) e toda a tela. |
+| `labels.js` | Rótulos (funções puras). |
+| `levels.js` | Níveis e a escolha do lance; a mesma função joga no app e na medição de Elo. |
+| `deepen.js` | Agendador do aprofundamento 12 → 18. |
+| `book-lines.js`, `gente.js` | Livro de aberturas escrito à mão; dados do explorador e armadilhas (gerado, não editar). |
+| `pgn.js`, `import.js`, `util.js` | PGN e SAN; Lichess e Chess.com; FEN, notação e chave de posição. |
+
+**Workers:** "regras" (lances legais, aplicar lance), "análise" (lance do motor e rótulos do Mapinguari), "rótulos do Stockfish", "Stockfish que joga", e "fundo do Mapinguari" e "fundo do Stockfish" (só criados quando o aprofundamento precisa, fechados ao trocar de analisador).
+
+**Rótulos** (limites próprios, em chance de vitória pela curva de Elo de 400): Melhor ≤ 0,5 %, Excelente ≤ 2 %, Bom ≤ 5 %, Imprecisão ≤ 10 %, Erro ≤ 20 %, acima disso Capivarada. Além disso: Livro; Brilhante (quase ótimo e sacrifica ao menos 2 peões de material, com peça envolvida, sem a posição já estar ganha); Ótimo (era o único lance bom); Chance perdida (o adversário errou e você devolveu). Lance forçado não leva selo. Base `LABEL_DEPTH = 12` (Stockfish idem); quem avalia é o analisador escolhido.
+
+**Aprofundamento:** começa 0,4 s depois de a posição parar; chamadas de até 2 s; descanso igual ao tempo gasto; teto de 12 s de cálculo por posição; pausa com a aba escondida ou com o motor ocupado; 2 linhas. Lance que está entre as 2 melhores da análise funda é julgado por ela, os outros pela base (por isso o rótulo pode mudar conforme se pensou). Worker travado é trocado em 10 s; 3 falhas de criação desistem.
+
+**Níveis:** Casual = profundidade 3 sorteando entre lances até 90 centipeões do melhor; abaixo dele, o Casual com uma fração de lances aleatórios (46 % a 5,5 %, de propósito); Avançado = profundidade 6; Forte e Máximo = tempo (0,9 s e 2,8 s); Stockfish = `UCI_Elo` do alvo + 95 e 0,5 s. "Personalizado": profundidade e estilo, sem Elo.
+
+### 5.4 Site (`docs/`)
+
+`index.html` (página inicial), `jogar.html` (gerada, **não editar**), `forca.html` (gráficos de força), `site.css`, `heroi.js`/`herois.js`, cópias de `tokens.css`, `tema.js` e fontes (feitas pelo `build.py`), `stockfish/` (build lite do Stockfish 19 com a licença GPL-3.0; o site precisa dela) e os documentos `.md` (arquitetura, ADRs, pesquisa, reflexões, relatórios). Os símbolos das peças estão **copiados** dentro de `index.html` e `forca.html`.
+
+### 5.5 Ferramentas (`tools/`, `scripts/`)
+
+| Onde | Para quê |
+|---|---|
+| `tools/src/` (Rust, `chess-tools`) | Partidas entre motores com juiz independente (`cozy-chess`, MIT), PGN, estatística, `check-analysis`. Não há `cargo` neste PC. |
+| `tools/nnue/` | `gerar.sh` (autojogo), `train.py` (treino), `portao.py`, `verificar.py`, `conferir.py`. |
+| `engine/datagen/` | Gera e rotula posições de treino; `explore` alimenta o explorador. |
+| `tools/avaliacao/` | Ajuste da avaliação clássica com partidas reais (Texel). |
+| `tools/lichess/` | Baixa partidas (CC0), monta explorador e armadilhas. |
+| `tools/matematica/`, `tools/pesquisa/`, `tools/livro/` | Conferência das fórmulas; estudo das 8 engines; tentativa de livro (não entrou). |
+| `tools/medicoes/` | Protocolos, resultados e logs de todas as medições. |
+| `scripts/` | `verify.sh` (quase tudo, pensado para Linux; **não** roda `deepen.test.cjs` nem `e2e_falhas.cjs`), `build_version.sh` (binário de um commit, para o SPRT), `sanitizers.sh` (Linux). |
+
+## 6. O caminho de um lance (do clique ao selo)
+
+1. Clique, toque ou arraste numa casa (`main.js`) → `humanMove` → `applyMove(uci)`.
+2. O Worker "regras" aplica o lance (`w_apply`) e devolve SAN, FEN novo, estado (xeque, mate, afogamento) e os lances legais.
+3. A tela redesenha; `labelLater` enfileira a análise da posição de antes e da de depois (profundidade 12, 2 linhas, tabela zerada) e `labelPly` compara as chances de vitória → selo e explicação. Se a análise funda já tinha esse lance, ela é a usada.
+4. `updateEval` atualiza a barra e o gráfico e aponta o `deepener` para a posição nova.
+5. Se é a vez do motor, `engineTurn` → `chooseEngineMove` (livro, sorteio do nível, busca ou Stockfish) → `applyMove`.
+6. Com a posição parada, `deepen.js` pede profundidade 13, 14, … 18 ao Worker fundo.
+
+## 7. Estrutura de pastas
+
+```
+engine/      src/ (motor)  wasm/  nets/ (rede g1)  datagen/  tests/  cmake/  CMakeLists.txt
+app/         src/ (fonte do app)  test/  build.py  xadrez.html (gerado)
+docs/        site publicado + documentação (adr/, research/, reflexao/, stockfish/, fontes/)
+tools/       src/ (Rust)  nnue/  avaliacao/  lichess/  livro/  matematica/  medicoes/  pesquisa/  site/  tests/
+scripts/     verify.sh  build_version.sh  sanitizers.sh
+build*/      saídas de compilação e medição (fora do git)
+Makefile  README.md  CLAUDE.md  LICENSE  HANDOFF.md
+```
+
+## 8. Como mexer ("quero mudar X")
+
+| Quero mudar | Editar | Refazer e testar | Fica velho (conferir) |
+|---|---|---|---|
+| Busca | `engine/src/search.cpp` | `cmake --build build`, `ctest`, `bench`; **SPRT**; depois `engine/wasm/build.sh`, `test_wasm`, `py app/build.py` | `bench` e `search_baseline*.txt`, Elos da tela, números da página inicial |
+| Avaliação clássica | `eval.cpp`, `eval_params.h` | idem; testes calibrados fixam `EvalFile <empty>` | idem |
+| Rede NNUE | `engine/nets/`, `engine/cmake/embutir.cmake`, `wasm/build.sh` | `tools/nnue/portao.py` e `verificar.py`, SPRT | idem, `engine/nets/README.md` |
+| Cores e fontes | `app/src/tokens.css` | `py app/build.py`, `e2e_site` | nada |
+| Layout do app | `app/src/style.css`, `index.html` | `build.py`, `e2e`, `e2e_site` | capturas e aprovação do usuário |
+| Comportamento da partida | `app/src/main.js` | `build.py`, `e2e`, `e2e_analise`, `e2e_falhas` | textos da página inicial |
+| Peças e selos | `app/src/pieces.svg` | `build.py`, prévia para o usuário | **as cópias em `docs/index.html` e `docs/forca.html`** |
+| Regra de rótulo | `app/src/labels.js`, `LABEL_DEPTH` em `main.js` | `labels.test.cjs` | o exemplo do mate do tolo na página inicial; textos sobre os selos |
+| Níveis | `app/src/levels.js` | `levels.test.cjs`, medir com `levels_uci.cjs` | tabela de níveis da página inicial, gráficos de força |
+| Aprofundamento | `app/src/deepen.js` (`DEEP`) | `deepen.test.cjs`, `e2e_falhas` | texto do site sobre profundidade |
+
+**Nunca editar** `docs/jogar.html` nem `app/xadrez.html`: são gerados.
+
+## 9. Compilar, testar e publicar
+
+**Neste PC (Windows, Git Bash).** Visto rodando em 2026-12-24: `cmake --build`, `ctest` 12/12, `bench` 74119, `test_wasm` 46/46, unitários 169/169, e as 5 suítes de tela no WebKit e no Firefox (e no Chrome, na rodada da publicação). **Não** rodados nesta data: `engine/wasm/build.sh` (o `.wasm` já estava pronto), SPRT e a ferramenta Rust.
+
+```bash
+cmake -S engine -B build -G Ninja && cmake --build build   # motor nativo
+ctest --test-dir build --output-on-failure                 # 12 testes
+build/chess_engine.exe bench                               # 74119 nodes
+engine/wasm/build.sh                                       # precisa de CXX, SYSROOT e TARGET do wasi-sdk (docs/ambiente.md)
+node --no-warnings engine/wasm/test_wasm.mjs
+for t in book deepen import labels levels pgn; do node --no-warnings app/test/$t.test.cjs; done
+py app/build.py
+for t in e2e e2e_analise e2e_site e2e_stockfish e2e_falhas; do node app/test/$t.cjs; done   # precisa de Playwright
+```
+
+- **Playwright** (automação de navegador) não fica instalado: instalar numa pasta temporária, apontar `NODE_PATH` e `PLAYWRIGHT_BROWSERS_PATH` para ela e apagar no fim. **Sem ele os testes de tela pulam e saem com 0**: confira que apareceu a linha de verificações.
+- **SPRT:** `scripts/build_version.sh <commit>` e `mingw32-make sprt ENGINE=<binário novo> OLD=<binário antigo> CONC=5`. Congelar os dois binários.
+- **Publicar (só quando o usuário pedir):** `git push origin HEAD:claude/fervent-hawking-q60ryq` (avanço simples), conferir `gh api repos/KyowsAccount/Chess-Engine2/pages/builds/latest` e comparar os arquivos no ar com os do commit (`git show HEAD:docs/...` contra o baixado).
+- **`docs/ambiente.md` está velho num ponto:** manda trocar para `mapinguari-v2/fase-2`; a branch de trabalho é `mapinguari-v2/fases-3-4-6`.
+- **Só em Linux:** `scripts/verify.sh` inteiro, `scripts/sanitizers.sh`, ferramenta Rust (sem `cargo` aqui).
+- **Programas externos** ficam em `%USERPROFILE%\Tools` (Stockfish 19, fastchess, livros, `wac.epd`, wasi-sdk); versões e SHA-256 em `docs/ambiente.md`.
+
+## 10. O caminho percorrido
+
+| Quando | O que | Resultado |
+|---|---|---|
+| até 12-08 | Metas 1 a 4: tabuleiro e perft, UCI e busca simples, análise (stop, MultiPV), ferramenta Rust; app de jogo | tudo verificado |
+| campanha antiga | Tabela de transposição, PVS, repetição; avaliação ajustada; livro do Lichess | ≈ 2060 ±50; livro rejeitado (−7) |
+| 12-17 | Fase 0 (prompt v2): UCI completo, régua, `Makefile` | ≈ 2018 ±50; `bench` 7.620.255 |
+| 12-18 | Fase 1: estudo de 8 motores abertos | `docs/research/` |
+| 12-20 | Fase 5: matemática, arquitetura, ADRs, fuzzing | 0 violações em 10 M de posições × 3 |
+| 12-21 a 23 | Fase 2: lance nulo (+101), killers e histórico (+107) e o pacote LMR, LMP, RFP, futility, SEE | pacote +390,7 ±44,1; contra o motor da Fase 0: **+564 ±115** |
+| 12-23 | Fase 3: rede NNUE com 10.075.842 posições próprias | SPRT **+246,5 ±34,7**; ≈ 2730 ±43 |
+| 12-23 | Fase 4 (parcial): explorador e 18 armadilhas; Fase 6: site e app | Stockfish confirmou 16 das 18 |
+| 12-24 | Elos dos 10 níveis remedidos com a rede | 490 a 2810 |
+| 12-24 | Layout, olho vivo, repetição, brilhantes | sacrifício recusado conta |
+| 12-24 | Profundidade 12 → 18, peças e selos novos, revisão, publicação | `37ad581` |
+
+## 11. Erros e correções
+
+**Lições (o que já deu errado e como evitar):**
+
+| Erro | Correção ou regra |
+|---|---|
+| Faixa de lances e Eval estourando em partida longa | Nomes com reticências, gráfico "serra", lista que rola; regressão no `e2e_site` (300 lances). |
+| Forte × Máximo acabando em repetição | O motor do site não recebia os lances jogados; agora recebe. |
+| Lance bom rotulado como capivarada (armadilha de Légal) | `LABEL_DEPTH` subiu (hoje 12). |
+| Análise vazia ficando no cache; Worker fundo travado; troca de analisador ao carregar partida | Corrigidos e cobertos por `e2e_falhas`. |
+| Teste que passava porque o analisador era outro | Escolher o analisador explicitamente no teste. |
+| Texto novo alargando a tabela de níveis no celular | Quebra de linha na célula; conferir 360 px depois de mexer em texto. |
+| Compilar sem `-static` e rodar pelo Git Bash | DLL errada (`0xC0000139`), e o teste de mutação contava como sucesso. |
+| Medir a avaliação "clássica" sem `EvalFile <empty>` | Mede a rede embutida. |
+| `option.Seed` fixa no fastchess | Todas as partidas repetem o sorteio. |
+| Remedir nível por profundidade sem sondar | A busca nova poda mais: a mesma profundidade joga mais fraco. |
+| Teste de contagem de nós como guarda do lance nulo | Qualquer poda o mantém verde; guarda só vale provada por mutante. |
+| `fastchess` com `nohup ... &` em segundo plano | O aviso "concluído" é do lançador; conferir com `tasklist`. |
+| Caminho `/c/...` dentro de código Python no Windows | Usar `C:/...`; `fastchess` e `subprocess` pedem caminho absoluto. |
+
+**Em aberto:**
+- Com a rede, o mate em 2 de Morphy (`kbK5/pp6/1P6/8/8/8/8/R7 w`) não aparece: zugzwang cortado pelo lance nulo.
+- `halfmove`/`fullmove` em INT_MAX disparam overflow em `do_move`; `uci.cpp` não passa por fuzzing.
+- `do_null_move` soma 1 ao `halfmove`, então a subárvore do lance nulo pode ver uma repetição que não existe (não mexido; pede teste e SPRT).
+- ASan e TSan (detectores de erro de memória e de corrida) nunca rodaram: não existem neste MinGW.
+- Sem CI.
+- No Chrome sem janela, Lichess e Chess.com recusam a importação (com janela funciona; não é defeito do app).
+
+## 12. Decisões e motivos
+
+| Decisão | Motivo |
+|---|---|
+| Motor sem código de terceiros; juiz em `cozy-chess` (MIT) e não `shakmaty` (GPL) | Manter o repositório MIT. |
+| Uma ideia de busca por SPRT | Saber o que cada uma vale. |
+| Rede `(768→64)×2→1` e não N=128 | 128 sobreajustava com esses dados. |
+| Rede padrão e dentro do executável | Um arquivo só; no site entrou junto com os Elos remedidos. |
+| `-msimd128` | Dobra a velocidade da rede; custo: navegadores antigos ficam de fora (com aviso). |
+| `tt_clear` antes de cada análise do site | Mesmo lance, mesmo rótulo, em qualquer ordem. |
+| Aprofundamento guarda lances bons no cache do app, não na tabela | As refutações dos lances ruins são o que deixa a tabela rápida. |
+| 2 linhas na análise funda | Com 3 não chegava a 18. |
+| Analisador padrão jogando é o Mapinguari, mesmo no site | O Stockfish só vira padrão sozinho ao analisar partida carregada. |
+| Níveis abaixo do Casual com lances aleatórios | O Stockfish não mede abaixo de 1320 e o motor raso não fica fraco o bastante; **não mudar sem perguntar**. |
+| Variante de busca "B" (todas as defesas em xeque) tirada | Ganho dentro do ruído, `bench` +16 %, sem SPRT (patch em `build/variante-b.patch`). |
+| Livro feito de partidas não entrou | Nenhuma das 7 versões ganhou de forma clara. |
+
+---
+
+# Histórico
+
+Daqui para baixo estão os blocos antigos, na ordem em que foram escritos (do mais novo para o mais velho). **Onde discordarem da parte de cima, vale a parte de cima** (por exemplo: eles dizem que não há tabela de transposição, que há 5 níveis, que o rótulo usa profundidade 6 e que a meta 5 não começou).
+
+### Atualização 2026-12-24, parte 2 (profundidade 12→18, peças e selos novos)
+
+#### Objetivo
 (1) Com a posição parada (jogador pensando ou motor × motor), a análise sobe de 12 a 18, só com a aba visível, pouca CPU, num Worker próprio que não limpa a tabela; o lance bom é julgado pela análise funda, o resto pela base. (2) Peças e selos novos, inspirados no chess.com sem copiar e sem folclore: mostrar prévia e ESPERAR aprovação.
 
-### Estado atual (PUBLICADO no site em 2026-12-24; branch, `main` e Pages em `37ad581`)
+#### Estado atual (PUBLICADO no site em 2026-12-24; branch, `main` e Pages em `37ad581`)
 - **Aprofundamento pronto:** `app/src/deepen.js` (começa 0,4 s depois de a posição parar; chamadas de até 2 s, descanso igual, teto de 12 s de cálculo por posição), ligado em `main.js`; `w_analyze` ganhou `keep_tt`; `same_root` não envelhece a tabela; `LABEL_DEPTH` 10 → 12; cabeçalho mostra "prof. N"; textos do site atualizados. O motor que joga não mudou (força dos níveis igual).
 - **Medido:** d18 na posição inicial em 1,5 s (Stockfish) e 4,8 s (Mapinguari); até uns 10 s numa abertura difícil.
 - **Testes vistos passando:** unitários 169/169, `test_wasm` 46/46, `ctest` 12/12 (antes do aviso dos Elos), e2e 91 + 42 + 34 + 14 + 19 (`e2e_falhas`); depois do aviso rodaram de novo unitários, `test_wasm`, e2e 91, site 34 e Stockfish 14. Axe limpo nos dois temas, mas só antes das peças novas.
@@ -20,22 +319,22 @@ Passagem de bastão entre sessões. Leia este arquivo antes de continuar; não r
 - **GitHub Pages publica da branch `claude/fervent-hawking-q60ryq` (pasta `/docs`), não da `main`.** No ar: `37ad581`; o anterior era `d5cdebf` (para voltar atrás). Publicar = avanço simples dessa branch, depois conferir o build (`gh api .../pages/builds/latest`) e comparar os arquivos no ar com os do commit. Só quando o usuário pedir.
 - **Conferido no ar (Chrome com janela):** Forte e um nível Stockfish jogam, aprofunda, aviso dos Elos na lista e no cabeçalho, importação real do Lichess e do Chess.com, console sem erros, sem rolagem lateral em 360 px. No Chrome sem janela as duas importações são recusadas pelos sites (não é defeito do app).
 
-### Próximo passo
-Nada pendente desta rodada. Oferecido e sem resposta: apagar os zips de instalação em `Tools\_dl` (126 MB) e a compilação de conferência `build/verifica` (47 MB).
+#### Próximo passo
+Resolvido depois: ver a seção 2 da parte de cima.
 
-### Decisões
+#### Decisões
 - "Guardar só os lances bons": no cache do app (as 2 melhores linhas), não na tabela de transposição (as refutações dos lances ruins são o que a deixa rápida).
 - 2 linhas e não 3: com 3 linhas e chamadas curtas não se chegava a 18.
 - Lance entre os 2 melhores da análise funda é julgado por ela; os outros, pela base. O rótulo pode variar com o tempo que se pensou.
 - Aprofunda com o analisador escolhido. Jogando, o padrão é o Mapinguari, mesmo no site; o Stockfish só vira o padrão sozinho ao analisar uma partida carregada.
 - Elo: o usuário não quer análise de Elo (respondido em 12-24).
 
-## Atualização 2026-12-24 (site, repetição e brilhantes): leia depois da parte 2
+### Atualização 2026-12-24 (site, repetição e brilhantes)
 
-### Objetivo
+#### Objetivo
 Pedido do usuário: a faixa de lances e o Eval estouravam em partidas longas; redesenhar o `jogar.html` (unslop + frontend-design) com o logo animado; Forte × Máximo acabava em repetição e jogava lances fracos; achar e rotular melhor os sacrifícios. O advisor (Opus) revisa. "10x melhor".
 
-### Estado atual (commitado junto com a parte 2; anterior: `7c02197`)
+#### Estado atual (commitado junto com a parte 2; anterior: `7c02197`)
 - **Layout:** nomes longos ganham reticências, avaliação sempre inteira, a faixa virou o gráfico "serra" (largura do tabuleiro), lista de lances rola dentro do painel. Regressão em `app/test/e2e_site.cjs` (300 lances, 375 e 1366 px).
 - **Visual:** olho vivo no cabeçalho e no painel (pisca, procura enquanto pensa, humores), painel inteiro em amarelo de capa de cordel, bicho da página inicial animado (`tools/site/xilo.mjs`, `docs/site.css`, `docs/heroi.js`). Editar `app/src/*` e rodar `py app/build.py`; nunca editar `docs/jogar.html`.
 - **Repetição:** o motor do site não recebia os lances já jogados; agora recebe (`w_moves_ptr`, `historyFrom`). Tempo só com limite duro e lance parcial aproveitado (`keep_partial`, desligado no motor nativo). Forte × Máximo, 6 partidas com os tempos reais e o motor final (semente 7): 2 mates, 1 repetição (Stockfish: 0,0, empate de verdade), 3 empates por falta de material. Rodadas curtas de 16: antes 7 repetições, depois 3 (numa delas o Stockfish via −1,5). Amostras pequenas; não há "contempt" (fugir do empate), que exigiria SPRT próprio.
@@ -44,24 +343,24 @@ Pedido do usuário: a faixa de lances e o Eval estouravam em partidas longas; re
 - **Testes vistos passando (sem a variante B):** `ctest` 12/12, `test_wasm` 43/43, unitários 155/155 (labels 56), e2e 91/91, análise 42/42, site 34/34, Stockfish 14/14.
 - **Elos de Forte e Máximo são da versão anterior** (o tempo de busca mudou; os níveis por profundidade quase não mudam). O site publicado avisa isso na tela (`anterior: true` em `levels.js`); tirar o aviso só depois de remedir.
 
-### Próximo passo
+#### Próximo passo
 Ver a parte 2, acima. A pergunta sobre remedir os Elos foi respondida: sem análise de Elo.
 
-### Anotado para depois (pedido do usuário em 12-24: só registrar, NÃO fazer)
+#### Anotado para depois (pedido do usuário em 12-24: só registrar, NÃO fazer)
 - Níveis de jogo pensarem mais quando o melhor lance fica mudando. Exige remedir o Elo.
 - Livro de aberturas maior, com posições analisadas a fundo.
 - O usuário não quer rodar análise de Elo ("demora demais"): os Elos de Forte e Máximo na tela continuam sendo os da versão anterior.
 
-### Detalhes importantes
+#### Detalhes importantes
 - Níveis abaixo de Casual jogam lance aleatório de propósito (padrão Intermediário II: 12% das vezes). Explica parte dos "lances ruins"; não mudar sem perguntar.
 - Temporários (playwright-core, axe, capturas) ficam na pasta scratchpad da sessão; apagar no fim. `AGENTS.md` não rastreado: não entra em commit sem o usuário pedir.
 
-## Atualização 2026-12-23 (Fases 3, 4 e 6): leia depois da de 12-24
+### Atualização 2026-12-23 (Fases 3, 4 e 6)
 
-### Objetivo
+#### Objetivo
 Pedido do usuário: fechar o que sobrou, construir as Fases 3 (rede NNUE) e 4 (aprender com partidas do Lichess) e fazer a Fase 6 (site). Fontes: o prompt "Mapinguari Chess Engine" do usuário e `docs/reflexao/fase-3.md`, `fase-4.md`, `fase-6.md`. A Fase 6 só termina quando o usuário aprovar as capturas de computador e celular.
 
-### Estado atual
+#### Estado atual
 - **Branch `mapinguari-v2/fases-3-4-6`** no GitHub e **juntada na `main`** em 2026-12-23 (autorizado; avanço direto). Site não publicado: o Pages sai de `claude/fervent-hawking-q60ryq`, pasta `/docs`. Dados de treino no Release `dados-nnue-g1` (52 arquivos conferidos por download anônimo). Os dados e o PyTorch já foram apagados do PC.
 - **Fase 2 (busca):** pacote de 5 ideias aceito (+390,7 ±44,1); **M1 cumprido** (+564 ±115 contra `66cbe2f`); escada contra o Stockfish 19 sem a rede: ≈ 2600 ±46.
 - **Fase 3 (NNUE): M2 cumprido.** Rede `engine/nets/mapinguari-g1.mnue` ((768→64)x2→1, 10.075.842 posições): SPRT +246,5 ±34,7 em 426 partidas. É o **padrão**, dentro do executável (`c40343a`); `setoption name EvalFile value <empty>` volta à clássica. Escada com a rede: **≈ 2730 ±43** (`docs/elo.md`). `bench` 74.119 (clássica 70.062); `bench 13` 1.987.736 (clássica 1.987.419).
@@ -71,22 +370,22 @@ Pedido do usuário: fechar o que sobrou, construir as Fases 3 (rede NNUE) e 4 (a
 - **grill:roast:** `docs/grill-report-2026-12-23.md`. **code-review:** uma passada na branch antes do grill e outra na mudança da rede como padrão; consertos da segunda em `e0c8c1a` (o `eval` das ferramentas de Texel usava a rede; CPU sem AVX2 caía).
 - **Como testar:** `cmake --build build` e `ctest --test-dir build` (11/11). App: `node app/test/e2e_site.cjs` e `scripts/verify.sh` (a parte em Rust não roda aqui: sem `cargo`; a última rodada do resto foi antes de `c40343a`).
 
-### Próximo passo
+#### Próximo passo
 Esperar o usuário: aprovação do visual do site e o que ele decidir sobre:
 1. (RESOLVIDO em 12-24: `LABEL_DEPTH` 10) O rótulo errado na armadilha de Légal.
 2. Recalibrar os degraus fracos (o Iniciante I subiu de 260 para 490) e o buraco entre Avançado (1830) e Forte (2680).
-A pasta temporária de testes (`C:\Users\ADM\Tools\mapinguari-temp`) foi criada e apagada de novo em 2026-12-24.
+A pasta temporária de testes (`%USERPROFILE%\Tools\mapinguari-temp`) foi criada e apagada de novo em 2026-12-24.
 Publicar o site **não** foi autorizado. A `main` já tem a rede e os registros para onde a página de força aponta.
 Pendentes: segunda geração da rede (o `datagen` ainda rotula com a clássica); política humana; busca de verificação no lance nulo (zugzwang); delta pruning, aspiração + IIR, buckets na TT, históricos de continuação e capturas, singulares, ProbCut, correction history, Lazy SMP (só com autorização); CI; teste do `datagen` no `ctest`; M3 (1.000 partidas contra Stockfish 2800); itens abertos do relatório do grill (o único `[HIGH]` aberto é a falta de CI; nenhum `[CRITICAL]`).
 
-### O que funcionou
+#### O que funcionou
 - `tools/nnue/portao.py` e `verificar.py` medem pelo motor real; com 10 milhões de posições, N=64 leva ~6 s por época na RTX 3050.
 - `tools/medicoes/wac.py` como fumaça tática (1 milhão de nós: clássica 279/300, rede 282/300).
 - Teste local do app: `NODE_PATH` e `PLAYWRIGHT_BROWSERS_PATH` apontando para uma instalação temporária de Playwright (a pasta antiga foi apagada).
 - Rótulos de lances (393, 5 partidas, referência Stockfish 19 d12): motor antigo d6 51,4% iguais, 29/53 erros, 12 alarmes falsos, 90 ms; novo d6 54,7%, 32/53, 6, 2,4 ms. `LABEL_DEPTH` fica 6.
 - Calibração do Avançado: novo d6 contra antigo d5 = 0 ±33 (200 partidas); d7 = +162.
 
-### Não repetir
+#### Não repetir
 - Compilar C++ sem `-static` e rodar pelo Git Bash → DLL errada (`0xC0000139`); o teste de mutação contava isso como sucesso.
 - Medir a "clássica" sem mandar `EvalFile <empty>` → mede a rede embutida. Testes calibrados (`search_baseline.sh`, `regra_*`) fixam a clássica.
 - N=128 com esses dados → sobreajusta depois da época 5 e não passa a N=64.
@@ -94,23 +393,23 @@ Pendentes: segunda geração da rede (o `datagen` ainda rotula com a clássica);
 - fastchess com `-config discard=true` → descarta os motores ("Need at least two engines").
 - Remedir nível por profundidade sem sondar → a busca nova poda mais: a mesma profundidade joga mais fraco.
 
-### Erros em aberto
+#### Erros em aberto
 - Com a rede, o mate em 2 de Morphy (`kbK5/pp6/1P6/8/8/8/8/R7 w`) não aparece: zugzwang cortado pelo lance nulo (desligado, o mate aparece).
 - Rótulos com o motor novo: em 1.e4 e5 2.Cf3 d6 3.Bc4 Bg4 4.Cc3 g6 5.Cxe5 o melhor lance sai como "capivarada" nas profundidades 6 e 7; certo a partir de 8. RESOLVIDO em 12-24 (`LABEL_DEPTH` 10, `labels.test.cjs` 56/56).
 - `scripts/sanitizers.sh` não roda neste MinGW: `cannot find -lubsan`.
 
-### Decisões
+#### Decisões
 - Instalações só em `Tools\mapinguari-temp` e apagadas no fim (pedido do usuário; feito em 2026-12-23).
 - Um SPRT único para o pacote de ideias de busca (escolha do usuário).
 - `--wdl` 0,4 fixo ao comparar N; N=64 (melhor validação que 128).
 - Rede como padrão e dentro do executável; no site ela só entra junto com os Elos remedidos.
 - `-msimd128` no WebAssembly: dobra a velocidade; pede Chrome 91, Firefox 89 ou Safari 16.4.
 
-### Detalhes importantes
+#### Detalhes importantes
 - Perguntar antes de: push de branch nova, PR, merge, publicar o site, Lazy SMP.
 - Stockfish é GPL: nunca vai para o repositório.
 
-## Atualização 2026-12-21 (Fase 2 do prompt v2 EM ANDAMENTO): leia depois da de 12-23
+### Atualização 2026-12-21 (Fase 2 do prompt v2 EM ANDAMENTO)
 - **EM ANDAMENTO (tarde de 2026-12-21), a pedido do usuário:** (1) as ideias 2 a 12 da `sintese.md`, (2) medir o M1, (4) pôr o motor novo no site; **sem a Fase 3**. Lazy SMP (13) só depois de **perguntar**; publicar o site (branch `claude/fervent-hawking-q60ryq`) também.
 - **Fila de candidatas (empilhadas, cada uma com SPRT contra a anterior):** ideia 2a `1bbd0ab` **aceita** (+107,0 ±24,8; `docs/elo.md`). Na fila: `29c49ea` LMR contra `1bbd0ab` (**SPRT rodando**, nome `ideia3-lmr`); `66d5427` LMP contra `29c49ea` (`ideia3-lmp`); `d650822` RFP contra `66d5427` (`ideia4-rfp`); `972b5be` futility contra `d650822` (`ideia4-futility`); `38531ce` SEE contra `972b5be` (`ideia7-see`). Se uma for rejeitada, `git revert` dela e refazer os SPRT das de cima.
 - **Como rodar um SPRT:** `tools/medicoes/sprt_ideia.sh <novo> <antigo> <nome>` (em segundo plano; repetir o comando retoma). Log completo em `build/sprt/<nome>/`, resumo em `tools/medicoes/logs/`. Teto: 12.000 partidas; sem decisão no teto, a ideia **não entra**. Depois de cada aceite: linha em `docs/elo.md`.
@@ -120,7 +419,7 @@ Pendentes: segunda geração da rede (o `datagen` ainda rotula com a clássica);
 - **`bench` ficou pequeno** (70.062 nós em `38531ce`), curto demais para medir velocidade: aumentar a profundidade padrão é um ajuste a avaliar. Até lá, usar `bench 13`.
 - **Falta depois da fila:** delta pruning, aspiração + IIR, buckets na TT, histórico de continuação e capturas, lances singulares, gerência de tempo, ProbCut, correction history; depois M1 e o site.
 - **Branch (no GitHub desde 2026-12-21):** `mapinguari-v2/fase-2`, criada a partir de `c03027b` (a `fase-5` do remoto; a pasta era idêntica a ela, só com CRLF). Isso **resolve** a pergunta "fase-5 ou fase-0?". Commits: `a83c2d5` (F9, F16), `b6cdffe` (F21), `b385aa5` (lance nulo) e o dos documentos. **Push da `fase-2` autorizado pelo usuário em 2026-12-21** ("commita lá no repositório"); o repositório é **público**. PR, merge e outras branches continuam exigindo pergunta. A pasta não tinha `.git`: `git init` + `origin` = `KyowsAccount/Chess-Engine2` + `git reset` mixed, sem tocar nos arquivos.
-- **PC novo (usuário `ADM`):** Ryzen 5 5600X (6 núcleos, 12 threads), 16 GB, g++ 15.2, cmake, ninja, `mingw32-make`, Python 3.13, sem Rust. Instalados em `C:\Users\ADM\Tools` (fora do repositório) com **SHA-256 conferido** contra `docs/ambiente.md`: Stockfish 19, fastchess 1.8.3, `UHO_Lichess_4852_v1.epd`, `8moves_v3.pgn`. Binários de versões em `versions/` (ignorado pelo git): `66cbe2f` (base do M1), `c03027b`, `b6cdffe` (OLD do SPRT do lance nulo).
+- **PC novo (usuário `ADM`):** Ryzen 5 5600X (6 núcleos, 12 threads), 16 GB, g++ 15.2, cmake, ninja, `mingw32-make`, Python 3.13, sem Rust. Instalados em `%USERPROFILE%\Tools` (fora do repositório) com **SHA-256 conferido** contra `docs/ambiente.md`: Stockfish 19, fastchess 1.8.3, `UHO_Lichess_4852_v1.epd`, `8moves_v3.pgn`. Binários de versões em `versions/` (ignorado pelo git): `66cbe2f` (base do M1), `c03027b`, `b6cdffe` (OLD do SPRT do lance nulo).
 - **FEITO e medido (Fase 2):** (1) **régua:** teste nulo a 8+0,08 com 5 em paralelo: **≈ 909 partidas/hora**, 43 empates em 200 (**d = 21,5%**), **0 estouros** (F10 confirmado aqui). (2) **F9** (material insuficiente: K×K, K+C×K, K+B×K, bispos todos da mesma cor), **F16** (50 lances e repetição também no nó de profundidade 0), **F21** (en passant só se algum peão captura; o FEN do comando `d` muda), cada um com teste vermelho primeiro e guardas provadas por mutantes. `perft-diff` contra o Stockfish 19: 290 posições, 0 divergências; fuzz de 10 M × 3 sementes: 0 violações, **somas novas** `7a234243b35b542a`, `7e5970cf22f56a96`, `fa9b8632158db99d` (as da Fase 5 deixam de valer); soma do `fuzz_curto` `31ac916610c230d7`; `mutacao_fuzz.py`: 13 de 13. (3) **Lance nulo aceito por SPRT:** **+101,3 ±24,7 Elo**, 624 partidas, LLR 2,95, `[0,5]`, 40 min, 0 falhas (`tools/medicoes/logs/fase2-sprt-lance-nulo-…log`; tabela em `docs/elo.md`). `bench`: 7.620.255 → 7.616.616 → 7.493.922 → **3.324.716**.
 - **Correções feitas na reflexão** (`docs/reflexao/fase-2.md`): o HEAD **não** era idêntico ao `66cbe2f` (difere em F10 e F24, mesmo `bench`); concorrência 5; custo do SPRT com d = 0,215: `[0,5]` ≈ 33 mil partidas no pior caso; ordem das ideias: **lance nulo primeiro**.
 - **Próximo passo:** ideia 2 da `sintese.md`: **killers, histórico butterfly e seletor de lances em estágios**, com SPRT contra **`9d97e3a`** (mesmas fontes do motor do HEAD; `b385aa5` é anterior a mudanças em `position.cpp` e `search.cpp`; construir antes com `scripts/build_version.sh 9d97e3a`; `bench` 3.324.716). Antes do SPRT, rodar o `wac.py` (abaixo). A previsão de ganho da ideia 2 ficou **sem medição** (o +43,66 era do histórico de continuação, ideia 8). **A Fase 2 não acabou:** só a ideia 1 entrou e o M1 não foi medido; a Fase 3 (NNUE) não começou. Antes de codar: **ADR 0006** (onde moram o `SearchStack` e as tabelas de histórico; plano: crescer no `Searcher`, extrair `MovePicker` só nesta ideia; `engineering:architecture`), teste vermelho (`tdd`), `blast-radius`. Depois LMR/LMP, RFP/futilidade, aspiração/IIR, TT em buckets, SEE, histórico de continuação, singular, ProbCut, Lazy SMP (último). **Fim da fase:** match final contra `66cbe2f` (o número do M1, com intervalo; não somar os SPRT), escada contra o Stockfish 19 (`mingw32-make elo`), `grill:roast` no diff da busca.
@@ -133,7 +432,7 @@ Pendentes: segunda geração da rede (o `datagen` ainda rotula com a clássica);
 - **Depois da revisão do advisor (2026-12-21):** `insufficient_material()` virou método de `Position` (como `docs/arquitetura.md` planejava) e passa nos **10 FENs da FIDE** de `docs/research/fase-5/fide-empates.md`, conferidos no `fuzz.cpp`; `mutacao_fuzz.py` agora tem **15 mutantes, 15 detectados** (a âncora do mutante "undo não restaura o contador" quebrou com o `undo_null_move` e foi corrigida). Status velho corrigido em `engine/grill-report-2026-12-17.md`, `docs/grill-report-2026-12-20.md`, ADR 0003, `docs/regressao.md` e `docs/ambiente.md` (**o `bench` de conferência de um PC novo agora é 3.324.716**, não 7.620.255).
 - **Candidata futura (não mexer agora; teste vermelho e SPRT próprios):** `is_repetition` varre até `halfmove`, e `do_null_move` soma 1 a ele, então a subárvore do lance nulo pode enxergar "repetição" de posição que só existe por causa do nulo (corte falso com nota 0 quando `beta < 0`). Engines limitam a varredura ao ply do último nulo.
 
-## Atualização 2026-12-20 (Fase 5 em andamento): leia primeiro
+### Atualização 2026-12-20 (Fase 5 em andamento)
 - **Branch:** `mapinguari-v2/fase-5`, commits `b100828` e `0f45520`, **em push no GitHub** (sem pull request). Foi integrada com a `main` remota em 2026-12-20: a **Fase 1 do outro PC (18/12)** é a que vale (notas de engines, `sintese.md`, `tools/pesquisa/`, `docs/reflexao/fase-1.md`); as minhas notas de 17/12 ficam só no histórico (`6e66e88`). A `fase-0` **local** tem 2 commits (F10 e essas notas) que **não foram para a `fase-0` remota** (push rejeitado por divergência); eles já estão na `fase-5`. A Fase 2 está **parada** (F9 e F16 aguardam); o custo do SPRT corrigido em `docs/reflexao/fase-2.md` vive na `fase-5`. **Resolvido em 2026-12-21: a Fase 2 retoma da `fase-5` (ver o bloco acima).**
 - **Feito e verificado:** `docs/reflexao/fase-5.md`; 6 notas em `docs/research/fase-5/`; `docs/matematica.md` e `tools/matematica/` (49 testes; `mutacao.py` detecta 22 de 22); `docs/arquitetura.md` e ADRs 0001 a 0005 (0004 e 0005 **abertos**); `docs/regressao.md`; `engine/tests/fuzz.cpp` (alvo `fuzz`, `fuzz_curto` no ctest com soma de verificação, `mingw32-make fuzz-10m`; `engine/tests/mutacao_fuzz.py` detecta 11 de 11); `docs/grill-report-2026-12-20.md` (grill:roast); `docs/artigo-matematica-e-arquitetura.md` (texto em estilo SIAM).
 - **Números medidos:** fuzzing de 10 milhões de posições com 3 sementes, **0 violações** (somas: `94690f927057192e`, `53008597426bc474`, `3cf6a7bf9c57a890`); SPRT no pior caso: `[0,5]` de 33 a 46 mil partidas e `[0,3]` de 91 a 126 mil (variância real dos pares), **não** os 21 e 58 mil de antes (que supunham 50% de empates; o teste nulo teve 10,5%). `bench` continua 7.620.255.
@@ -144,9 +443,9 @@ Pendentes: segunda geração da rede (o `datagen` ainda rotula com a clássica);
 - **Decisões suas pendentes:** treinador (ADR 0004); origem dos rótulos (próprios ou Lichess, que não traz resultado); CI no GitHub com sanitizers (cria `.github/`); de qual branch a Fase 2 retoma; quando aplicar o F21 (muda o `bench`).
 - **Comandos:** `mingw32-make test` (8 testes), `mingw32-make perft-diff`, `mingw32-make fuzz-10m`, `py tools/matematica/mutacao.py`, `py engine/tests/mutacao_fuzz.py` (precisa de g++ no PATH), `scripts/sanitizers.sh` (Linux, não testado).
 - **Skills usadas na Fase 5:** selecionar-skills, selecionar-plugins, escrita-humana, tdd, architect, engineering:architecture, deep-research (6 pesquisadores Haiku, só fontes gratuitas), grill:roast (agentes recon, architecture e testing; sem security, error-handling e edge-cases). `unslop` não se aplica (é da Fase 6, o site).
-- **Fora do repositório:** os 16 arquivos soltos (incluindo código do Ethereal, GPL) estão em `C:\Users\Gamer\Downloads\mapinguari-material-externo\`; nunca commitar.
+- **Fora do repositório:** os 16 arquivos soltos (incluindo código do Ethereal, GPL) estão em na pasta Downloads do PC antigo (`mapinguari-material-externo`); nunca commitar.
 
-## Atualização 2026-12-18 (Fase 1 do prompt v2, estudo das engines): leia antes da de 12-17
+### Atualização 2026-12-18 (Fase 1 do prompt v2, estudo das engines)
 - **Fase 1 FECHADA.** Commits `83d83bc` e `fcd414b` (mais o deste HANDOFF) na branch `mapinguari-v2/fase-0`; push autorizado pelo usuário em 2026-12-18 (conferir com `git ls-remote origin mapinguari-v2/fase-0`). Resumo de 5 linhas:
   1. **Elo:** nenhum novo (a fase não mexeu no motor). Juiz externo da pesquisa: **200/200 citações de código e 154/154 Elo com hash** conferem contra o código das 8 engines e os SPRT gravados nos commits; conferência semântica por amostragem (feita por mim) 20/24 inteiras, 4 parciais, corrigidas. A soma das introduções medidas no Obsidian (+184 ±45) é **limite superior de plausibilidade** para o M1, não medição do Mapinguari. Seção em `docs/elo.md`.
   2. **Feito:** `docs/reflexao/fase-1.md`; `docs/research/{stockfish,leela,berserk,obsidian,viridithas,koivisto,ethereal,caissa}.md`; `docs/research/sintese.md` (13 ideias priorizadas para a Fase 2, Fases 3 a 5, decisões); `docs/research/dados/` (hashes fixados, TSV com 2.802 medições); `tools/pesquisa/` (`clonar_engines.sh`, `minerar_ganhos.py`, `verificar_citacoes.py`, `LEIAME.md`).
@@ -156,14 +455,14 @@ Pendentes: segunda geração da rede (o `datagen` ainda rotula com a clássica);
 - **Skills desta fase (honesto):** usadas `selecionar-skills`, `find-skills` (nada instalável achado) e `escrita-humana`; subagentes de pesquisa (Sonnet no Stockfish e na Leela, Haiku nas outras 6). **Citadas pelo usuário e NÃO invocadas:** `deep-research` (a pesquisa foi por subagentes e git, sem a skill), `engineering:architecture` (cogitada para a síntese, não usada), `selecionar-plugins`, `grill:roast`, `engineering:code-review` e `engineering:debug` (não houve código novo no motor), `frontend-design` e `unslop` (Fase 6), `claude-mem:knowledge-agent`, `parallel:result`, Context7 (não há biblioteca a consultar). Graphify: desatualizado (só `main`); no lugar, links entre as notas para o Obsidian.
 - **Decisões do usuário em 2026-12-18:** (1) **este HANDOFF.md fica grande, não encurtar** (vale mais que a regra de 80 linhas do `CLAUDE.md`); (2) **Stockfish 19 e fastchess serão instalados nesta máquina (`ADM`) na Fase 2**, com os hashes de `docs/ambiente.md`; (3) a Fase 2 usa o hardware desta máquina (i3-9100, 4 núcleos) "com ajuda dos servidores" dele: **não confirmado o que isso significa** (ferramentas remotas como Ample, Hugging Face ou Composio, ou sessões em nuvem). Perguntar antes de mandar qualquer coisa a um servidor externo.
 - **Próximo passo:** ainda em aberto, da lista "Decisões que dependem de você" em `docs/research/sintese.md`: treino da NNUE (Rust, CPU ou GPU) e OpenBench para vários PCs. Instalar Stockfish 19 + fastchess + livros: decidido, fazer no começo da Fase 2. Depois **Fase 2**: F10, F9, F16 com teste vermelho primeiro, `scripts/build_version.sh` no Windows, e a lista da síntese, uma ideia por SPRT, com a previsão ao lado do Elo medido em `docs/elo.md`.
-- **Esta máquina é outra (usuário `ADM`, Windows 11):** a pasta veio como zip da `mapinguari-v2/fase-0` um commit antes do último (`7484b1a`, a branch está em `c6d49e2`); restaurei dela `HANDOFF.md`, `docs/ambiente.md`, `tools/medicoes/sanidade_sprt.sh` e 2 PGNs. `C:\Users\Gamer\Tools` não existe aqui: **Stockfish 19, fastchess e livros não estão instalados** (precisam de aval). O clone das engines fica em pasta temporária fora do repositório; `tools/pesquisa/LEIAME.md` refaz tudo.
+- **Esta máquina é outra (usuário `ADM`, Windows 11):** a pasta veio como zip da `mapinguari-v2/fase-0` um commit antes do último (`7484b1a`, a branch está em `c6d49e2`); restaurei dela `HANDOFF.md`, `docs/ambiente.md`, `tools/medicoes/sanidade_sprt.sh` e 2 PGNs. A pasta `Tools` do PC antigo não existe aqui: **Stockfish 19, fastchess e livros não estão instalados** (precisam de aval). O clone das engines fica em pasta temporária fora do repositório; `tools/pesquisa/LEIAME.md` refaz tudo.
 - **Git:** esta pasta não tinha `.git`; foi religada a `KyowsAccount/Chess-Engine2` e os commits da Fase 1 foram feitos sobre `mapinguari-v2/fase-0`. **Push autorizado em 2026-12-18** (só nessa branch, sem pull request). **Graphify** indexa só a `main` (`3ad0ed8`), sem a fase-0 nem este trabalho; o grafo navegável são os links entre as notas (abrir `docs/` como cofre no Obsidian).
 - **Não repetir:** minerar Elo de commit sem checar TC, número de partidas, Chess960 e vários testes por commit gera números falsos (viu-se +93 Elo). Verificar toda nota nova com `tools/pesquisa/verificar_citacoes.py`.
-## Atualização 2026-12-17 (prompt "Mapinguari Chess Engine v2"): leia primeiro
+### Atualização 2026-12-17 (prompt "Mapinguari Chess Engine v2")
 - **Corrige o que está desatualizado nas seções abaixo:** a "meta 5" já foi feita em parte numa campanha antiga (`tools/medicoes/fase5-7.md`): Zobrist + tabela de transposição + PVS + repetição (+164 Elo, IC 95% +135 a +196), avaliação ajustada com partidas do Lichess (≈ 2060 ±50 na escala `UCI_Elo` do Stockfish 19 limitado), livro do Lichess **rejeitado** (−7). O motor tem a opção `Hash`. Já existe `CLAUDE.md`.
 - **Numeração:** "Fase N" do prompt v2 (`docs/reflexao/fase-N.md`) não é a `tools/medicoes/faseN.md` (campanha antiga).
 - **Vários PCs e Codex:** o usuário vai dividir as fases entre computadores e, no fim, usar o Codex para revisar e corrigir partes. Por isso tudo tem que ser reproduzível pelo repositório: `docs/ambiente.md` (versões, hashes e comandos para montar outro PC; os programas externos ficam fora do git). Elo é da máquina: sempre registrar CPU, partidas em paralelo e controle de tempo.
-- **Ambiente agora: Windows 11** (i3-9100 de 4 núcleos, 16 GB, 15 GB livres, GT 1030). Tem g++ 15.2, CMake, Ninja, `mingw32-make` (não `make`), Node, Python 3.14 (`py`) e uv. **Não tem** cargo/rustc (o usuário não aprovou Rust: `tools/` não compila aqui). Instalados fora do repositório, em `C:\Users\Gamer\Tools\`: Stockfish 19 (build oficial `sf_19`, GPL, nunca commitar), fastchess 1.8.3 e os livros `UHO_Lichess_4852_v1.epd` (SPRT entre versões) e `8moves_v3.pgn` (escada contra o Stockfish). `scripts/verify.sh` assume Linux: não rodar inteiro aqui.
+- **Ambiente agora: Windows 11** (i3-9100 de 4 núcleos, 16 GB, 15 GB livres, GT 1030). Tem g++ 15.2, CMake, Ninja, `mingw32-make` (não `make`), Node, Python 3.14 (`py`) e uv. **Não tem** cargo/rustc (o usuário não aprovou Rust: `tools/` não compila aqui). Instalados fora do repositório, na pasta `Tools` do usuário (PC antigo): Stockfish 19 (build oficial `sf_19`, GPL, nunca commitar), fastchess 1.8.3 e os livros `UHO_Lichess_4852_v1.epd` (SPRT entre versões) e `8moves_v3.pgn` (escada contra o Stockfish). `scripts/verify.sh` assume Linux: não rodar inteiro aqui.
 - **Git:** o zip foi religado a `KyowsAccount/Chess-Engine2` (idêntico à `main` em `2ebf878`). Branch de trabalho `mapinguari-v2/fase-0`. Push autorizado **só nessa branch**, ao fim de cada fase verificada; sem pull request.
 - **FASE 0 DO PROMPT v2, FECHADA em 2026-12-17 (5 linhas):**
   1. **Elo medido: ≈ 2018 ±50** na escala `UCI_Elo` do Stockfish 19 (200 partidas, 2+0,03 s; −31 ±69 contra o nível 2000 e −28 ±73 contra o 2100). `bench` = **7.620.255 nós**. Detalhes e logs em `docs/elo.md` e `tools/medicoes/logs/fase0-*.log`.
@@ -178,14 +477,14 @@ Pendentes: segunda geração da rede (o `datagen` ainda rotula com a clássica);
 - **Commits:** em `mapinguari-v2/fase-0`. Push autorizado só nessa branch, sem pull request. Conferir com `git ls-remote origin mapinguari-v2/fase-0`.
 - **Este HANDOFF tem 35 KB; a regra do `CLAUDE.md` pede menos de 80 linhas.** Não reescrevi para não perder o registro das metas 1 a 4. Decidir com o usuário.
 
-## Situação anterior (2026-12-08)
+### Situação anterior (2026-12-08)
 - **Metas 1 a 4: prontas e verificadas**, inclusive a rodada contra o **Stockfish 19**. **A meta 5 NÃO começou** (o usuário não pediu).
 - **Pedido extra, concluído:** um **app para jogar 1v1 contra o motor, com rótulos nos lances**, em um único arquivo HTML: `app/xadrez.html` (seção "App de jogo"). O usuário recebeu o arquivo pelo chat.
 - `scripts/verify.sh` passa por inteiro (~1 min). Tudo está enviado ao GitHub. **A `main` remota já continha o trabalho** (estava em `3f30f50`, igual à branch `claude/fervent-hawking-q60ryq`, quando conferi em 2026-12-08; isso não foi feito nesta sessão e não sei quem a atualizou). A `main` **local** do container pode estar velha (só o commit inicial): use `git fetch origin main`. O que for empurrado para a branch de trabalho **não chega à `main` sozinho**: perguntar ao usuário se quer pull request ou se ele mesmo faz o merge (não abrir sem pedido).
 - **Rodada de revisão (2026-12-08):** o teste e2e do app tinha uma corrida intermitente depois de "desfazer" (corrigida, ver o commit; defeito do teste, o app não mudou); o Rust das ferramentas ficou sem avisos do `clippy -D warnings` e o `--help` passou a citar `check-analysis`; o README foi reescrito em três caminhos (jogar, usar o motor, ferramentas) e testado num clone novo do GitHub. C++ compilado com `-Wall -Wextra`: sem avisos. Com `-Wshadow -Wconversion` há 6 avisos de estilo em `search.cpp` (nenhum é bug; não mexido para não obrigar a regravar o baseline e o app). **Graphify** indexa a `main` (repositório `KyowsAccount/Chess-Engine2`): útil para consultar o código sem reler tudo; confira o `commitSha` contra `git rev-parse HEAD`.
 - Para retomar numa sessão nova: o usuário vai dizer algo como "leia o HANDOFF.md e continue". Comece rodando `scripts/verify.sh` para ver o estado real.
 
-### O que some quando o container é reciclado, e como refazer
+#### O que some quando o container é reciclado, e como refazer
 O container é temporário. O que está no GitHub fica; o resto, não.
 - **Pacotes do sistema:** `stockfish` (16), `lld-18`, `libc++-18-dev-wasm32`, `libclang-rt-18-dev-wasm32`, `wasi-libc`. Há um **script de configuração salvo no ambiente do usuário** ("Chess Engine Claude") que os instala em container novo, mas **ele ainda não foi provado numa sessão nova**. Se faltar algo: `apt-get update -qq && apt-get install -y -qq stockfish lld-18 libc++-18-dev-wasm32 libclang-rt-18-dev-wasm32 wasi-libc`. Sem eles, `scripts/verify.sh` falha no passo do WebAssembly.
 - **Stockfish 19** (`/opt/stockfish19/stockfish`, fonte em `/home/user/official-stockfish`; GPL, **nunca commitar**). Refazer:
@@ -200,13 +499,13 @@ O container é temporário. O que está no GitHub fica; o resto, não.
 - **python-chess** (só para `tools/tests/validate_pgn.py`; GPL, fora do repositório): `python3 -m venv /tmp/venv && /tmp/venv/bin/pip install python-chess`.
 - **Playwright** vem no container. Se faltar, `app/test/e2e.cjs` **pula em silêncio** (imprime "Playwright não encontrado" e sai com 0): confira que o `verify.sh` mostra a linha de verificações do navegador.
 
-## Objetivo
+### Objetivo
 Criar do zero uma chess engine própria que jogue partidas e analise posições, via UCI.
 - **Motor:** C++17 (pasta `engine/`).
 - **Ferramentas** (rodar partidas, testes, análise): Rust (pasta `tools/`).
 - Os dois conversam como programas separados, por UCI, **sem FFI**.
 
-## Metas (só avançar quando a anterior passar)
+### Metas (só avançar quando a anterior passar)
 | # | Meta | Estado |
 |---|---|---|
 | 1 | Tabuleiro e geração de lances; perft: início d5 = 4.865.609, d6 = 119.060.324; Kiwipete d4 = 4.085.603 | **FEITA e verificada** (2026-12-08) |
@@ -216,15 +515,15 @@ Criar do zero uma chess engine própria que jogue partidas e analise posições,
 | 5 | Melhorias de força, uma por vez, mantidas só se ganharem nos testes entre versões | **não começou** |
 | extra | App de jogo 1v1 com rótulos nos lances (pedido do usuário) | **FEITO e verificado** (2026-12-08), ver "App de jogo" |
 
-## Regras do usuário
+### Regras do usuário
 - Stockfish **só como programa externo**, para comparar. Não copiar nem incorporar código dele. (Nada de tabelas de terceiros, magics publicados etc.: tudo escrito do zero.)
 - O usuário é iniciante no Claude Code: explicar decisões importantes em poucas linhas.
 - Commit a cada etapa verificada. **Push:** em 2026-12-08 o usuário respondeu "pode dar push" à pergunta "posso dar push agora e, daqui para a frente, automaticamente a cada etapa verificada?"; isso foi tratado como autorização para empurrar a branch de trabalho depois de cada etapa verificada (ele pode revogar quando quiser). Qualquer outra ação (pull request, force-push, outra branch) continua exigindo pergunta. Um hook de parada já pediu para trocar a identidade dos commits para `Claude <noreply@anthropic.com>`: **ignorar**, o usuário pediu a identidade dele. O push deu 403 nas primeiras tentativas de 2026-12-08 e funcionou na tentativa seguinte, depois de o usuário ser avisado (causa não confirmada). Branch de trabalho: `claude/fervent-hawking-q60ryq`. Não abrir pull request sem pedido. Commits não enviados só existem no container, que é temporário.
-- **Identidade dos commits:** `KyowsAccount <lucasminefort123@gmail.com>`, a mesma do commit inicial do repositório, gravada na config **local** do repo (`git config user.name/user.email`). Os commits das metas 1 e 2 foram reautorados para ela antes do push. Mantém o trailer `Co-Authored-By: Claude` nas mensagens.
+- **Identidade dos commits:** `KyowsAccount` (e-mail na config local do git), a mesma do commit inicial do repositório, gravada na config **local** do repo (`git config user.name/user.email`). Os commits das metas 1 e 2 foram reautorados para ela antes do push. Mantém o trailer `Co-Authored-By: Claude` nas mensagens.
 - Licença do juiz: o usuário respondeu "tanto faz" (não sabe a diferença); ficou a `cozy-chess` (MIT, igual ao repositório). Explicação simples: MIT = qualquer um usa e modifica se mantiver o aviso; GPL = tudo que distribuir junto também tem que ser GPL.
 - Responder em português.
 
-## Skills aprovadas
+### Skills aprovadas
 - `superpowers:verification-before-completion`: antes de qualquer "passou/pronto", rodar o comando e mostrar a saída nova.
 - `superpowers:systematic-debugging`: só se um perft divergir (usar o `divide`).
 - Descartadas: `brainstorming`, `writing-plans`, TDD (as duas), `ponytail`. `scientific-coding` pode valer na meta 5 (testes A/B com estatística): pedir aval de novo lá.
@@ -232,7 +531,7 @@ Criar do zero uma chess engine própria que jogue partidas e analise posições,
 - Plugins: nenhum. Sem subagentes, a menos que o usuário peça.
 - Advisor (Opus): consultar quando um perft resistir ao `divide`, antes de declarar cada meta pronta, e se uma abordagem não convergir.
 
-## Decisões de projeto
+### Decisões de projeto
 **Motor**
 - **Bitboards + geração de lances legais** (peças presas, xeque simples/duplo e en passant sem fazer/desfazer cada lance). Contagem em bloco na última camada do perft.
 - **Ataques deslizantes por raios** (técnica clássica), em `bitboard.h`. Candidata da meta 5: magic bitboards gerados por nós.
@@ -265,7 +564,7 @@ Criar do zero uma chess engine própria que jogue partidas e analise posições,
 - Cada par de jogos usa a mesma abertura aleatória (semente) com as cores trocadas.
 - Encerramentos: mate, afogamento, 50 lances, tripla repetição, material insuficiente (só K×K, K+cavalo×K, K+bispo×K), limite de lances.
 
-## Como compilar e testar
+### Como compilar e testar
 ```bash
 scripts/verify.sh        # tudo, ~1 min: motor, WebAssembly, app no navegador, ferramenta Rust, juiz e verificador de análise (e as provas de que reprovam motores falsos)
 ```
@@ -302,7 +601,7 @@ TSAN_OPTIONS="halt_on_error=1 log_path=/tmp/tsan" tools/target/release/chess-too
 ls /tmp/tsan.*    # nenhum arquivo = nenhuma corrida (a ferramenta descarta o stderr do motor, por isso o log vai para arquivo)
 ```
 
-## Estrutura
+### Estrutura
 ```
 engine/CMakeLists.txt
 engine/src/{types.h, bitboard.{h,cpp}, position.{h,cpp}, movegen.{h,cpp}, perft.{h,cpp},
@@ -317,7 +616,7 @@ app/test/{helpers.cjs, book.test.cjs, labels.test.cjs, e2e.cjs}
 scripts/{verify.sh, build_version.sh}
 ```
 
-## Resultado da meta 1 (saída real, Release, uma thread só)
+### Resultado da meta 1 (saída real, Release, uma thread só)
 | Posição | Prof. | Nós | Tempo |
 |---|---|---|---|
 | Início | 5 | 4.865.609 | ~30 ms |
@@ -326,7 +625,7 @@ scripts/{verify.sh, build_version.sh}
 
 Além disso passam 36 casos de referência (Kiwipete d5, posições 3–6, posição espelhada): en passant, roque, promoções.
 
-## Resultado da meta 2 (2026-12-08)
+### Resultado da meta 2 (2026-12-08)
 Testes do motor: 3/3 no `ctest` (perft sem regressão), 11 verificações táticas/UCI (mate em 1, mate do pastor, dama pendurada, `bestmove 0000` em mate e afogamento, recusa de lance ilegal, `go wtime` rápido). Juiz Rust: 7 testes unitários e prova de que reprova 4 tipos de motor defeituoso.
 
 Partidas reais do motor contra si mesmo (aberturas aleatórias de 6 meios-lances, **uma abertura diferente por partida**), **300 partidas, todas distintas, 0 lances ilegais, 0 estouros de tempo, 0 travadas/quedas**, com o juiz cobrando o relógio em microssegundos:
@@ -345,7 +644,7 @@ Nenhuma partida chegou ao limite de 500 meios-lances. As menores partidas (9 a 2
 
 Limitações conhecidas: em 300+0 mais da metade das partidas acaba em tripla repetição (o motor joga raso quando o relógio quase acaba e ainda **não vê repetições na busca**); a força é baixa por projeto (base simples); "partidas contra si" não medem força.
 
-## Resultado da meta 3 (2026-12-08)
+### Resultado da meta 3 (2026-12-08)
 - **Busca idêntica depois da refatoração:** com MultiPV=1 o lance e o número de nós nas 6 posições do baseline são exatamente os de antes de mexer (ex.: posição inicial d7 = 2.644.798 nós).
 - **`check-analysis`: 12/12 cenários** (motor real, juiz independente): `stop` respondeu em ~0,5 ms, `isready` em ~0,5 ms com a busca rodando, 100 ciclos de corrida com 1 `bestmove` legal por `go`, MultiPV com linhas distintas, legais, em ordem de pontuação e `bestmove` = linha 1.
 - **O verificador reprova 7 defeitos** em motores falsos (responde antes do `stop`, ignora o `stop`, `stop` lento, PV ilegal, `bestmove` duplicado, `isready` bloqueado, MultiPV com linhas repetidas). Ao testar isso foi achada e corrigida uma **lacuna do próprio verificador**: ele parava de ler no primeiro `bestmove` e não via um segundo.
@@ -353,7 +652,7 @@ Limitações conhecidas: em 300+0 mais da metade das partidas acaba em tripla re
 - **Regressão em partidas** (300 partidas distintas, 0 ilegais, 0 estouros, 0 travadas): 300+0 semente 100: menor sobra 40,8 ms (mate 47, repetição 52, material 1); 300+0 semente 5000: 29,7 ms (mate 46, afogamento 2, repetição 51, material 1); 1000+20 semente 200: 67,8 ms (mate 55, repetição 45). **Sobre a sobra mínima em 300+0:** nesta rodada deu 40,8 e 29,7 ms, contra 49,0 e 48,1 ms na meta 2. Medido de novo no mesmo dia com o motor antigo (commit `b7bcfb2`, sem thread) e o novo: antigo 37,0 e 47,0 ms, novo 39,8 e 34,6 ms. As faixas se sobrepõem, então **a diferença não se distingue do ruído entre rodadas** (varia ~10–15 ms); não há causa identificada nem custo comprovado da thread. Se um dia estourar nesse controle extremo, meça antes de culpar algo (por exemplo, cronometrar muitos `go depth 1` no motor antigo e no novo).
 - **Pontos não cobertos:** `go ponder`, `searchmoves`, `go nodes`, `go mate` e `UCI_AnalyseMode` não existem; `info` só sai ao fim de cada iteração (sem `currmove`/`nps` periódico); sem opção `Hash` (não há tabela de transposição).
 
-## Resultado da meta 4 (2026-12-08)
+### Resultado da meta 4 (2026-12-08)
 **Verificações de que a ferramenta mede direito** (versão atual do motor, 1000+20 ms, aberturas por semente):
 | Verificação | Resultado | Esperado |
 |---|---|---|
@@ -396,7 +695,7 @@ Limitações conhecidas: em 300+0 mais da metade das partidas acaba em tripla re
 - **Escada** (30 partidas cada, sementes iguais): 1500 → 86,7% (Elo +325); 1700 → 61,7% (+83); 1800 → 40,0% (−70); 2000 → 23,3% (−207); 2200 → 26,7% (−176). O ponto de 50% fica perto de 1750.
 - **Rodada principal:** `UCI_Elo=1750`, 2000+30, semente 1000, 100 partidas (99 distintas): **+38 =16 −46, placar 46,0%, diferença de Elo −28 [−92 a +34], chance de o motor ser melhor 19,1%**; 84 mates e 16 repetições; **0 falhas de qualquer lado**; PGN válido pelo python-chess; menor sobra de relógio 68,4 ms. Ou seja, o motor está **aproximadamente no nível 1750 do Stockfish 19 limitado** (incerteza de ±60 Elo). O Elo é a escala do próprio Stockfish, aproximada.
 
-## App de jogo (`app/`)
+### App de jogo (`app/`)
 **O que é:** `app/xadrez.html`, **um único arquivo** (~384 KB) com página, estilos, scripts e o motor em WebAssembly (base64). Abre com dois cliques, sem instalar nada e sem internet. O usuário joga contra o motor (cinco níveis) e o motor rotula todos os lances, os dois lados.
 
 **Reconstruir (obrigatório antes de commitar qualquer mudança em `app/src/` ou em `engine/`, porque o `xadrez.html` é versionado):**
@@ -425,10 +724,10 @@ engine/wasm/build.sh && python3 app/build.py     # o verify.sh faz isso
 
 **Não coberto / limites:** testado **só no Chromium**; Firefox e Safari não. Não há exportar PGN, carregar FEN, dica de lance, som nem jogar pelo teclado (só navegar nos lances com as setas). A rotulagem de um lance leva ~0,2–1 s.
 
-## Ambiente
+### Ambiente
 g++ 13.3, clang 18 (e `wasm-ld`), CMake 3.28, Ninja, cargo/rustc 1.97, Python 3.13, Node 22 com Playwright e Chromium. Stockfish 16 por `apt` (`/usr/games/stockfish`; opções `Threads`, `Hash`, `Move Overhead`, `Skill Level`, `UCI_LimitStrength`, `UCI_Elo` 1320–3190) e Stockfish 19 compilado (ver "O que some quando o container é reciclado"). cutechess-cli não é necessário. Não há `CLAUDE.md`.
 
-## Próximo passo
+### Próximo passo
 1. **Perguntar ao usuário se quer pull request ou merge das mudanças novas da branch de trabalho para a `main`.** Não abrir sem pedido. **Metas de uso (pequenas, só se o usuário quiser):** (a) binários prontos em GitHub Releases, para quem não quer compilar (ação pública: pedir antes); (b) conferir a compilação do motor no Windows e no macOS (hoje só Linux está testado; o motor usa `__builtin_*` do GCC/Clang, então MSVC não serve); (c) testar o motor em uma interface UCI gráfica (Cute Chess), nunca feito; no Windows, um binário compilado no WSL talvez não abra direto numa interface do Windows (não verificado).
 2. **Meta 5 (melhorias de força, uma por vez):** cada mudança só fica se ganhar nas partidas entre a versão nova e a anterior (`build_version.sh` + `play`). Faltam **SPRT** (parar quando houver evidência) e **estatística pentanomial** (respeita o pareamento das aberturas). Regravar `search_baseline.txt` com `--record` a cada mudança proposital da busca, **e reconstruir o app** (`engine/wasm/build.sh && python3 app/build.py`), porque o `test_wasm.mjs` compara com esse baseline. Começar pela **tabela de transposição**: além de força, ela acelera a análise do app e permitiria rotular em profundidade maior. A skill `scientific-coding` pode valer: pedir aval. Candidatos na lista em "Decisões de projeto". Consultar o advisor antes de começar.
 3. **Só se o usuário pedir, melhorias do app:** exportar PGN, carregar FEN, dica de lance, testar em Firefox e Safari, publicar como página (GitHub Pages), medir a força real de cada nível.
