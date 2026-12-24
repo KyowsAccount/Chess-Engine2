@@ -10,13 +10,13 @@ Passagem de bastão entre sessões. Leia este arquivo antes de continuar; não r
 ### Estado atual (enviado ao GitHub e juntado na `main`; o site publicado NÃO mudou)
 - **Aprofundamento pronto:** `app/src/deepen.js` (começa 0,4 s depois de a posição parar; chamadas de até 2 s, descanso igual, teto de 12 s de cálculo por posição), ligado em `main.js`; `w_analyze` ganhou `keep_tt`; `same_root` não envelhece a tabela; `LABEL_DEPTH` 10 → 12; cabeçalho mostra "prof. N"; textos do site atualizados. O motor que joga não mudou (força dos níveis igual).
 - **Medido:** d18 na posição inicial em 1,5 s (Stockfish) e 4,8 s (Mapinguari); até uns 10 s numa abertura difícil.
-- **Testes vistos passando:** unitários 168/168, `test_wasm` 46/46, `ctest` 12/12, e2e 91 + 42 + 34 + 14 + 18 (`e2e_falhas`), axe limpo nos dois temas (axe rodado antes das peças novas).
+- **Testes vistos passando:** unitários 168/168, `test_wasm` 46/46, `ctest` 12/12, e2e 91 + 42 + 34 + 14 + 19 (`e2e_falhas`), axe limpo nos dois temas (axe rodado antes das peças novas).
 - **Brilhantes remedidos com a base 12:** WAC, melhor lance brilhante 46 → 100 de 300; 1.234 lances de partidas comuns: 0; Stockfish d18 confirma os 54 novos.
 - **Não testado:** celular real, consumo de bateria, Safari e Firefox.
 - **Selo escuro no cartão de explicação:** corrigido (`.why-head span:not(.badge)`).
 - **Exemplo da página inicial:** com a base 12, o app rotula 1.f3 do mate do tolo como Imprecisão (antes Excelente); `docs/index.html` atualizado. Se `LABEL_DEPTH` mudar, conferir esse exemplo.
 - **Peças e selos: APROVADOS e aplicados** em `app/src` (`pieces.svg`, `style.css`), `docs/index.html` e `docs/forca.html` (cópias dos símbolos), `docs/site.css` e `docs/heroi.js`; último lance com casas amarelas; pegada removida; capivara trocada por "??". `build/previa/` (fora do git) só guarda as capturas.
-- **Revisões:** `/code-review` e `/grill:roast` (`docs/grill-report-2026-12-24.md`): tudo tratado, inclusive os 7 baixos (tabela "Resultado dos 7"). Falhas provocadas em `app/test/e2e_falhas.cjs` (18 verificações, ~2 min). Pesquisa em `build/pesquisa/reports/` (fora do git).
+- **Revisões:** `/code-review` e `/grill:roast` (`docs/grill-report-2026-12-24.md`): tudo tratado, inclusive os 7 baixos (tabela "Resultado dos 7"). Falhas provocadas em `app/test/e2e_falhas.cjs` (19 verificações, ~2 min). Pesquisa em `build/pesquisa/reports/` (fora do git).
 - **GitHub Pages publica da branch `claude/fervent-hawking-q60ryq` (pasta `/docs`), não da `main`.** Publicar é decisão à parte e, antes, avisar na tela que os Elos de Forte e Máximo são da versão anterior.
 
 ### Próximo passo

@@ -121,6 +121,14 @@ async function deepAnalyze(p, depth, movetime) {
   } finally { clearTimeout(stuck); }
 }
 
+// Trocou quem analisa: o Worker fundo do outro não serve mais, libera a memória.
+function releaseDeep(before) {
+  if (primaryAnalyzer() === before) return;
+  const idle = before === 'stockfish' ? deepStockfish : deepMapinguari;
+  if (before === 'stockfish') deepStockfish = null; else deepMapinguari = null;
+  if (idle) idle.close();
+}
+
 const deepener = makeDeepener({
   analyze: deepAnalyze,
   hidden: () => document.hidden,
@@ -830,13 +838,8 @@ $('speed').onchange = () => { S.speed = +$('speed').value; };
 $('analysis-by').onchange = () => {
   const before = primaryAnalyzer(), gid = S.gid;
   S.analyzer = $('analysis-by').value; S.analyzerChosen = true;
-  if (primaryAnalyzer() !== before) {
-    // o Worker fundo do outro analisador não serve mais: libera a memória
-    const idle = before === 'stockfish' ? deepStockfish : deepMapinguari;
-    if (before === 'stockfish') deepStockfish = null; else deepMapinguari = null;
-    if (idle) idle.close();
-    for (const ply of S.plies) ply.label = null;
-  }
+  releaseDeep(before);
+  if (primaryAnalyzer() !== before) for (const ply of S.plies) ply.label = null;
   render(); updateEval();
   if (primaryAnalyzer() !== before) for (const ply of S.plies) labelLater(ply, gid);
 };
@@ -882,7 +885,9 @@ async function loadGame(sum, orientation = 'w') {
   S.orientation = orientation; S.thinking = false; S.selected = null; S.drag = null; S.over = null; S.opening = ''; S.evalWhite = 0.5; S.evalText = '';
   const fen0 = gameSetup({ tags: { FEN: sum.fen || '' } }).fen;
   S.fens = [fen0]; S.plies = []; S.view = 0; clearDraw();
+  const before = primaryAnalyzer();
   if (S.sf && !S.analyzerChosen) { S.analyzer = 'stockfish'; $('analysis-by').value = 'stockfish'; }
+  releaseDeep(before);
   restartAnalysis(); deepLines.clear(); deepener.look(null);
   $('promo').hidden = true;
   setLegal([]); render();

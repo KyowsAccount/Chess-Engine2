@@ -73,6 +73,12 @@ const server = http.createServer((req, res) => {
   await analyzeBy('stockfish');
   check('voltou para o Stockfish: o Mapinguari fundo é liberado', await page.evaluate(() => deepMapinguari === null));
   check('e o Stockfish continua aprofundando', await deeper());
+  // ao abrir uma partida o site passa sozinho para o Stockfish, sem ninguém mexer no seletor
+  await fresh('mapinguari'); await free(); await move('b1a3');
+  const had = await until(() => deepMapinguari !== null && S.evalDepth >= 13, 40000);
+  await page.evaluate(() => { S.analyzerChosen = false; loadGame({ sans: ['e4', 'e5'], fonte: 'PGN', resultado: '*', brancas: { nome: 'Brancas' }, pretas: { nome: 'Pretas' } }); });
+  await pause(500);
+  check('abrir uma partida libera o Mapinguari fundo', had && await page.evaluate(() => primaryAnalyzer() === 'stockfish' && deepMapinguari === null));
 
   // 4) motor sem lance (ou que dá erro): não fica "pensando" para sempre
   await fresh('mapinguari');
