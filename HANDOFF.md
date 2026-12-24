@@ -14,11 +14,11 @@ Atualizado em 2026-12-24.
 ## 2. Estado atual
 
 - **No ar:** `37ad581` (branch `claude/fervent-hawking-q60ryq`, pasta `/docs`). Para voltar atrás: `d5cdebf`. O que veio depois (abaixo) ainda não está no ar.
-- **Branch de trabalho:** `mapinguari-v2/fases-3-4-6`. Juntada na `main` até `0bc24c2`; os commits seguintes são só locais.
+- **Branch de trabalho:** `mapinguari-v2/fases-3-4-6`. Juntada na `main` até `0bc24c2`; os commits seguintes estão no GitHub só na branch de trabalho (fora da `main` e do site).
 - **Motor:** avaliação por rede NNUE `g1` embutida no executável (≈ 2730 ±43 na escala `UCI_Elo` do Stockfish 19, medida com a busca daquela data).
 - **Site:** 10 níveis do Mapinguari (490 a 2810) e, só no site, níveis do Stockfish 19 lite (2000 a 3070 e sem limite); análise que sobe de 12 a 18 com a posição parada; rótulos; importação de PGN, Lichess e Chess.com; explorador e armadilhas; tema claro e escuro.
 - **Elos de Forte (2680) e Máximo (2810) são de uma versão anterior** (o uso do tempo mudou, e agora eles também pensam na vez do adversário). A tela avisa. O usuário decidiu não remedir.
-- **Só local, sem push e sem publicar (24/12, parte 3):** (a) rótulos sem fila atrás do lance do motor; (b) Forte, Máximo e Stockfish sem limite pensam na vez do adversário; (c) o olho não se sobrepõe mais ao texto nem pula entre um lance e outro; (d) itens 1 a 6 da auditoria de Safari e celular.
+- **Na branch de trabalho, fora da `main` e do site (24/12, parte 3):** (a) rótulos sem fila atrás do lance do motor; (b) Forte, Máximo e Stockfish sem limite pensam na vez do adversário; (c) o olho não se sobrepõe mais ao texto nem pula entre um lance e outro; (d) itens 1 a 6 da auditoria de Safari e celular.
 - **Plano das próximas fases:** [PLANO.md](PLANO.md) (1: o motor fazer as táticas e se defender delas; 2: livro de aberturas com contra-ataques e variedade; 3: Brilhante; 4: níveis). Nada começado; espera o usuário.
 - **Máquina:** Ryzen 5 5600X (6 núcleos, 12 threads), 16 GB, Windows 11.
 - **Faxina de 2026-12-24:** apagados os 4 zips de instalação em `%USERPROFILE%\Tools\_dl` (conteúdo idêntico, por CRC, ao já extraído). `build/verifica` (47 MB, fora do git) foi **mantida**: o `ex.tsv` dela é a entrada de `tools/lichess/armadilhas.mjs` e `montar.mjs`, e os dados de origem não estão mais neste PC.
@@ -67,7 +67,7 @@ Sem gradiente de enfeite, brilho colorido, emoji, caixa alta espaçada, itálico
 
 ## 3. Próximo passo e pendências
 
-**Próximo:** o usuário (1) decidir sobre o push da branch e a publicação, (2) dizer em qual nível viu o cavalo sacrificado à toa e mandar o PGN, se tiver, e (3) aprovar ou mudar o [PLANO.md](PLANO.md). Depois: fase 1 do plano, passo A (medir ataque e defesa por tema com os problemas do Lichess). O usuário quer as táticas **no motor**, não um aviso na tela.
+**Próximo:** o usuário (1) decidir sobre publicar o site e juntar na `main`, (2) dizer em qual nível viu o cavalo sacrificado à toa e mandar o PGN, se tiver, e (3) aprovar ou mudar o [PLANO.md](PLANO.md). Depois: fase 1 do plano, passo A (medir ataque e defesa por tema com os problemas do Lichess). O usuário quer as táticas **no motor**, não um aviso na tela.
 
 **Anotado a pedido do usuário, sem fazer:**
 - Níveis pensarem mais quando o melhor lance fica mudando (exige remedir o Elo).
