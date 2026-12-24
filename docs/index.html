@@ -285,8 +285,8 @@
           <tr><th scope="row">Amador</th><td>ao acaso em 5,5% dos lances</td><td class="num">1180 ±90, estimado</td></tr>
           <tr><th scope="row">Casual</th><td>profundidade 3, escolhendo entre até 3 lances perto do melhor</td><td class="num">1460 ±70</td></tr>
           <tr><th scope="row">Avançado</th><td>profundidade 6</td><td class="num">1830 ±60</td></tr>
-          <tr><th scope="row">Forte</th><td>pensa até 0,9 s por lance</td><td class="num">2680 ±130</td></tr>
-          <tr><th scope="row">Máximo</th><td>pensa cerca de 2,8 s por lance</td><td class="num">2810 ±130</td></tr>
+          <tr><th scope="row">Forte</th><td>pensa até 0,9 s por lance</td><td class="num">2680 ±130,<br>versão anterior</td></tr>
+          <tr><th scope="row">Máximo</th><td>pensa cerca de 2,8 s por lance</td><td class="num">2810 ±130,<br>versão anterior</td></tr>
         </tbody>
       </table>
     </div>
@@ -307,7 +307,7 @@
     </div>
     <p><strong>Como ler esses números.</strong> O Elo é a escala do Stockfish 19, que ele diz ser parecida com a do CCRL (de motores). Não é a da FIDE nem a do chess.com, e os nomes de títulos são só referência: um número aqui e o mesmo número de um jogador de verdade não são comparáveis. Cada margem é o intervalo de 95% da medida.</p>
     <ul>
-      <li><strong>Do Casual ao Máximo:</strong> medidos com o motor atual do site (com a rede neural), jogados pelo mesmo código e pelo WebAssembly do app, contra o Stockfish 19 limitado: o Casual com 100 partidas contra o 1400, o Avançado com 100 contra o 1800, o Forte com 30 contra o 2800 e o Máximo com 30 contra o 2900. Forte e Máximo têm poucas partidas (margem de ±130), e as margens deles se sobrepõem entre si e com as dos níveis Grande Mestre e Super Grande Mestre do Stockfish lite (estimados), então a ordem entre eles não é garantida. Os dois jogam por tempo, medidos num Ryzen 5 5600X com 4 partidas em paralelo: num aparelho mais lento, jogam menos.</li>
+      <li><strong>Do Casual ao Máximo:</strong> medidos com o motor do site (com a rede neural), jogados pelo mesmo código e pelo WebAssembly do app, contra o Stockfish 19 limitado: o Casual com 100 partidas contra o 1400, o Avançado com 100 contra o 1800, o Forte com 30 contra o 2800 e o Máximo com 30 contra o 2900. Forte e Máximo têm poucas partidas (margem de ±130), e as margens deles se sobrepõem entre si e com as dos níveis Grande Mestre e Super Grande Mestre do Stockfish lite (estimados), então a ordem entre eles não é garantida. Os dois jogam por tempo, medidos num Ryzen 5 5600X com 4 partidas em paralelo: num aparelho mais lento, jogam menos. Depois dessas medidas o uso do tempo mudou, e o Forte e o Máximo não foram medidos de novo: os números deles são da versão anterior. Os níveis de profundidade fixa quase não mudaram.</li>
       <li><strong>Abaixo do Casual:</strong> o Stockfish não aceita ser limitado abaixo de 1320, então não há régua. Cada degrau jogou 200 partidas contra o vizinho de cima, a partir do Casual. Por isso a margem cresce degrau a degrau (de ±90 a ±130) e os números saem marcados como estimados. A chance de jogar ao acaso de cada degrau não foi recalibrada para o motor atual, então todos subiram em relação à medida anterior.</li>
       <li><strong>Stockfish do site:</strong> a versão lite tem uma rede neural pequena e joga uns 95 Elo abaixo do número do próprio <code>UCI_Elo</code> (medido em 2200, 2800 e 3190, 60 partidas cada). Cada nível usa o limite do alvo mais 95. Duas conferências diretas ficaram dentro de ±100, mas uma delas (o nível de 2200, que mediu uns 2120) ficou no limite de baixo e não confirmou a compensação por inteiro. O Monstro, no teto de 3190, vale o que o lite mede ali. Sem limite, o lite faz 80% contra o 3190 do Stockfish completo, mais do que a faixa em que a medida é confiável, então só dizemos que passa de 3190.</li>
       <li><strong>Não medido:</strong> o nível Personalizado, o lite no navegador (só em Node), e qualquer nível contra humanos.</li>
@@ -403,9 +403,9 @@ tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --
     </div>
     <p>Mais 36 casos de referência cobrem en passant, roque e promoções. O comando <code>scripts/verify.sh</code> roda tudo em cerca de um minuto:</p>
     <ul>
-      <li>40 verificações do motor em WebAssembly, que precisa dar o mesmo lance e os mesmos nós que o nativo.</li>
-      <li>11 do livro de aberturas e 51 dos rótulos.</li>
-      <li>33 dos níveis: a escolha do lance, o erro sorteado dos degraus fracos, o nível personalizado, o Elo de cada nível e o adaptador que serve para medi-los.</li>
+      <li>46 verificações do motor em WebAssembly, que precisa dar o mesmo lance e os mesmos nós que o nativo.</li>
+      <li>11 do livro de aberturas e 58 dos rótulos.</li>
+      <li>34 dos níveis: a escolha do lance, o erro sorteado dos degraus fracos, o nível personalizado, o Elo de cada nível e o adaptador que serve para medi-los.</li>
       <li>91 no navegador, abrindo o app de verdade, jogando, desfazendo, virando o tabuleiro, promovendo, revendo a partida pelos botões, vendo o fim de partida (xeque-mate e empate), jogando no nível personalizado, pondo dois motores para jogar um contra o outro, baixando e copiando o PGN da partida (inclusive com a área de transferência recusada), desenhando setas e marcas com o botão direito e conferindo as setas verde e azul do melhor lance.</li>
       <li>29 do leitor e do escritor de PGN (inclusive a ida e volta com 150 partidas aleatórias, lidas de volta do PGN que o app exporta) e 26 da busca no Lichess e no Chess.com, com um <code>fetch</code> falso que confere cada pedido e cada tipo de erro.</li>
       <li>42 da análise de partidas no navegador, com as URLs das APIs interceptadas: PGN colado, Lichess, Chess.com, os erros (404, limite, sem rede), nome de jogador malicioso e o Stockfish como padrão no site.</li>

@@ -25,6 +25,7 @@ check('nível do Stockfish: grupo, sem livro, tempo por lance, UCI_Elo no limite
   doSf.length >= 5 && doSf.every(([, l]) => l.grupo === 'stockfish' && l.book === false && l.movetime > 0 && (l.uciElo ? l.uciElo >= 1320 && l.uciElo <= 3190 && l.elo.valor && l.elo.margem : !l.elo)), doSf.map(([k]) => k));
 check('nível do Stockfish compensa o lite (UCI_Elo do alvo + 95), menos o teto de 3190', doSf.filter(([, l]) => l.uciElo && l.uciElo < 3190).every(([, l]) => l.uciElo === l.elo.valor + 95), doSf.map(([k, l]) => [k, l.uciElo, l.elo && l.elo.valor]));
 check('Elo estimado aparece marcado', eloText({ elo: { valor: 500, margem: 190, estimado: true } }) === 'Elo ≈ 500 ±190 (estimado)');
+check('Forte e Máximo avisam que o Elo é de uma versão anterior; Avançado não', /versão anterior/.test(eloText(LEVELS.forte)) && /versão anterior/.test(eloText(LEVELS.maximo)) && !/versão anterior/.test(eloText(LEVELS.medio)));
 const legal = ['e2e4', 'd2d4', 'a2a3', 'h2h3'];
 const spy = () => { const calls = []; return { calls, analyze: async (...a) => { calls.push(a); return lines; } }; };
 (async () => {

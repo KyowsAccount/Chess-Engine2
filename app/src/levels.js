@@ -4,6 +4,7 @@
 // Um nível é uma configuração: { nome, desc, depth, movetime?, multipv, margin?, erro?, estilo?, book?, elo?, motor?, grupo? }.
 // `elo`: medido (tools/medicoes/niveis.md): { valor, margem } contra o Stockfish 19 limitado, { valor, margem, estimado: true }
 // quando veio de uma cadeia de partidas entre níveis (abaixo de 1320 o Stockfish não serve de régua), ou { abaixo }.
+// `anterior: true`: medido numa versão anterior do motor e não refeito depois que o nível mudou.
 // `erro`: chance de, em vez de buscar, jogar um lance legal ao acaso (é o que faz o nível errar como um iniciante).
 // `motor: 'stockfish'`: o lance vem do Stockfish do site (cfg.uciElo limita a força; sem uciElo, joga sem limite).
 //   estilo 'nivel' (padrão): busca na profundidade/tempo do nível e sorteia entre os lances até `margin` cp do melhor;
@@ -27,8 +28,8 @@ const LEVELS = {
   amador: { nome: 'Amador', desc: 'Joga ao acaso em 5,5% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.055, elo: { valor: 1180, margem: 90, estimado: true } },
   casual: { nome: 'Casual', desc: 'Vê as ameaças simples', ...CASUAL, elo: { valor: 1460, margem: 70 } },
   medio: { nome: 'Avançado', desc: 'Joga com cuidado', depth: 6, multipv: 1, elo: { valor: 1830, margem: 60 } },
-  forte: { nome: 'Forte', desc: 'Pensa até 1 segundo por lance', depth: 40, movetime: 900, multipv: 1, elo: { valor: 2680, margem: 130 } },
-  maximo: { nome: 'Máximo', desc: 'Pensa até 3 segundos por lance', depth: 40, movetime: 2800, multipv: 1, elo: { valor: 2810, margem: 130 } },
+  forte: { nome: 'Forte', desc: 'Pensa até 1 segundo por lance', depth: 40, movetime: 900, multipv: 1, elo: { valor: 2680, margem: 130, anterior: true } },
+  maximo: { nome: 'Máximo', desc: 'Pensa até 3 segundos por lance', depth: 40, movetime: 2800, multipv: 1, elo: { valor: 2810, margem: 130, anterior: true } },
   // Stockfish 19 lite do site (WebAssembly), limitado pelo UCI_Elo dele, 0,5 s por lance. O lite joga uns 95 Elo abaixo do número
   // do UCI_Elo (medido em 2200, 2800 e 3190: tools/medicoes/niveis.md), então cada nível usa o UCI_Elo do alvo + 95. O teto do
   // Stockfish é 3190, onde não dá para compensar: o Monstro vale o que o lite mede ali (≈3070). Os nomes são só referência aos
@@ -58,7 +59,7 @@ function customConfig(estilo, depth) {
 // Stockfish consegue ter, 1320: sem âncora para medir). O personalizado não foi medido.
 function eloText(cfg) {
   if (cfg.elo && cfg.elo.abaixo) return `abaixo de ${cfg.elo.abaixo}`;
-  if (cfg.elo) return `Elo ≈ ${cfg.elo.valor} ±${cfg.elo.margem}${cfg.elo.estimado ? ' (estimado)' : ''}`;
+  if (cfg.elo) return `Elo ≈ ${cfg.elo.valor} ±${cfg.elo.margem}${cfg.elo.estimado ? ' (estimado)' : ''}${cfg.elo.anterior ? ' (versão anterior)' : ''}`;
   return cfg.custom ? 'Elo não medido' : '';
 }
 
