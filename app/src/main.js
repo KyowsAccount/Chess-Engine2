@@ -835,3 +835,5 @@ $('dlg-import').addEventListener('close', () => { importToken++; });
 
 if (location.protocol.startsWith('http')) $('site-nav').hidden = false;  // o arquivo baixado não tem as outras páginas
 newGame('w', S.level);
+// Navegador sem as instruções vetoriais do WebAssembly não carrega o motor: dizer isso em vez de deixar o tabuleiro mudo.
+rules.ready.catch(() => { $('status').textContent = 'O motor não carregou neste navegador. Atualize-o: precisa de Safari 16.4, Chrome 91, Firefox 89 ou mais novo.'; });

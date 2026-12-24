@@ -285,22 +285,22 @@
     <p>Os limites são nossos, não copiados de nenhum site. Brilhante, Ótimo e Melhor só valem para lances que a própria análise do motor considerou, e retomar na casa do lance anterior nunca vale Ótimo. O rótulo é a opinião deste motor, que é bem mais fraco que o Stockfish. Por isso 1.f3 sai Excelente, e ainda não existe um exemplo real de Brilhante: o ramo foi testado só com posições montadas.</p>
 
     <h3>Os níveis do motor</h3>
-    <p>São dezessete níveis, do Iniciante I (cerca de 260 de Elo) ao Stockfish sem limite, mais o Personalizado. Os do Mapinguari funcionam sem internet. Os do Stockfish só existem aqui no site.</p>
+    <p>São dezessete níveis, do Iniciante I (cerca de 490 de Elo) ao Stockfish sem limite, mais o Personalizado. Os do Mapinguari funcionam sem internet. Os do Stockfish só existem aqui no site.</p>
     <div class="tabela">
       <table>
         <caption class="vh">Níveis do Mapinguari e o Elo de cada um</caption>
         <thead><tr><th scope="col">Nível</th><th scope="col">Como joga</th><th scope="col" class="num">Elo</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Iniciante I</th><td>joga ao acaso em 46% dos lances; nos outros, como o Casual</td><td class="num">260 ±150, estimado</td></tr>
-          <tr><th scope="row">Iniciante II</th><td>ao acaso em 32% dos lances</td><td class="num">490 ±140, estimado</td></tr>
-          <tr><th scope="row">Intermediário I</th><td>ao acaso em 22% dos lances</td><td class="num">690 ±130, estimado</td></tr>
-          <tr><th scope="row">Intermediário II</th><td>ao acaso em 12% dos lances</td><td class="num">940 ±110, estimado</td></tr>
-          <tr><th scope="row">Intermediário III</th><td>ao acaso em 8,5% dos lances</td><td class="num">1010 ±100, estimado</td></tr>
-          <tr><th scope="row">Amador</th><td>ao acaso em 5,5% dos lances</td><td class="num">1080 ±90, estimado</td></tr>
-          <tr><th scope="row">Casual</th><td>profundidade 3, escolhendo entre até 3 lances perto do melhor</td><td class="num">1330 ±70</td></tr>
-          <tr><th scope="row">Avançado</th><td>profundidade 5</td><td class="num">1810 ±110</td></tr>
-          <tr><th scope="row">Forte</th><td>pensa até 0,9 s por lance</td><td class="num">2180 ±110</td></tr>
-          <tr><th scope="row">Máximo</th><td>pensa cerca de 2,8 s por lance</td><td class="num">2200 ±120</td></tr>
+          <tr><th scope="row">Iniciante I</th><td>joga ao acaso em 46% dos lances; nos outros, como o Casual</td><td class="num">490 ±130, estimado</td></tr>
+          <tr><th scope="row">Iniciante II</th><td>ao acaso em 32% dos lances</td><td class="num">680 ±130, estimado</td></tr>
+          <tr><th scope="row">Intermediário I</th><td>ao acaso em 22% dos lances</td><td class="num">830 ±120, estimado</td></tr>
+          <tr><th scope="row">Intermediário II</th><td>ao acaso em 12% dos lances</td><td class="num">1020 ±110, estimado</td></tr>
+          <tr><th scope="row">Intermediário III</th><td>ao acaso em 8,5% dos lances</td><td class="num">1120 ±100, estimado</td></tr>
+          <tr><th scope="row">Amador</th><td>ao acaso em 5,5% dos lances</td><td class="num">1180 ±90, estimado</td></tr>
+          <tr><th scope="row">Casual</th><td>profundidade 3, escolhendo entre até 3 lances perto do melhor</td><td class="num">1460 ±70</td></tr>
+          <tr><th scope="row">Avançado</th><td>profundidade 6</td><td class="num">1830 ±60</td></tr>
+          <tr><th scope="row">Forte</th><td>pensa até 0,9 s por lance</td><td class="num">2680 ±130</td></tr>
+          <tr><th scope="row">Máximo</th><td>pensa cerca de 2,8 s por lance</td><td class="num">2810 ±130</td></tr>
         </tbody>
       </table>
     </div>
@@ -321,8 +321,8 @@
     </div>
     <p><strong>Como ler esses números.</strong> O Elo é a escala do Stockfish 19, que ele diz ser parecida com a do CCRL (de motores). Não é a da FIDE nem a do chess.com, e os nomes de títulos são só referência: um número aqui e o mesmo número de um jogador de verdade não são comparáveis. Cada margem é o intervalo de 95% da medida.</p>
     <ul>
-      <li><strong>Do Casual ao Máximo:</strong> medidos de novo com o motor atual (0.5), jogados pelo mesmo código e pelo WebAssembly do app: o Casual com 140 partidas contra o Stockfish 19 limitado em 1500 (duas rodadas, 40 e 100), o Avançado com 40 contra o 1800, o Forte e o Máximo com 40 contra o 2200. O Casual saiu uns 40 abaixo do número antigo, mesmo com a avaliação melhor: uma comparação direta de 200 partidas entre o motor novo e o antigo, nesse nível, dava +127, e as duas medidas não combinam por inteiro (uns 170 de diferença, uns 2 desvios), então o Casual é o número menos firme da tabela, e os degraus abaixo dele herdam isso. Forte e Máximo não se distinguem (2180 e 2200, margens de ±110), ficam no mesmo patamar do Mestre Nacional do Stockfish lite (2200, estimado; as margens se sobrepõem, então a ordem entre eles não é garantida) e jogam por tempo, medidos em 4 núcleos de um servidor: num aparelho mais lento, jogam menos.</li>
-      <li><strong>Abaixo do Casual:</strong> o Stockfish não aceita ser limitado abaixo de 1320, então não há régua. Cada degrau jogou 200 partidas contra o vizinho de cima, a partir do Casual. Por isso a margem cresce degrau a degrau (de ±90 a ±150) e os números saem marcados como estimados. Com a avaliação nova o Casual ficou mais forte que os degraus ao redor dele, e todos caíram de 70 a 110 Elo abaixo das metas (uns 250, 500, 700, 900 e 1000); a chance de jogar ao acaso de cada degrau foi recalibrada e a cadeia refeita: os cinco ficaram a menos de 40 Elo da meta na primeira tentativa. A conferência independente do antigo Iniciante (Fase 5) não foi repetida.</li>
+      <li><strong>Do Casual ao Máximo:</strong> medidos com o motor atual do site (com a rede neural), jogados pelo mesmo código e pelo WebAssembly do app, contra o Stockfish 19 limitado: o Casual com 100 partidas contra o 1400, o Avançado com 100 contra o 1800, o Forte com 30 contra o 2800 e o Máximo com 30 contra o 2900. Forte e Máximo têm poucas partidas (margem de ±130), e as margens deles se sobrepõem entre si e com as dos níveis Grande Mestre e Super Grande Mestre do Stockfish lite (estimados), então a ordem entre eles não é garantida. Os dois jogam por tempo, medidos num Ryzen 5 5600X com 4 partidas em paralelo: num aparelho mais lento, jogam menos.</li>
+      <li><strong>Abaixo do Casual:</strong> o Stockfish não aceita ser limitado abaixo de 1320, então não há régua. Cada degrau jogou 200 partidas contra o vizinho de cima, a partir do Casual. Por isso a margem cresce degrau a degrau (de ±90 a ±130) e os números saem marcados como estimados. A chance de jogar ao acaso de cada degrau não foi recalibrada para o motor atual, então todos subiram em relação à medida anterior.</li>
       <li><strong>Stockfish do site:</strong> a versão lite tem uma rede neural pequena e joga uns 95 Elo abaixo do número do próprio <code>UCI_Elo</code> (medido em 2200, 2800 e 3190, 60 partidas cada). Cada nível usa o limite do alvo mais 95. Duas conferências diretas ficaram dentro de ±100, mas uma delas (o nível de 2200, que mediu uns 2120) ficou no limite de baixo e não confirmou a compensação por inteiro. O Monstro, no teto de 3190, vale o que o lite mede ali. Sem limite, o lite faz 80% contra o 3190 do Stockfish completo, mais do que a faixa em que a medida é confiável, então só dizemos que passa de 3190.</li>
       <li><strong>Não medido:</strong> o nível Personalizado, o lite no navegador (só em Node), e qualquer nível contra humanos.</li>
     </ul>
@@ -443,7 +443,7 @@ tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --
           <tr><td>Análise contínua, <code>stop</code> e MultiPV</td><td class="estado-feita">feita</td></tr>
           <tr><td>Ferramenta em Rust: partidas entre versões e contra o Stockfish</td><td class="estado-feita">feita</td></tr>
           <tr><td>Melhorias de força, mantidas só se ganharem partidas</td><td>entraram: tabela de transposição, variação principal e repetição (+164 Elo), poda por lance nulo (+101), lances matadores e histórico (+107) e redução e poda de lances (+391); janelas de aspiração não foram tentadas. <a href="forca.html">Os intervalos</a></td></tr>
-          <tr><td>Rede neural própria para avaliar posições (NNUE)</td><td class="estado-feita">feita: +246 Elo contra a avaliação anterior. O motor deste site ainda não a usa</td></tr>
+          <tr><td>Rede neural própria para avaliar posições (NNUE)</td><td class="estado-feita">feita: +246 Elo contra a avaliação anterior no motor nativo. No navegador, com a mesma busca e 100 ms por lance, +149 (±41). O motor deste site já a usa</td></tr>
           <tr><td>App para jogar contra o motor, com rótulos nos lances</td><td class="estado-feita">feito</td></tr>
           <tr><td>Exportar a partida em PGN, setas e marcas no tabuleiro, setas do melhor lance na revisão</td><td class="estado-feita">feito</td></tr>
           <tr><td>Aprender com partidas reais (livro de aberturas feito de partidas do Lichess)</td><td>testado e <strong>não entrou</strong>: sete livros, nenhum ganhou de forma clara (os de Elo mais alto apontam para uns +15 Elo, mas são os melhores de seis, com o intervalo ainda incluindo o zero); as contagens ficam guardadas fora do motor, para usar se um dia a medida for clara</td></tr>
@@ -459,7 +459,7 @@ tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --
       <li>O binário estático em outra máquina.</li>
     </ul>
     <h3>Limites conhecidos do motor</h3>
-    <p>A base ainda é simples de propósito, para ter o que melhorar e medir. Com a tabela de transposição e a detecção de repetição, as partidas do motor contra si mesmo, com 1 s mais 20 ms por lance, terminaram em tripla repetição 13 vezes em 100 (semente 200); a versão anterior, nas mesmas condições, terminou 39 em 100 (as duas rodadas estão em <code>tools/medicoes/logs/</code>). O motor nativo ainda não tem janelas de aspiração. Com a rede neural, ele não vê o mate em 2 de Morphy, um zugzwang: passar a vez não perderia, então o atalho do lance nulo corta a linha. O motor deste site é o anterior, sem a busca nova e sem a rede. E o motor em WebAssembly, que o app e a análise usam, recebe só a posição (um FEN), não o histórico da partida: ele só enxerga repetição dentro da própria busca. O motor nativo recebe o histórico pelo comando <code>position … moves</code>.</p>
+    <p>A base ainda é simples de propósito, para ter o que melhorar e medir. Com a tabela de transposição e a detecção de repetição, as partidas do motor contra si mesmo, com 1 s mais 20 ms por lance, terminaram em tripla repetição 13 vezes em 100 (semente 200); a versão anterior, nas mesmas condições, terminou 39 em 100 (as duas rodadas estão em <code>tools/medicoes/logs/</code>). O motor nativo ainda não tem janelas de aspiração. Com a rede neural, ele não vê o mate em 2 de Morphy, um zugzwang: passar a vez não perderia, então o atalho do lance nulo corta a linha. O motor deste site usa a mesma busca e a mesma rede, compiladas para WebAssembly; para carregá-lo é preciso Chrome 91, Firefox 89, Safari 16.4 ou um navegador mais novo. E o motor em WebAssembly, que o app e a análise usam, recebe só a posição (um FEN), não o histórico da partida: ele só enxerga repetição dentro da própria busca. O motor nativo recebe o histórico pelo comando <code>position … moves</code>.</p>
   </section>
 
   <section id="repositorio">

@@ -199,3 +199,41 @@ Arquivos: `cadeia-<nível>-contra-<vizinho>-200p-s8000.log` (o elo do Amador é 
 **Motor nativo contra o Stockfish 19 limitado** (2000+30 ms, 100 partidas, semente 3000, `medir_nativo.sh`): SF 2000: +56 =3 −41, 57,5%, +53 (−14 a +123); SF 2100: +43 =6 −51, 46,0%, −28 (−96 a +38). Estimativa: **cerca de 2060 ±50** no motor 0.5, contra 1930 ±50 no 0.4. Logs: `nativo-sf2000-100p-tc2000+30-s3000.log` e `nativo-sf2100-100p-tc2000+30-s3000.log`. Combina com os +126 da comparação direta.
 
 **Atenção na escada.** O Forte (2180) e o Máximo (2200) ficaram **no mesmo patamar do Mestre Nacional** do Stockfish lite (2200 ±100, estimado) e acima do Especialista (2000): as margens se sobrepõem, então a ordem entre o Máximo e o Mestre Nacional não é garantida. Os níveis do Stockfish não foram remedidos (o Stockfish não mudou). O Personalizado continua sem Elo e nenhum nível foi medido contra humanos.
+
+## 7. Motor do site com a rede NNUE e a busca nova (2026-12-24): é o que o app mostra
+
+O `engine.wasm` passou a ter a rede e a busca nova (`5bc6c28`), então os níveis do Mapinguari foram remedidos. O Avançado foi para
+profundidade 6; o Forte e o Máximo continuam limitados por tempo (0,9 s e 2,8 s). Máquina: Ryzen 5 5600X, Windows 11, 4 partidas em
+paralelo, `medir_nivel_fastchess.sh`, livro `8moves_v3` em ordem aleatória e pareado, Stockfish 19 com `Threads=1`, `Hash=16`,
+`Move Overhead=20`. Zero estouros de tempo, lances ilegais ou quedas. Logs: `logs/rede-*.log`.
+
+**Casual para cima, contra o Stockfish 19 limitado.**
+
+| Nível | `UCI_Elo` | tc (s) | V E D | Placar | Diferença (95%) | No app |
+|---|---|---|---|---|---|---|
+| Casual | 1400 | 20+0,2 | +56 =5 −39 | 58,5% | +60 (±66) | ≈ 1460 ±70 |
+| Avançado | 1800 | 20+0,2 | +47 =15 −38 | 54,5% | +31 (±56) | ≈ 1830 ±60 |
+| Forte | 2800 | 30+3 | +6 =8 −16 | 33,3% | −120 (±125) | ≈ 2680 ±130 |
+| Máximo | 2900 | 30+3 | +6 =10 −14 | 36,7% | −95 (±125) | ≈ 2810 ±130 |
+
+O Casual soma 40 partidas de uma rodada interrompida com 60 da retomada (mesma configuração, salva pelo fastchess). Forte e Máximo
+ficaram com 30 partidas cada, e não as 40 das medidas anteriores, a pedido, para terminar antes.
+
+**Degraus abaixo do Casual** (200 partidas cada, 120+1, semente 8000; a margem acumulada soma em raiz quadrada).
+
+| Nível | Contra | V E D | Placar | Diferença (95%) | Elo acumulado | No app |
+|---|---|---|---|---|---|---|
+| Amador | Casual | +15 =37 −148 | 16,8% | −279 (±51) | 1181 ±84 | ≈ 1180 ±90 |
+| Intermediário III | Amador | +64 =36 −100 | 41,0% | −63 (±40) | 1118 ±93 | ≈ 1120 ±100 |
+| Intermediário II | Int. III | +60 =25 −115 | 36,3% | −98 (±47) | 1020 ±104 | ≈ 1020 ±110 |
+| Intermediário I | Int. II | +39 =24 −137 | 25,5% | −186 (±47) | 834 ±114 | ≈ 830 ±120 |
+| Iniciante II | Int. I | +38 =39 −123 | 28,8% | −158 (±43) | 676 ±122 | ≈ 680 ±130 |
+| Iniciante I | Iniciante II | +29 =42 −129 | 25,0% | −191 (±45) | 485 ±130 | ≈ 490 ±130 |
+
+**Ressalvas.**
+
+- O `erro` dos degraus **não** foi recalibrado: as metas antigas (uns 250, 500, 700, 900 e 1000) não valem mais, e o Iniciante I
+  subiu de uns 260 para uns 490.
+- Entre o Avançado (1830) e o Forte (2680) não há nível do Mapinguari.
+- Forte e Máximo se sobrepõem entre si e com o Grande Mestre e o Super Grande Mestre do Stockfish lite (2600 e 2800, estimados).
+  Os níveis do Stockfish não foram remedidos.

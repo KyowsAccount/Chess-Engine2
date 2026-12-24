@@ -1,0 +1,9 @@
+# 2026-12-24T06:32:20Z  casual x sf:1400, motor do site com a rede (commit a31e66c mais o levels.js da árvore)
+# 100 partidas (40 da rodada interrompida + retomada), tc 20+0.2, livro 8moves_v3.pgn, semente 3000, concorrencia 4
+estouros de tempo, lances ilegais ou quedas: 0
+Results of casual vs sf1400 (20+0.2, NULL - 1t, NULL - 16MB, 8moves_v3.pgn):
+Elo: 59.64 +/- 66.35, nElo: 63.24 +/- 68.10
+LOS: 96.56 %, DrawRatio: 46.00 %, PairsRatio: 1.70
+Games: 100, Wins: 56, Losses: 39, Draws: 5, Points: 58.5 (58.50 %)
+Ptnml(0-2): [6, 4, 23, 1, 16], WL/DD Ratio: inf
+--------------------------------------------------

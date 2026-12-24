@@ -36,4 +36,6 @@ python tools/nnue/train.py fit treino.npz mapinguari-g1.mnue --val val.npz --n 6
 
 SPRT `[0, 5]`, 8+0,08, contra a avaliação clássica no mesmo commit (`052c275`): **+246 ±35 Elo** em 426 partidas (305 V, 45 D, 76 E), aceito. Log: `tools/medicoes/logs/fase3-sprt-nnue-n64-052c275-contra-052c275-c4-tc8+0.08-s1.log`. O número é de partidas contra o próprio motor, que costumam exagerar a diferença contra outros adversários.
 
+O motor do site e do app (WebAssembly) usa esta mesma rede, embutida pelo `engine/wasm/build.sh`. Lá a conta usa as instruções vetoriais de 128 bits em vez das AVX2, e o ganho medido é menor: **+149 ±41** contra o mesmo motor sem a rede, 100 ms por lance, 200 partidas (`tools/medicoes/logs/fase3-wasm-simd-rede-contra-classica-100ms-s1.log`). Sem instruções vetoriais eram +58 ±37.
+
 Uma rede de 128 neurônios, com os mesmos dados, passou a decorar o treino depois da 5ª época e ficou atrás da de 64 no erro de validação.

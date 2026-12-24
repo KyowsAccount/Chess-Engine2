@@ -1,0 +1,9 @@
+# 2026-12-24T07:49:11Z  maximo x sf:2900, motor do site com a rede (commit a31e66c mais o levels.js da árvore)
+# 30 partidas, tc 30+3, livro 8moves_v3.pgn (ordem aleatória, pareada), semente 3000, concorrencia 4
+estouros de tempo, lances ilegais ou quedas: 0
+Results of maximo vs sf2900 (30+3, NULL - 1t, NULL - 16MB, 8moves_v3.pgn):
+Elo: -94.94 +/- 125.36, nElo: -104.17 +/- 124.33
+LOS: 5.03 %, DrawRatio: 33.33 %, PairsRatio: 0.43
+Games: 30, Wins: 6, Losses: 14, Draws: 10, Points: 11.0 (36.67 %)
+Ptnml(0-2): [5, 2, 5, 2, 1], WL/DD Ratio: 0.67
+--------------------------------------------------

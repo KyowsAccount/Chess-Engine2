@@ -116,7 +116,7 @@ Primeira rede própria, `(768 → 64)×2 → 1`, treinada com 10.075.842 posiç�
 |---|---|---|---|
 | `mapinguari-g1.mnue` contra a avaliação clássica | **+246 ±35 Elo**, LLR 2,95 em (−2,94; 2,94), 305 V, 45 D, 76 E, Ptnml [2, 7, 40, 57, 107], 0 estouros | 426 | **aceito (H1)** |
 
-Depois disso a rede virou a avaliação padrão do motor (`c40343a`), dentro do executável: `bench` 74.119 (`bench 13`: 1.987.736 nós). O motor do site continua com a clássica. Log do SPRT: `tools/medicoes/logs/fase3-sprt-nnue-n64-052c275-contra-052c275-c4-tc8+0.08-s1.log`. Na mesma máquina e posição, o motor busca 3,35 milhões de nós por segundo com a rede e 2,46 milhões sem (`bench 13`). O ganho medido é contra o próprio motor, e o ponto estimado de um SPRT que para cedo vem inflado.
+Depois disso a rede virou a avaliação padrão do motor (`c40343a`), dentro do executável: `bench` 74.119 (`bench 13`: 1.987.736 nós). O motor do site continuava com a clássica nessa data (passou a usar a rede em `5bc6c28`). Log do SPRT: `tools/medicoes/logs/fase3-sprt-nnue-n64-052c275-contra-052c275-c4-tc8+0.08-s1.log`. Na mesma máquina e posição, o motor busca 3,35 milhões de nós por segundo com a rede e 2,46 milhões sem (`bench 13`). O ganho medido é contra o próprio motor, e o ponto estimado de um SPRT que para cedo vem inflado.
 
 **Escada contra o Stockfish 19 com a rede (2026-12-23).** `c40343a`, nas condições da escada anterior (2+0,03, `8moves_v3`, 4 em paralelo, semente 11, 100 partidas por nível), 0 estouros. Logs: `tools/medicoes/logs/fase3-escada-sf19-{2700,2900}-2+0.03-s11.log`.
 
@@ -127,6 +127,8 @@ Depois disso a rede virou a avaliação padrão do motor (`c40343a`), dentro do 
 | **Combinado** (média ponderada pelo inverso da variância) | 200 partidas | | | **≈ 2730 ±43** |
 
 No mesmo nível 2700, o motor sem a rede fez 37,0% e este fez 51,5%: cerca de 100 pontos contra um adversário de fora, menos que os +246 contra si mesmo. A média sobe de ≈ 2600 para ≈ 2730, mas as duas escadas usaram níveis diferentes, então a comparação no 2700 é a mais direta.
+
+**Níveis do app com a rede (2026-12-24).** Remedidos com o motor do site (WebAssembly): o Máximo ficou em ≈ 2810 ±130 (30+3, 30 partidas). Não se compara direto com os ≈ 2730 acima, porque o relógio é outro. Tabela completa em `tools/medicoes/niveis.md`, seção 7.
 
 ## Fase 4: aprender com as pessoas (2026-12-23)
 

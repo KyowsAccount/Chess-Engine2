@@ -12,17 +12,16 @@ Pedido do usuário: fechar o que sobrou, construir as Fases 3 (rede NNUE) e 4 (a
 - **Fase 2 (busca):** pacote de 5 ideias aceito (+390,7 ±44,1); **M1 cumprido** (+564 ±115 contra `66cbe2f`); escada contra o Stockfish 19 sem a rede: ≈ 2600 ±46.
 - **Fase 3 (NNUE): M2 cumprido.** Rede `engine/nets/mapinguari-g1.mnue` ((768→64)x2→1, 10.075.842 posições): SPRT +246,5 ±34,7 em 426 partidas. É o **padrão**, dentro do executável (`c40343a`); `setoption name EvalFile value <empty>` volta à clássica. Escada com a rede: **≈ 2730 ±43** (`docs/elo.md`). `bench` 74.119 (clássica 70.062); `bench 13` 1.987.736 (clássica 1.987.419).
 - **Fase 4 não terminada:** explorador de aberturas e 18 armadilhas com dados reais (Stockfish 19 confirmou 16). A política humana (item b) **não foi começada**.
-- **Fase 6:** site e app remodelados, Lighthouse 100 nos dois temas, `e2e_site` 31/31. O usuário **não aprovou** (nem recusou) o visual. As capturas em `build/telas/` foram apagadas a pedido; refazer se ele quiser ver.
-- **Motor do site com a rede (parado em 2026-12-23 a pedido: CPU a 90 °C):** o `engine.wasm` com a rede e `-msimd128` está commitado (`5bc6c28`): +149 ±41 contra o mesmo motor sem a rede, 100 ms por lance. **O app commitado ainda embute o motor antigo.** Só no disco, sem commit: `levels.js` (Avançado profundidade 6; Forte e Máximo 40), `main.js` (aviso de navegador antigo), `app/xadrez.html` e `docs/jogar.html` reconstruídos, textos em `docs/index.html`, `docs/forca.html`, ADR 0005 e `engine/nets/README.md`. **Não commitar esses sem os Elos novos.**
+- **Fase 6:** site e app remodelados. Conferido em 2026-12-24: Lighthouse acessibilidade 100 nos dois temas, e2e (inclui 31/31 do site), nada sobra para o lado em 375 e 1440 px, uma partida inteira pelo teclado até o mate (curta: 6 meios-lances, sem promoção). **Falta só o usuário aprovar o visual** (ele pode abrir `docs/index.html` no navegador; não precisa de capturas). Capturas apagadas, inclusive 10 antigas e uma prévia da xilogravura que tinham ficado no TEMP.
+- **Motor do site com a rede: Elos remedidos em 2026-12-24** (`tools/medicoes/niveis.md`, seção 7): Ini I 490, Ini II 680, Int I 830, Int II 1020, Int III 1120, Amador 1180, Casual 1460, Avançado 1830, Forte 2680, Máximo 2810. App e site reconstruídos com o motor novo. Commitado e enviado para a branch em 2026-12-24. Testes: e2e 91/91, análise 42/42, site 31/31, Stockfish 14/14, `test_wasm` 40/40, Lighthouse acessibilidade 100 nas 3 páginas e 2 temas; `labels.test.cjs` 50/51 (ver erros em aberto).
 - **grill:roast:** `docs/grill-report-2026-12-23.md`. **code-review:** uma passada na branch antes do grill e outra na mudança da rede como padrão; consertos da segunda em `e0c8c1a` (o `eval` das ferramentas de Texel usava a rede; CPU sem AVX2 caía).
 - **Como testar:** `cmake --build build` e `ctest --test-dir build` (11/11). App: `node app/test/e2e_site.cjs` e `scripts/verify.sh` (a parte em Rust não roda aqui: sem `cargo`; a última rodada do resto foi antes de `c40343a`).
 
 ### Próximo passo
-Quando o usuário pedir para continuar (não rodar partidas sem ele pedir), falta para o site usar a rede:
-1. Medir Casual (contra SF 1400, 200 partidas, 25 min), Forte (SF 2800) e Máximo (SF 2900), 40 partidas cada, 30+3 (uns 40 min cada). Com `tools/medicoes/medir_nivel_fastchess.sh`; `CONCORRENCIA` 2 aquece menos e dobra o tempo. Placar fora de 25–75% pede outro adversário.
-2. Elos novos em `levels.js`, tabela do `docs/index.html` (inclusive "profundidade 6" e os dois itens de como foi medido), `niveis.md`, `elo.md`. Degraus já medidos com o motor novo (200 partidas cada, de cima para baixo): Amador −279 ±51 (contra Casual), Int III −63 ±40, Int II −98 ±47, Int I −186 ±47, Ini II −158 ±43, Ini I −191 ±45. Avançado: +31 ±56 contra SF 1800 (≈ 1830).
-3. `py app/build.py`, `test_wasm`, e2e e Lighthouse; commit e push.
-4. A pasta temporária (`Tools\mapinguari-temp`: Playwright, Node, navegadores) **foi apagada** em 2026-12-23 a pedido. As partidas não precisam dela; o passo 3 (e2e e Lighthouse) precisa instalar de novo, então perguntar antes. O `npm-cache` de 1,3 GB em `AppData\Local` já existia antes: não apagar.
+Esperar o usuário: aprovação do visual do site e o que ele decidir sobre:
+1. O rótulo errado na armadilha de Légal (abaixo): subir `LABEL_DEPTH` para 8 ou deixar.
+2. Recalibrar os degraus fracos (o Iniciante I subiu de 260 para 490) e o buraco entre Avançado (1830) e Forte (2680).
+A pasta temporária de testes (`C:\Users\ADM\Tools\mapinguari-temp`) foi criada e apagada de novo em 2026-12-24.
 Publicar o site **não** foi autorizado. A `main` já tem a rede e os registros para onde a página de força aponta.
 Pendentes: segunda geração da rede (o `datagen` ainda rotula com a clássica); política humana; busca de verificação no lance nulo (zugzwang); delta pruning, aspiração + IIR, buckets na TT, históricos de continuação e capturas, singulares, ProbCut, correction history, Lazy SMP (só com autorização); CI; teste do `datagen` no `ctest`; M3 (1.000 partidas contra Stockfish 2800); itens abertos do relatório do grill (o único `[HIGH]` aberto é a falta de CI; nenhum `[CRITICAL]`).
 
@@ -43,6 +42,7 @@ Pendentes: segunda geração da rede (o `datagen` ainda rotula com a clássica);
 
 ### Erros em aberto
 - Com a rede, o mate em 2 de Morphy (`kbK5/pp6/1P6/8/8/8/8/R7 w`) não aparece: zugzwang cortado pelo lance nulo (desligado, o mate aparece).
+- Rótulos com o motor novo: em 1.e4 e5 2.Cf3 d6 3.Bc4 Bg4 4.Cc3 g6 5.Cxe5 o melhor lance sai como "capivarada" nas profundidades 6 e 7; certo a partir de 8. `labels.test.cjs` falha nessa verificação.
 - `scripts/sanitizers.sh` não roda neste MinGW: `cannot find -lubsan`.
 
 ### Decisões
