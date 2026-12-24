@@ -7,20 +7,21 @@ Passagem de bastão entre sessões. Leia este arquivo antes de continuar; não r
 ### Objetivo
 (1) Com a posição parada (jogador pensando ou motor × motor), a análise sobe de 12 a 18, só com a aba visível, pouca CPU, num Worker próprio que não limpa a tabela; o lance bom é julgado pela análise funda, o resto pela base. (2) Peças e selos novos, inspirados no chess.com sem copiar e sem folclore: mostrar prévia e ESPERAR aprovação.
 
-### Estado atual (enviado ao GitHub e juntado na `main`; o site publicado NÃO mudou)
+### Estado atual (PUBLICADO no site em 2026-12-24; branch, `main` e Pages em `37ad581`)
 - **Aprofundamento pronto:** `app/src/deepen.js` (começa 0,4 s depois de a posição parar; chamadas de até 2 s, descanso igual, teto de 12 s de cálculo por posição), ligado em `main.js`; `w_analyze` ganhou `keep_tt`; `same_root` não envelhece a tabela; `LABEL_DEPTH` 10 → 12; cabeçalho mostra "prof. N"; textos do site atualizados. O motor que joga não mudou (força dos níveis igual).
 - **Medido:** d18 na posição inicial em 1,5 s (Stockfish) e 4,8 s (Mapinguari); até uns 10 s numa abertura difícil.
-- **Testes vistos passando:** unitários 168/168, `test_wasm` 46/46, `ctest` 12/12, e2e 91 + 42 + 34 + 14 + 19 (`e2e_falhas`), axe limpo nos dois temas (axe rodado antes das peças novas).
+- **Testes vistos passando:** unitários 169/169, `test_wasm` 46/46, `ctest` 12/12 (antes do aviso dos Elos), e2e 91 + 42 + 34 + 14 + 19 (`e2e_falhas`); depois do aviso rodaram de novo unitários, `test_wasm`, e2e 91, site 34 e Stockfish 14. Axe limpo nos dois temas, mas só antes das peças novas.
 - **Brilhantes remedidos com a base 12:** WAC, melhor lance brilhante 46 → 100 de 300; 1.234 lances de partidas comuns: 0; Stockfish d18 confirma os 54 novos.
 - **Não testado:** celular real, consumo de bateria, Safari e Firefox.
 - **Selo escuro no cartão de explicação:** corrigido (`.why-head span:not(.badge)`).
 - **Exemplo da página inicial:** com a base 12, o app rotula 1.f3 do mate do tolo como Imprecisão (antes Excelente); `docs/index.html` atualizado. Se `LABEL_DEPTH` mudar, conferir esse exemplo.
-- **Peças e selos: APROVADOS e aplicados** em `app/src` (`pieces.svg`, `style.css`), `docs/index.html` e `docs/forca.html` (cópias dos símbolos), `docs/site.css` e `docs/heroi.js`; último lance com casas amarelas; pegada removida; capivara trocada por "??". `build/previa/` (fora do git) só guarda as capturas.
+- **Peças e selos: APROVADOS e aplicados** em `app/src` (`pieces.svg`, `style.css`), `docs/index.html` e `docs/forca.html` (cópias dos símbolos), `docs/site.css` e `docs/heroi.js`; último lance com casas amarelas; pegada removida; capivara trocada por "??".
 - **Revisões:** `/code-review` e `/grill:roast` (`docs/grill-report-2026-12-24.md`): tudo tratado, inclusive os 7 baixos (tabela "Resultado dos 7"). Falhas provocadas em `app/test/e2e_falhas.cjs` (19 verificações, ~2 min). Pesquisa em `build/pesquisa/reports/` (fora do git).
-- **GitHub Pages publica da branch `claude/fervent-hawking-q60ryq` (pasta `/docs`), não da `main`.** Publicar é decisão à parte e, antes, avisar na tela que os Elos de Forte e Máximo são da versão anterior.
+- **GitHub Pages publica da branch `claude/fervent-hawking-q60ryq` (pasta `/docs`), não da `main`.** No ar: `37ad581`; o anterior era `d5cdebf` (para voltar atrás). Publicar = avanço simples dessa branch, depois conferir o build (`gh api .../pages/builds/latest`) e comparar os arquivos no ar com os do commit. Só quando o usuário pedir.
+- **Conferido no ar (Chrome com janela):** Forte e um nível Stockfish jogam, aprofunda, aviso dos Elos na lista e no cabeçalho, importação real do Lichess e do Chess.com, console sem erros, sem rolagem lateral em 360 px. No Chrome sem janela as duas importações são recusadas pelos sites (não é defeito do app).
 
 ### Próximo passo
-Só se o usuário pedir: publicar o site (levar `docs/` para a branch do Pages), com o aviso dos Elos antes.
+Nada pendente desta rodada. Oferecido e sem resposta: apagar os zips de instalação em `Tools\_dl` (126 MB) e a compilação de conferência `build/verifica` (47 MB).
 
 ### Decisões
 - "Guardar só os lances bons": no cache do app (as 2 melhores linhas), não na tabela de transposição (as refutações dos lances ruins são o que a deixa rápida).
@@ -41,7 +42,7 @@ Pedido do usuário: a faixa de lances e o Eval estouravam em partidas longas; re
 - **Busca (variante B): testada e TIRADA.** Na quiescência em xeque, buscar todas as defesas: WAC 282 → 285/300 (ruído), `bench` +16%, sem SPRT. O patch está em `build/variante-b.patch` (fora do git). Sem ela o nativo é idêntico ao commitado (`bench` 74119, `ctest` 12/12 com as referências originais). Achar sacrifícios JOGANDO não tem ganho medido; o que melhorou foi rotulá-los.
 - **Brilhantes:** sacrifício oferecido e recusado agora conta; exige peça (não só peões); `LABEL_DEPTH` 10. WAC: melhor lance brilhante 44 → 96 de 300; 1.234 lances de partidas comuns: 0 → 0; Stockfish d18 confirma 50 dos 52 novos. A armadilha de Légal está resolvida.
 - **Testes vistos passando (sem a variante B):** `ctest` 12/12, `test_wasm` 43/43, unitários 155/155 (labels 56), e2e 91/91, análise 42/42, site 34/34, Stockfish 14/14.
-- **Elos de Forte e Máximo desatualizados** (o tempo de busca mudou; os níveis por profundidade quase não mudam). Não publicar o site sem remedir ou avisar na tela.
+- **Elos de Forte e Máximo são da versão anterior** (o tempo de busca mudou; os níveis por profundidade quase não mudam). O site publicado avisa isso na tela (`anterior: true` em `levels.js`); tirar o aviso só depois de remedir.
 
 ### Próximo passo
 Ver a parte 2, acima. A pergunta sobre remedir os Elos foi respondida: sem análise de Elo.
