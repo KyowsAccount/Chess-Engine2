@@ -28,8 +28,10 @@
 
 #include "../src/bitboard.h"
 #include "../src/movegen.h"
+#include "../src/nnue.h"
 #include "../src/position.h"
 #include "../src/search.h"
+#include "rede_embutida.h"  // a mesma rede que vai dentro do motor (gerada pelo CMake)
 
 using namespace chess;
 
@@ -41,6 +43,8 @@ constexpr int SCORE_LIMIT = 3000;    // notas maiores não entram (inclui mates)
 constexpr int WIN_SCORE = 1500, WIN_PLIES = 4;        // vitória adjudicada
 constexpr int DRAW_SCORE = 10, DRAW_PLIES = 8, DRAW_FROM = 80;  // empate adjudicado
 constexpr int MAX_GAME_PLIES = 400;
+
+nnue::Network g_net;  // os rótulos saem da mesma avaliação do motor
 
 bool quiet_record(const Position& pos, const SearchResult& r) {
   return !pos.in_check() && !r.best.is_capture() && !r.best.is_promotion() && std::abs(r.score) < SCORE_LIMIT;
@@ -66,6 +70,7 @@ bool threefold(const Position& pos, const std::vector<uint64_t>& history) {
 bool play_game(std::mt19937_64& rng, uint64_t nodes, std::vector<std::string>& records, const char*& result) {
   Position pos;
   pos.set_fen(START_FEN);
+  pos.attach(&g_net);
   std::vector<uint64_t> history;
   StateInfo st;
   const int opening = RANDOM_PLIES + int(rng() % 2);
@@ -175,6 +180,7 @@ int cmd_label(const std::string& in_path, const std::string& out_path, uint64_t 
     ++read;
     Position pos;
     if (!pos.set_fen(line.substr(0, bar))) continue;
+    pos.attach(&g_net);
     MoveList list;
     generate_legal(pos, list);
     if (list.count == 0 || pos.insufficient_material()) continue;
@@ -428,6 +434,11 @@ uint64_t number(const char* text, uint64_t minimum = 1) {
 
 int main(int argc, char** argv) {
   init_bitboards();
+  const std::string erro = g_net.load_bytes(REDE_EMBUTIDA, sizeof(REDE_EMBUTIDA));
+  if (!erro.empty()) {
+    std::fprintf(stderr, "rede embutida: %s\n", erro.c_str());
+    return 1;
+  }
   const std::string mode = argc > 1 ? argv[1] : "";
   if (mode == "play" && argc >= 6)
     return cmd_play(argv[2], number(argv[3]), number(argv[4]), number(argv[5], 0), argc > 6 ? argv[6] : "sem cabecalho");
