@@ -410,6 +410,8 @@ input:checked + .opt small { color: var(--fundo); opacity: 0.8; }
   .top { gap: 12px; }
   .marca .olho { width: 36px; height: 24px; }
 }
+/* nas telas mais estreitas o topo não cabe com os dois botões; o tema continua nas Preferências */
+@media (max-width: 22rem) { #btn-tema { display: none; } }
 /* tela de toque: com menos de 16 px o iPhone dá zoom sozinho ao tocar no campo */
 @media (pointer: coarse) { input, select, textarea { font-size: 1rem !important; } }
 
@@ -571,7 +573,7 @@ input:checked + .opt small { color: var(--fundo); opacity: 0.8; }
     <fieldset>
       <legend>Tema</legend>
       <div class="choices cols">
-        <label><input type="radio" name="tema" value="auto"><span class="opt">Do aparelho</span></label>
+        <label><input type="radio" name="tema" value="auto"><span class="opt">Sistema</span></label>
         <label><input type="radio" name="tema" value="claro"><span class="opt">Claro</span></label>
         <label><input type="radio" name="tema" value="escuro"><span class="opt">Escuro</span></label>
       </div>
@@ -1708,8 +1710,8 @@ function parseInfo(line) {
 }
 
 class StockfishClient {
-  // handshakeMs: quanto esperar pelo "uciok" antes de desistir. Arquivo ausente e file:// falham na hora (onerror ou
-  // exceção); o prazo longo é para os 1,8 MB em rede lenta, que com 8 s faziam o Stockfish sumir do site.
+  // handshakeMs: quanto esperar pelo "uciok" antes de desistir. Sem o .js ou em file:// a falha vem na hora (onerror ou
+  // exceção); sem o .wasm só no fim do prazo. O prazo longo é para os 1,8 MB em rede lenta: com 8 s o Stockfish sumia.
   constructor(url = STOCKFISH_URL, handshakeMs = 90000) {
     this.url = url; this.handshakeMs = handshakeMs; this.generation = 0;
     this.start();
@@ -2368,7 +2370,7 @@ function renderStatus() {
     const done = S.plies.filter((p) => p.label).length, n = S.plies.length;
     text = !n ? (S.game.erro ? esc(S.game.erro) : 'Lendo a partida…')
       : (done < n ? `Analisando o lance ${done + 1} de ${n} (${analyzerLabel()})…` : `Análise pronta (${analyzerLabel()}). Percorra a partida com as setas ou clique num lance.`)
-      + (S.game.erro ? ` ${esc(S.game.erro)}` : '') + (!S.sf && done < n ? ' No site, o Stockfish dá uma análise mais forte.' : '');
+      + (S.game.erro ? ` ${esc(S.game.erro)}` : '') + (location.protocol === 'file:' && done < n ? ' No site, o Stockfish dá uma análise mais forte.' : '');
   } else if (!live()) text = `Revendo o lance ${S.view} de ${S.plies.length}. <button id="btn-live">Voltar à partida</button>`;
   else if (free && !S.over) text = `Vez d${turnOf(curFen()) === 'w' ? 'as brancas' : 'as pretas'}.`;
   else if (S.over) {

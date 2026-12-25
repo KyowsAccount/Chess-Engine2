@@ -571,7 +571,7 @@ function renderStatus() {
     const done = S.plies.filter((p) => p.label).length, n = S.plies.length;
     text = !n ? (S.game.erro ? esc(S.game.erro) : 'Lendo a partida…')
       : (done < n ? `Analisando o lance ${done + 1} de ${n} (${analyzerLabel()})…` : `Análise pronta (${analyzerLabel()}). Percorra a partida com as setas ou clique num lance.`)
-      + (S.game.erro ? ` ${esc(S.game.erro)}` : '') + (!S.sf && done < n ? ' No site, o Stockfish dá uma análise mais forte.' : '');
+      + (S.game.erro ? ` ${esc(S.game.erro)}` : '') + (location.protocol === 'file:' && done < n ? ' No site, o Stockfish dá uma análise mais forte.' : '');
   } else if (!live()) text = `Revendo o lance ${S.view} de ${S.plies.length}. <button id="btn-live">Voltar à partida</button>`;
   else if (free && !S.over) text = `Vez d${turnOf(curFen()) === 'w' ? 'as brancas' : 'as pretas'}.`;
   else if (S.over) {

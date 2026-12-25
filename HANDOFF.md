@@ -74,6 +74,10 @@ Sem gradiente de enfeite, brilho colorido, emoji, caixa alta espaçada, itálico
 
 **Próximo (o usuário já aprovou em 24/12, "pode começar a treinar"):** quando o SPRT acabar, gerar os dados com a rede atual e a busca nova (a base só se o SPRT mostrar a nova claramente pior): `tools/nnue/gerar.sh build/dados/rede2 10000000 3` (cerca de 12 h, pode interromper; exige árvore limpa), depois `tools/nnue/train.py prepare` e `fit` (PyTorch 2.14 cu126 na GT 1030; conferir se a pasta temporária dele ainda existe). Publicar as correções de 25/12 só com aval: `git push origin HEAD:claude/fervent-hawking-q60ryq`.
 
+**Antes de gerar os dados:** o plano de 24/12 promete um revisor (Opus) conferindo o desenho da rede; ainda não foi feito.
+
+**Resultado do SPRT:** se passar (há ganho), instalar o wasi-sdk (**pedir antes**), recompilar o motor do site, `test_wasm`, `py app/build.py` e publicar só com aval. Sem ganho: medir cada uma das quatro mudanças sozinha. **Ainda pedir:** o PGN da partida do cavalo; e se do Intermediário I para cima o motor deve parar de entregar peça de graça.
+
 **Depois:** folga de tempo quando a nota cai (só no site), guarda de mate na futility, rede nova treinada com posições táticas (horas).
 
 **Respondido em 24/12:** joga no Forte ou no Máximo (nesses níveis não há lance sorteado; o livro não entrega cavalo).
@@ -98,6 +102,7 @@ Sem gradiente de enfeite, brilho colorido, emoji, caixa alta espaçada, itálico
 - **Calor:** a CPU já chegou a 90 °C. Perguntar antes de rodada longa de partidas e rodar suítes uma de cada vez.
 - **Elo:** não quer análise de Elo ("demora demais").
 - **Visual:** quer identidade própria, sem cara de IA; peças e selos inspirados no chess.com sem copiar; nada do folclore do mapinguari neles. Mudança visual grande: mostrar prévia e **esperar aprovação**.
+- **A pegada:** o usuário gosta dela (25/12) e **não é para tirar**; é o padrão em Preferências. A nota "pegada removida" mais abaixo é histórico vencido.
 - **Advisor (Opus):** revisar decisões de arquitetura e o trabalho antes de declarar pronto. Subagentes só quando ele pedir.
 - **Código** (`CLAUDE.md`): dizer as suposições antes, o mínimo que resolve, mexer só no necessário, fechar com o que foi feito, o que foi conferido e o que falta.
 - `AGENTS.md` (não rastreado, não criado nestas sessões) não entra em commit sem pedido.

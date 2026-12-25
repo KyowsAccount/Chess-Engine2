@@ -25,8 +25,8 @@ function parseInfo(line) {
 }
 
 class StockfishClient {
-  // handshakeMs: quanto esperar pelo "uciok" antes de desistir. Arquivo ausente e file:// falham na hora (onerror ou
-  // exceção); o prazo longo é para os 1,8 MB em rede lenta, que com 8 s faziam o Stockfish sumir do site.
+  // handshakeMs: quanto esperar pelo "uciok" antes de desistir. Sem o .js ou em file:// a falha vem na hora (onerror ou
+  // exceção); sem o .wasm só no fim do prazo. O prazo longo é para os 1,8 MB em rede lenta: com 8 s o Stockfish sumia.
   constructor(url = STOCKFISH_URL, handshakeMs = 90000) {
     this.url = url; this.handshakeMs = handshakeMs; this.generation = 0;
     this.start();

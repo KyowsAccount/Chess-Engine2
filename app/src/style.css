@@ -307,6 +307,8 @@ input:checked + .opt small { color: var(--fundo); opacity: 0.8; }
   .top { gap: 12px; }
   .marca .olho { width: 36px; height: 24px; }
 }
+/* nas telas mais estreitas o topo não cabe com os dois botões; o tema continua nas Preferências */
+@media (max-width: 22rem) { #btn-tema { display: none; } }
 /* tela de toque: com menos de 16 px o iPhone dá zoom sozinho ao tocar no campo */
 @media (pointer: coarse) { input, select, textarea { font-size: 1rem !important; } }
 
