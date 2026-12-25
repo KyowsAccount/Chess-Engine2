@@ -24,14 +24,17 @@ const S = {
   selected: null, drag: null, thinking: false, over: null, animate: false,
   evalWhite: 0.5, evalText: '', opening: '', endAt: 0,
   mode: 'jogo', engines: {}, custom: null, paused: false, speed: 1000,  // modo 'jogo' (você contra o motor) ou 'motores'; engines[cor] = nível de cada lado
-  sf: false, analyzer: 'mapinguari', analyzerChosen: false,   // analyzerChosen: a pessoa mexeu no seletor (aí o app não troca para o Stockfish sozinho)
+  sf: null, analyzer: 'mapinguari', analyzerChosen: false,   // analyzerChosen: a pessoa mexeu no seletor (aí o app não troca para o Stockfish sozinho)
   draw: { arrows: [], marks: [], preview: null }, showBest: true,   // draw: o que a pessoa desenhou com o botão direito; showBest: setas do melhor lance na revisão
-  game: null,                                                    // modo 'analise': o resumo da partida carregada (nomes, fonte, resultado…)                                      // sf: o Stockfish do site está disponível; analyzer: quem avalia ('mapinguari', 'stockfish' ou 'ambos')
+  game: null,                                                    // modo 'analise': o resumo da partida carregada (nomes, fonte, resultado…)                                      // sf: o Stockfish do site (null carregando, true pronto, false não há); analyzer: quem avalia ('mapinguari', 'stockfish' ou 'ambos')
 };
 let cursor = '';  // a casa com o foco do teclado
 // Um nível do Stockfish salvo não vale ao abrir a página: o Stockfish ainda está carregando.
 try { const saved = JSON.parse(localStorage.getItem('xadrez') || '{}'); if (LEVELS[saved.level] && LEVELS[saved.level].motor !== 'stockfish') S.level = S.lastLevel = saved.level; } catch (e) { /* abrindo por arquivo: sem localStorage */ }
-sfAnalysis.ready.then((ok) => { S.sf = ok; $('analysis-row').hidden = !ok; });
+sfAnalysis.ready.then((ok) => {
+  S.sf = ok; $('analysis-row').hidden = !ok;
+  if ($('dlg').open) drawLevels(new FormData($('newform')).get('level'), $('eve-w').value, $('eve-b').value);  // aberto enquanto carregava
+});
 
 const turnOf = (fen) => fen.split(' ')[1];
 const curFen = () => S.fens[S.plies.length];
@@ -823,23 +826,27 @@ function syncDialog() {
   if (+depth.value > +depth.max) depth.value = depth.max;
   $('custom-depth-out').textContent = depth.value;
 }
-// Os níveis aparecem em grupos. O do Stockfish só existe onde o Stockfish carregou (no site).
+// Os níveis aparecem em grupos. O do Stockfish só existe onde o Stockfish carregou (no site); sem ele, a lista diz por quê.
 const GROUPS = [['mapinguari', 'Mapinguari'], ['stockfish', 'Stockfish 19 (só no site)']];
 const levelsIn = (g) => Object.entries(LEVELS).filter(([, l]) => (l.grupo || 'mapinguari') === g);
-$('btn-new').onclick = () => {
-  const marcado = S.level || S.lastLevel;
+const sfNote = () => (location.protocol === 'file:' ? 'Para jogar contra o Stockfish, abra o site. O arquivo baixado funciona sem internet e não inclui o Stockfish.'
+  : S.sf === null ? 'Carregando o Stockfish…' : 'O Stockfish não carregou. Confira a internet e recarregue a página.');
+function drawLevels(marcado, eveW, eveB) {
   const radio = ([id, l]) => `<label><input type="radio" name="level" value="${id}" ${id === marcado ? 'checked' : ''}><span class="opt">${l.nome}<small>${l.desc}${eloText(l) ? ' · ' + eloText(l) : ''}</small></span></label>`;
   $('levels').innerHTML = GROUPS.map(([g, titulo]) => `<p class="group">${titulo}</p>` + (g === 'stockfish' && !S.sf
-      ? '<p class="note">Para jogar contra o Stockfish, abra o site. O arquivo baixado funciona sem internet e não inclui o Stockfish.</p>'
+      ? `<p class="note">${sfNote()}</p>`
       : levelsIn(g).map(radio).join(''))).join('')
     + `<p class="group">Livre</p><label><input type="radio" name="level" value="custom" ${marcado === 'custom' ? 'checked' : ''}><span class="opt">Personalizado<small>Só os melhores lances, só os piores ou lances ao acaso</small></span></label>`;
   const optGroup = ([g, titulo]) => (g === 'stockfish' && !S.sf) || !levelsIn(g).length ? ''
     : `<optgroup label="${titulo}">${levelsIn(g).map(([id, l]) => `<option value="${id}">${l.nome}${eloText(l) ? ' (' + eloText(l) + ')' : ''}</option>`).join('')}</optgroup>`;
   const opts = GROUPS.map(optGroup).join('')
     + `<optgroup label="Estilos">${Object.entries(CUSTOM_STYLES).map(([k, v]) => `<option value="p:${k}">${v}</option>`).join('')}</optgroup>`;
-  $('eve-w').innerHTML = opts; $('eve-b').innerHTML = opts; $('eve-w').value = 'forte'; $('eve-b').value = 'medio';
-  $('custom-style').innerHTML = Object.entries(CUSTOM_STYLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  $('eve-w').innerHTML = opts; $('eve-b').innerHTML = opts; $('eve-w').value = eveW; $('eve-b').value = eveB;
   syncDialog();
+}
+$('btn-new').onclick = () => {
+  $('custom-style').innerHTML = Object.entries(CUSTOM_STYLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  drawLevels(S.level || S.lastLevel, 'forte', 'medio');
   $('dlg').showModal();
 };
 $('newform').addEventListener('change', syncDialog);

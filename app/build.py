@@ -40,9 +40,9 @@ html = read("index.html")
 html = (html.replace("{{TEMA}}", read("tema.js")).replace("{{CSS}}", base_css + "\n" + read("style.css")).replace("{{SYMBOLS}}", read("pieces.svg"))
             .replace("{{WASM}}", base64.b64encode(wasm).decode()).replace("{{JS}}", scripts))
 out = root / "xadrez.html"
-out.write_text(html, encoding="utf-8")
+out.write_text(html, encoding="utf-8", newline="\n")
 (root.parent / "docs").mkdir(exist_ok=True)
-(root.parent / "docs" / "jogar.html").write_text(html, encoding="utf-8")  # a página do GitHub Pages joga a mesma cópia
+(root.parent / "docs" / "jogar.html").write_text(html, encoding="utf-8", newline="\n")  # a página do GitHub Pages joga a mesma cópia
 # As outras páginas do site usam as mesmas cores, fontes e tema do app.
 for name in ("tokens.css", "tema.js"):
     shutil.copy(src / name, root.parent / "docs" / name)
