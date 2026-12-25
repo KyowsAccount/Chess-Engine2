@@ -41,6 +41,16 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
   check('o motor respondeu com um lance legal', p.length === 2 && /^[a-hNBRQKO]/.test(p[1].san), p);
   await shot('02-jogo');
 
+  // 1a) a pegada marca de onde veio o último lance; nas Preferências dá para trocar pelas casas pintadas
+  const pegadas = () => page.evaluate(() => [...document.querySelectorAll('#board .pegada')].filter((e) => getComputedStyle(e).display !== 'none').map((e) => e.parentElement.dataset.sq));
+  const marcar = async (valor) => { await page.click('#btn-prefs'); await page.click(`#prefsform input[value="${valor}"] + .opt`); await page.click('#prefsform button.primary'); };
+  const saiuDe = await page.evaluate(() => S.plies[S.plies.length - 1].uci.slice(0, 2));
+  check('a pegada fica na casa de onde saiu o último lance', (await pegadas()).join() === saiuDe, await pegadas());
+  await marcar('casas');
+  check('"Casas pintadas" nas Preferências esconde a pegada e fica guardado', (await pegadas()).length === 0 && (await page.evaluate(() => localStorage.getItem('mapinguari-marca'))) === 'casas');
+  await marcar('pegada');
+  check('de volta à pegada', (await pegadas()).join() === saiuDe, await pegadas());
+
   // 1b) revisão: o motivo do rótulo e os cinco botões
   const playLabel = () => page.evaluate(() => document.getElementById('nav-play').getAttribute('aria-label'));
   await page.click('#moves .mv[data-i="1"]');

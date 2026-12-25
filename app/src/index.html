@@ -15,6 +15,7 @@
   <h1 class="marca"><svg class="olho acorda" viewBox="0 0 96 64" aria-hidden="true"><clipPath id="fenda-marca"><path d="M8 40Q48 8 88 40Q48 68 8 40Z"/></clipPath><path class="sobrancelha" d="M12 22Q48 -6 84 22" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path class="fechado" d="M8 40Q48 62 88 40" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><g class="globo"><path d="M8 40Q48 8 88 40Q48 68 8 40Z" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/><g clip-path="url(#fenda-marca)"><g class="pupila"><g class="iris"><circle cx="50" cy="39" r="12" fill="currentColor"/><circle class="brilho" cx="54" cy="35" r="3.5"/></g></g></g></g></svg>Mapinguari</h1>
   <nav aria-label="Páginas do site" id="site-nav" hidden><a href="index.html">Início</a><a href="forca.html">Força</a></nav>
   <button type="button" class="tema" id="btn-tema" aria-label="Trocar o tema claro e escuro" title="Tema claro ou escuro"><svg aria-hidden="true"><use href="#i-tema"/></svg></button>
+  <button type="button" class="tema" id="btn-prefs" aria-label="Preferências" title="Preferências" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-prefs"/></svg></button>
 </header>
 <main class="app">
   <section class="stage" aria-label="Tabuleiro">
@@ -92,6 +93,28 @@
     </details>
   </aside>
 </main>
+
+<dialog id="dlg-prefs" aria-labelledby="prefs-titulo">
+  <form method="dialog" id="prefsform">
+    <h2 id="prefs-titulo">Preferências</h2>
+    <fieldset>
+      <legend>Marca do último lance</legend>
+      <div class="choices cols2">
+        <label><input type="radio" name="marca" value="pegada"><span class="opt">Pegada<small>Borda vermelha e o rastro do bicho</small></span></label>
+        <label><input type="radio" name="marca" value="casas"><span class="opt">Casas pintadas<small>As duas casas em amarelo</small></span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Tema</legend>
+      <div class="choices cols">
+        <label><input type="radio" name="tema" value="auto"><span class="opt">Do aparelho</span></label>
+        <label><input type="radio" name="tema" value="claro"><span class="opt">Claro</span></label>
+        <label><input type="radio" name="tema" value="escuro"><span class="opt">Escuro</span></label>
+      </div>
+    </fieldset>
+    <div class="dialog-actions"><button type="submit" class="primary">Pronto</button></div>
+  </form>
+</dialog>
 
 <dialog id="dlg">
   <form method="dialog" id="newform">

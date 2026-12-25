@@ -374,6 +374,14 @@ function thud() {
   setTimeout(() => wrap.classList.remove('thud'), 450);
 }
 
+// A assinatura do bicho: a pegada na casa de onde a peça saiu, com os dedos apontando para o lado contrário do caminho.
+function footprint(from, to, flip) {
+  const at = (name) => { const i = sq(name); return flip ? [7 - (i & 7), i >> 3] : [i & 7, 7 - (i >> 3)]; };
+  const [x0, y0] = at(from), [x1, y1] = at(to);
+  const deg = Math.round((Math.atan2(x0 - x1, y1 - y0) * 180) / Math.PI);
+  return `<svg class="pegada" style="transform:rotate(${deg}deg)" aria-hidden="true"><use href="#pegada"/></svg>`;
+}
+
 function renderBoard() {
   const fen = S.fens[S.view], p = parseFen(fen);
   const flip = S.orientation === 'b';
@@ -399,6 +407,7 @@ function renderBoard() {
     const label = (ch ? `${PIECE_NAMES[ch.toUpperCase()]} ${color} em ${name}` : `${name}, vazia`) + (targets.has(name) ? ', destino possível' : '');
     const bd = name === lastTo && ply ? badge(ply.label && ply.label !== 'nenhum' ? ply.label : null, 'badge-board') : '';
     html += `<div class="${cls.join(' ')}" role="gridcell" data-sq="${name}" tabindex="${name === cursor ? 0 : -1}" aria-selected="${name === S.selected}" aria-label="${label}">` +
+      (name === lastFrom && !ch ? footprint(lastFrom, lastTo, flip) : '') +
       (col === 0 ? `<span class="co r" data-c="${r + 1}"></span>` : '') + (row === 7 ? `<span class="co f" data-c="${'abcdefgh'[f]}"></span>` : '') +
       (ch ? pieceSvg(ch, fx[ch] ? fx[ch].cls : '', fx[ch] ? fx[ch].style : '') : '') + bd + (ch && fx[ch] ? fx[ch].badge : '') + '</div>';
     if (col === 7) html += '</div>';
@@ -805,7 +814,7 @@ $('nav-next').onclick = () => navigate(S.view + 1);
 $('nav-last').onclick = () => navigate(S.plies.length);
 $('nav-play').onclick = togglePlay;
 window.addEventListener('keydown', (e) => {
-  if ($('dlg').open || $('dlg-import').open || /input|textarea/i.test(e.target.tagName)) return;
+  if ($('dlg').open || $('dlg-import').open || $('dlg-prefs').open || /input|textarea/i.test(e.target.tagName)) return;
   if (e.key === 'ArrowLeft') { navigate(S.view - 1); e.preventDefault(); }
   else if (e.key === 'ArrowRight') { navigate(S.view + 1); e.preventDefault(); }
   else if (e.key === 'Home') { navigate(0); e.preventDefault(); }
@@ -1007,6 +1016,23 @@ $('game-list').addEventListener('click', (e) => {
 });
 $('import-cancel').onclick = () => $('dlg-import').close();
 $('dlg-import').addEventListener('close', () => { importToken++; });
+
+// ---------- preferências de aparência ----------
+// Guardadas no aparelho. A marca do último lance é só CSS (data-marca no tabuleiro); o tema é gravado em tema.js.
+const MARK_KEY = 'mapinguari-marca';
+$('board').dataset.marca = 'pegada';
+try { if (localStorage.getItem(MARK_KEY) === 'casas') $('board').dataset.marca = 'casas'; } catch (e) { /* sem localStorage */ }
+$('btn-prefs').onclick = () => {
+  const f = $('prefsform');
+  f.elements.marca.value = $('board').dataset.marca;
+  f.elements.tema.value = document.documentElement.dataset.theme || 'auto';
+  $('dlg-prefs').showModal();
+};
+$('prefsform').onchange = (e) => {
+  if (e.target.name !== 'marca') return;
+  $('board').dataset.marca = e.target.value;
+  try { localStorage.setItem(MARK_KEY, e.target.value); } catch (err) { /* idem */ }
+};
 
 if (location.protocol.startsWith('http')) $('site-nav').hidden = false;  // o arquivo baixado não tem as outras páginas
 newGame('w', S.level);
