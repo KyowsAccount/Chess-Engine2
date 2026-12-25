@@ -2,7 +2,7 @@
 
 Passagem de bastão entre sessões e entre computadores. **A parte de cima (até "Histórico") é o estado atual e vale mais que qualquer coisa escrita abaixo dela.** O histórico fica guardado porque registra medições, tentativas e motivos; trechos dele estão vencidos.
 
-Atualizado em 2026-12-24.
+Atualizado em 2026-12-25.
 
 ## 1. Objetivo
 
@@ -13,6 +13,8 @@ Atualizado em 2026-12-24.
 
 ## 2. Estado atual
 
+- **25/12, local e NÃO publicado:** (a) `cf25b5d`: o Stockfish sumia do site em rede lenta (prazo de 8 s; agora 90 s, com "Carregando" no diálogo). Reproduzido atrasando o `.wasm` em 12 s; **não confirmado que era o que o usuário viu** (perguntar aparelho e navegador). (b) `f35a572`: a pegada voltou e há um diálogo de Preferências (marca do último lance e tema). Conferido no Chrome: unitários 171/171 e suítes de tela 94, 42, 19, 34 e 14 sem falha; Safari, Firefox e celular real não testados.
+- **25/12, SPRT da fase 1 retomado** (jogo 481 em diante; aos 500 jogos: +0,0 ±22 Elo, LLR −0,40, sem sinal de ganho). Estado em `config.json` (fora do git; cópia dos 480 jogos em `build/taticas/config-sprt-480-jogos.json`). Retomar de novo: `fastchess -config file=config.json` na raiz. Logs: `tools/medicoes/logs/passo-b-sprt-v5-contra-base-*.log` (parte 1 e parte2).
 - **No ar:** `c7e67e4` (branch `claude/fervent-hawking-q60ryq`, pasta `/docs`), publicado e conferido em 24/12: os arquivos iguais aos do commit, uma partida Máximo × Super Grande Mestre no Chrome e as telas em 844×390 e 390×844 sem erro. Para voltar atrás: `37ad581`.
 - **Branch de trabalho:** `mapinguari-v2/fases-3-4-6`, já junta na `main`.
 - **Motor:** avaliação por rede NNUE `g1` embutida no executável (≈ 2730 ±43 na escala `UCI_Elo` do Stockfish 19, medida com a busca daquela data).
@@ -70,7 +72,7 @@ Sem gradiente de enfeite, brilho colorido, emoji, caixa alta espaçada, itálico
 
 ## 3. Próximo passo e pendências
 
-**Próximo (pedir antes, esquenta o PC):** SPRT da versão nova contra a referência: `mingw32-make sprt ENGINE=build/taticas/v5-mates.exe OLD=build/taticas/base.exe CONC=3` (`build/` fica fora do git: em outro PC, `scripts/build_version.sh` nos dois commits). Se passar: instalar o wasi-sdk (**pedir antes**), recompilar o motor do site, `test_wasm`, `py app/build.py` e publicar só com aval. Se não passar: medir cada mudança sozinha. **Ainda pedir:** o PGN da partida do cavalo; e se do Intermediário I para cima o motor deve parar de entregar peça de graça.
+**Próximo (o usuário já aprovou em 24/12, "pode começar a treinar"):** quando o SPRT acabar, gerar os dados com a rede atual e a busca nova (a base só se o SPRT mostrar a nova claramente pior): `tools/nnue/gerar.sh build/dados/rede2 10000000 3` (cerca de 12 h, pode interromper; exige árvore limpa), depois `tools/nnue/train.py prepare` e `fit` (PyTorch 2.14 cu126 na GT 1030; conferir se a pasta temporária dele ainda existe). Publicar as correções de 25/12 só com aval: `git push origin HEAD:claude/fervent-hawking-q60ryq`.
 
 **Depois:** folga de tempo quando a nota cai (só no site), guarda de mate na futility, rede nova treinada com posições táticas (horas).
 
@@ -83,6 +85,8 @@ Sem gradiente de enfeite, brilho colorido, emoji, caixa alta espaçada, itálico
 - Livro de aberturas maior, com posições analisadas a fundo.
 
 **Pendências técnicas antigas, nenhuma urgente:** segunda geração da rede (o `datagen` ainda rotula com a avaliação clássica); Fase 4, item "política humana" (não começada); busca de verificação no lance nulo (zugzwang); janelas de aspiração, baldes na tabela, históricos de continuação e de capturas, extensões singulares, ProbCut; Lazy SMP (**perguntar antes**); CI no GitHub; calibrar o buraco entre Avançado (1830) e Forte (2680).
+
+**Truques que funcionaram em 25/12, sem instalar nada:** página sem wasi-sdk (extrair o motor do `id="wasm-b64"` de `docs/jogar.html` para `build-wasm/engine.wasm` e rodar `py app/build.py`); suítes de tela com o Playwright que já vem no cache do npx (`%LOCALAPPDATA%\npm-cache\_npx\*\node_modules`, via `NODE_PATH`) e `channel: 'chrome'`.
 
 ## 4. Preferências e permissões do usuário
 
