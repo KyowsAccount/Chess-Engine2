@@ -115,17 +115,26 @@ function readCommon(file) {
 function makeJudge(path, threads) {
   const p = spawn(path);
   const rl = readline.createInterface({ input: p.stdout });
-  let found = {}, done = null;
+  let block = null, last = [], done = null;
   rl.on('line', (l) => {
-    const m = l.match(/ multipv (\d+) score (cp|mate) (-?\d+) (?!.*bound).* pv (\S+)/);
-    if (m) found[m[1]] = [m[4], m[2] === 'cp' ? +m[3] : (+m[3] > 0 ? 30000 - +m[3] : -30000 - +m[3])];
-    // Parada no meio de uma profundidade deixa o mesmo lance em duas posições: vale a de cima, que é a mais nova.
-    if (l.startsWith('bestmove') && done) done(Object.values(found).filter(([u], i, all) => all.findIndex(([x]) => x === u) === i));
+    // Vale o último bloco inteiro de uma mesma profundidade, com todas as linhas exatas e lances diferentes. Numa parada
+    // no meio, a linha cortada chega só como limite e a impressão final mistura profundidades, o que perdia um lance bom.
+    const m = l.match(/^info depth (\d+) .*? multipv (\d+) score (cp|mate) (-?\d+) (.*?)pv (\S+)/);
+    if (m) {
+      const [, depth, k, type, v, extra, move] = m;
+      if (k === '1') block = { depth, lines: [] };
+      if (block && (block.depth !== depth || extra.includes('bound') || block.lines.some(([u]) => u === move))) block = null;
+      if (block) {
+        block.lines.push([move, type === 'cp' ? +v : (+v > 0 ? 30000 - +v : -30000 - +v)]);
+        if (block.lines.length >= last.length) last = [...block.lines];
+      }
+    }
+    if (l.startsWith('bestmove') && done) done(last);
   });
   p.on('exit', () => { if (done) done([]); });
   p.stdin.write(`setoption name Threads value ${threads}\nsetoption name Hash value 64\n`);
   const go = (fen, multipv, nodes, only = []) => new Promise((resolve) => {
-    found = {};
+    block = null; last = [];
     done = resolve;
     p.stdin.write(`setoption name MultiPV value ${multipv}\nposition fen ${fen}\ngo nodes ${nodes}${only.length ? ` searchmoves ${only.join(' ')}` : ''}\n`);
   });

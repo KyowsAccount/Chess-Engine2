@@ -27,6 +27,7 @@ Nenhum achado crítico. O maior risco era do próprio trabalho de 26/12: o selo 
 | Média | Duas verificações do `levels.test` passavam com ou sem a regra | `app/test/levels.test.cjs` | com a regra desligada, agora falham |
 | Alta | O livro gravava lances cujo passo seguinte nunca era analisado, e por isso acabava por volta do 8º meio-lance | `tools/livro/montar-livro.mjs`, `walk` | mediana subiu de 8 para 9 antes mesmo das análises novas; meta de 10 ainda **não conferida** |
 | Média | Lances do motor misturavam duas buscas de profundidades diferentes sob uma margem de 12 centipeões | `montar-livro.mjs` | sem teste próprio |
+| Alta | Parada no meio da busca fazia o gerador perder um lance bom: 18% das posições ficaram com 3 em vez de 4 (achado depois da revisão) | `montar-livro.mjs`, `makeJudge` | 0 posições curtas em 12 buscas; 2.479 refeitas |
 | Baixa | Texto do site dizia "6 em cada 10" sem as ressalvas | `docs/index.html` | texto |
 
 ## Pendente
@@ -38,7 +39,7 @@ Ordenado por impacto, risco e esforço. P = poucas linhas, M = função ou teste
 | 1 | Alta | Análise do livro incompleta; `book.test` falha na mediana até terminar | `tools/livro/dados` | G |
 | 2 | Alta | Veto da análise de confirmação e retomada na mesma casa podem ser removidos sem nenhum teste falhar | `labels.js:93`, veto do Brilhante | M |
 | 3 | Alta | Sem CI (servidor que roda os testes a cada envio); já era assim antes | repositório | M |
-| 4 | Média | Juiz que morre no meio grava análise parcial no cache (19 lances de teoria sem nota hoje) | `montar-livro.mjs`, `makeJudge` | M |
+| 4 | Média | Juiz que morre no meio grava análise parcial no cache | `montar-livro.mjs`, `makeJudge` | M |
 | 5 | Média | O passo de compactar o cache pode sobrescrever o `.gz` completo com só as linhas novas em outro PC | `HANDOFF.md`, passo 3 | P |
 | 6 | Média | A confirmação do Brilhante não olha a profundidade alcançada; em aparelho lento pode não ser mais funda | `main.js:99-106` | P |
 | 7 | Média | O cache não guarda versão do juiz nem número de nós | `montar-livro.mjs` | P |
