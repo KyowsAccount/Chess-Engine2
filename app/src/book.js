@@ -4,9 +4,11 @@
 
 if (typeof module !== 'undefined' && typeof keyOf === 'undefined') { var { keyOf } = require('./util.js'); }
 
-// Chave curta da posição (peças, vez e roques): mistura de 53 bits (cyrb53) em base 36.
+// Chave curta da posição (peças, vez, roques e a casa de en passant): mistura de 53 bits (cyrb53) em base 36.
+// O motor só escreve a casa de en passant no FEN quando um peão pode capturar, então ela só separa posições diferentes.
 function bookKey(fen) {
-  const s = keyOf(fen);
+  const ep = fen.split(' ')[3];
+  const s = ep === '-' ? keyOf(fen) : `${keyOf(fen)} ${ep}`;
   let a = 0xdeadbeef, b = 0x41c6ce57;
   for (let i = 0; i < s.length; i++) {
     const c = s.charCodeAt(i);
@@ -24,7 +26,6 @@ function makeBook(data) {
   const list = (s) => (s ? s.split(' ') : []);
   return {
     name: (fen) => { const e = at(fen); return e && e[0] >= 0 ? data.names[e[0]] : ''; },
-    // A chave não leva a casa de en passant: quem chama confere se o lance é legal.
     replies: (fen) => { const e = at(fen); return e ? list(e[1]) : []; },
     isTheory: (fenBefore, uci) => { const e = at(fenBefore); return !!e && list(e[2]).includes(uci); },
   };

@@ -9,8 +9,11 @@ const book = makeBook(BOOK_DATA);
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const play = (...moves) => moves.reduce((fen, m) => core.step(fen, m).fen, START);
 
-check('a chave ignora en passant e contadores', bookKey('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1')
+check('a chave ignora os contadores', bookKey('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1')
   === bookKey('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 4 9'));
+// Mesmas peças, com e sem captura en passant possível: os lances legais mudam, então a chave também.
+const comEp = play('e2e4', 'e7e6', 'e4e5', 'd7d5'), semEp = comEp.replace(' d6 ', ' - ');
+check('a chave distingue a posição com captura en passant', comEp !== semEp && bookKey(comEp) !== bookKey(semEp), comEp);
 
 // Percorre o livro a partir do começo, pelos lances do motor e pelos de teoria.
 const seen = new Set([bookKey(START)]), queue = [START], illegal = [];
@@ -23,8 +26,7 @@ while (queue.length) {
     if (next && !seen.has(bookKey(next.fen))) { seen.add(bookKey(next.fen)); queue.push(next.fen); }
   }
 }
-check('nenhum lance do livro é ilegal (salvo en passant de outra ordem de lances)',
-  illegal.every((t) => /^[^ ]+ [wb] \S+ \S+ \d+ \d+ ([a-h])5/.test(t) || /en passant/.test(t)), illegal.slice(0, 5));
+check('nenhum lance do livro é ilegal', illegal.length === 0, illegal.slice(0, 5));
 check('o livro tem milhares de posições alcançáveis', seen.size > 5000, seen.size);
 
 for (const first of core.legal(START).moves) {

@@ -161,5 +161,29 @@ async function labelAfter(movesBefore, uci, fen0 = START, fundo = {}) {
   r = await labelAfter(['a2a3', 'a7a6'], 'h2h3', START, { prev: [linha('e7e5', 300), linha('a7a6', -300)] });
   const esperado = winChance({ type: 'cp', value: 300 }) - winChance({ type: 'cp', value: -300 });
   check('o lance anterior é medido pela análise funda que o rotulou', Math.abs(r.prevLoss - esperado) < 1e-12, [r.prevLoss, esperado]);
+
+  // O app passa a análise funda quando o lance está nela. O Brilhante não pode sair só por causa disso.
+  const torre = '2r3k1/3b1pp1/3q3p/8/3P1P2/8/B2Q2P1/R5K1 b - - 4 29';
+  r = await labelAfter([], 'c8c2', torre, { deeper: await confirm(torre) });
+  check('torre em c2 com análise funda: continua sem Brilhante', r.id !== 'brilhante', r);
+
+  // Posição de fim de jogo não tem análise: no app com o Stockfish o pedido falha e o lance ficaria sem selo para sempre.
+  const comLinhas = async (fen, uci, before, after) => {
+    const s = core.step(fen, uci);
+    const soEmJogo = async (f) => {
+      if (core.legal(f).status >= 2) throw new Error('cancelado');
+      return f === fen ? before : f === s.fen ? after : core.analyze(f, LABEL_DEPTH, 0, 2);
+    };
+    try {
+      return await labelPly({ analyze: soEmJogo, engine, fenBefore: fen, fenAfter: s.fen, uci, moverIsWhite: true, legalCount: core.legal(fen).moves.length, inBook: false, afterStatus: s.status });
+    } catch (e) { return { id: e.message }; }
+  };
+  const nota = (score, ...pv) => ({ score, pv });
+  r = await comLinhas('3r2k1/5ppp/8/8/8/8/4QPPP/4R1K1 w - - 0 1', 'e2e8',
+    [nota({ type: 'mate', value: 2 }, 'e2e8', 'd8e8', 'e1e8'), nota(cp(0), 'g2g3')], [nota({ type: 'mate', value: -1 }, 'd8e8', 'e1e8')]);
+  check('linha que termina em mate por captura: o lance recebe o selo', r.id === 'brilhante', r);
+  r = await comLinhas('4r1k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', 'd1e1',
+    [nota(cp(100), 'd1e1', 'g7g6'), nota(cp(0), 'g2g3')], [nota(cp(-100), 'g7g6')]);
+  check('aceitar a peça oferecida dá mate: o lance recebe o selo', !!r.id && r.id !== 'cancelado' && r.id !== 'brilhante', r);
   finish();
 })();

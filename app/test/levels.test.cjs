@@ -43,10 +43,10 @@ const spy = () => { const calls = []; return { calls, analyze: async (...a) => {
   m = await chooseEngineMove({ fen: lance7, cfg: { ...LEVELS.maximo }, analyze: s.analyze, legal, bookMoves: ['h2h3'], rng: () => 0 });
   check('Máximo segue o livro até o fim', m === 'h2h3' && s.calls.length === 0, m);
   s = spy();
-  m = await chooseEngineMove({ fen: 'f', cfg: customConfig('melhor', 5), analyze: s.analyze, legal, bookMoves: ['h2h3'], rng: () => 0 });
+  m = await chooseEngineMove({ fen: inicio, cfg: customConfig('melhor', 5), analyze: s.analyze, legal, bookMoves: ['h2h3'], rng: () => 0 });
   check('personalizado nunca usa o livro e busca na profundidade pedida', m === 'e2e4' && s.calls.length === 1 && s.calls[0][1] === 5 && s.calls[0][3] === 1, s.calls);
   s = spy();
-  m = await chooseEngineMove({ fen: 'f', cfg: customConfig('pior', 3), analyze: s.analyze, legal, bookMoves: ['h2h3'] });
+  m = await chooseEngineMove({ fen: inicio, cfg: customConfig('pior', 3), analyze: s.analyze, legal, bookMoves: ['h2h3'] });
   check('pior: pede a nota de TODOS os lances legais e joga o último', m === 'a2a3' && s.calls[0][3] === legal.length, s.calls);
   s = spy();
   m = await chooseEngineMove({ fen: 'f', cfg: customConfig('aleatorio'), analyze: s.analyze, legal, rng: () => 0.75 });

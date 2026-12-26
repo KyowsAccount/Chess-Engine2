@@ -94,6 +94,7 @@ async function settle({ analyze, engine }, fen, pv, min) {
     const next = await engine.step(fen, line[i]);
     if (!next) break;
     fen = next.fen;
+    if (next.status >= 2) break;  // jogo encerrado: não há análise a pedir
     taken = capture ? to : null;
   }
   return fen;
@@ -113,7 +114,7 @@ async function offeredSacrifice({ analyze, engine, fenBefore, fenAfter, uci, sig
     if (!victim || PIECE_VALUE[victim.toLowerCase()] < BRILLIANT.minPiece) continue;
     if (to !== uci.slice(2, 4) && (!already || already.has(to))) continue;
     const taken = await engine.step(fenAfter, capture);
-    const reply = taken && (await analyze(taken.fen))[0];
+    const reply = taken && taken.status < 2 && (await analyze(taken.fen))[0];
     if (!reply || winChance(reply.score) < BRILLIANT.minPosition) continue;
     const fen = await settle({ analyze, engine }, taken.fen, reply.pv, 3);  // minha resposta, a dele e a minha, e o resto da troca
     most = Math.max(most, materialBefore - sign * (await engine.material(fen)));
@@ -133,7 +134,7 @@ function classify(before, after, ctx) {
   const gap = second ? winChance(best.score) - winChance(second.score) : null;
   const detail = { loss, gap, bestScore: best.score, playedScore: played, prevLoss: ctx.prevLoss ?? null };
 
-  if (ctx.inBook) return { id: 'livro', ...detail };
+  if (ctx.inBook && ctx.afterStatus !== 2) return { id: 'livro', ...detail };  // mate não é "lance de abertura"
 
   // Só peão não é sacrifício: no aceito pela melhor linha, ao menos uma peça minha (menor, torre ou dama) tem de ter saído.
   const gavePiece = ctx.pieceLost === undefined || ctx.pieceLost >= BRILLIANT.minPiece;
@@ -230,9 +231,10 @@ async function labelPly({ analyze, engine, fenBefore, fenAfter, uci, moverIsWhit
       const offered = await offeredSacrifice({ analyze, engine, fenBefore, fenAfter, uci, sign, materialBefore: ctx.materialBefore, inCheckBefore: !!prev && prev.status === 1 });
       result = classify(before, after, { ...ctx, offered });
     }
-    if (result.id === 'brilhante' && confirm) {
-      const deep = await confirm(fenBefore), check = lossOf(deep, after, uci, afterStatus);
-      if (!check.inLines || !worthIt(deep, uci, check.played, check.loss)) result = classify(before, after, { ...ctx, noBrilliant: true });
+    // A análise base (quando `before` são as linhas fundas) e a de confirmação podem vetar, nunca criar, o Brilhante.
+    const vetoes = (lines) => { const c = lossOf(lines, after, uci, afterStatus); return !c.inLines || !worthIt(lines, uci, c.played, c.loss); };
+    if (result.id === 'brilhante' && ((deeper && vetoes(base)) || (confirm && vetoes(await confirm(fenBefore))))) {
+      result = classify(before, after, { ...ctx, noBrilliant: true });
     }
   }
   const best = before[0] ? before[0].pv[0] : null;

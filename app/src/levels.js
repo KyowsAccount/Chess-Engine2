@@ -85,7 +85,7 @@ async function chooseEngineMove({ fen, cfg, analyze, legal, bookMoves = [], rng 
   if (cfg.erro && rng() < cfg.erro) return pick(legal);
   const [, side, , , , full] = fen.split(' ');
   const inReach = 2 * (full - 1) + (side === 'b' ? 1 : 0) < (cfg.bookPlies ?? Infinity);
-  const known = inReach ? bookMoves.filter((m) => legal.includes(m)) : [];  // o livro não leva a casa de en passant
+  const known = inReach ? bookMoves.filter((m) => legal.includes(m)) : [];
   if (cfg.book !== false && cfg.estilo !== 'pior' && known.length) return pick(known);
   const multipv = cfg.estilo === 'pior' ? Math.min(legal.length, 256) : (cfg.multipv || 1);
   const lines = await analyze(fen, cfg.depth, cfg.movetime || 0, multipv, history);

@@ -26,8 +26,11 @@ const CACHE = here('./dados/analises.jsonl');
 const MARGIN = 12;                    // o motor joga lances a até isto do melhor (centipeões do juiz)
 const THEORY_LOSS = 100, FLOOR = -150; // lance de teoria ganha o selo Livro se não perde mais que isto nem fica pior que o piso
 const EXPAND_PLY = 12;                // até aqui, a resposta fora da teoria ganha também a continuação do adversário
+const DEPTH_PLY = 10;                 // até aqui o livro segue mesmo fora da teoria (meios-lances)
+const gaps = { positions: 0, theory: 0 };  // o que faltou na última caminhada
 const COMMON_PLY = 11, COMMON_MIN = 50, COMMON_SHARE = 0.08;  // lance comum: tanto de partidas e tanto das passagens
-const nodesFor = (ply) => (ply <= 10 ? 800000 : 400000);
+// Fora da teoria e já na volta ('fim') são as linhas que quase ninguém alcança: busca mais barata.
+const nodesFor = (ply, kind) => (kind === 'fim' ? 100000 : ply <= 10 ? 800000 : 400000);
 
 const core = loadCore();
 const pos = new Map();  // chave -> { fen, ply, theory:Set, common:Set, name }
@@ -127,8 +130,8 @@ function makeJudge(path, threads) {
     p.stdin.write(`setoption name MultiPV value ${multipv}\nposition fen ${fen}\ngo nodes ${nodes}${only.length ? ` searchmoves ${only.join(' ')}` : ''}\n`);
   });
   return {
-    async analyze(n) {
-      const nodes = nodesFor(n.ply), top = await go(n.fen, 4, nodes);
+    async analyze(n, kind) {
+      const nodes = nodesFor(n.ply, kind), top = await go(n.fen, 4, nodes);
       const missing = [...n.theory].filter((u) => !top.some(([x]) => x === u));
       return missing.length ? top.concat(await go(n.fen, missing.length, nodes / 2, missing)) : top;
     },
@@ -138,9 +141,11 @@ function makeJudge(path, threads) {
 
 // ---------- percurso ----------
 // Por ordem de profundidade, para uma parada no meio já deixar as aberturas principais prontas.
-// papel: 'teoria' (está na árvore), 'resposta' (o motor saiu da teoria: ver o que o adversário joga), 'fim'.
+// papel: 'teoria' (está na árvore), 'resposta' (o motor saiu da teoria: ver o que o adversário joga), 'fim' (a volta dele).
+// Antes de DEPTH_PLY todo lance gravado para o motor jogar leva a uma posição da fila, então o livro não acaba ali.
 async function walk(analyze) {
   const queue = [[{ key: bookKey(START), role: 'teoria' }]], seen = new Set(), out = new Map();
+  gaps.positions = gaps.theory = 0;
   const push = (fen, ply, role) => {
     node(fen, ply);  // cria a posição se o caminho saiu da árvore
     (queue[ply] ||= []).push({ key: bookKey(fen), role });
@@ -152,18 +157,25 @@ async function walk(analyze) {
       seen.add(key);
       const legal = core.legal(n.fen);
       if (!legal.moves.length) { out.set(key, { n, replies: [], theory: [] }); continue; }
-      const moves = await analyze(key, n);
-      if (!moves || !moves.length) continue;
+      const kind = n.theory.size || n.common.size ? 'teoria' : role;  // teoria alcançada por outra ordem de lances
+      const moves = await analyze(key, n, kind);
+      if (!moves || !moves.length) { gaps.positions++; continue; }
       const score = new Map(moves);
-      const best = Math.max(...score.values());
-      const sorted = [...score].sort((a, b) => b[1] - a[1]);
-      const replies = sorted.filter(([, s]) => s >= best - MARGIN).map(([u]) => u);
+      gaps.theory += [...n.theory].filter((u) => !score.has(u)).length;
+      // Os lances do motor saem só da busca principal (as 4 primeiras entradas): as dos lances de teoria, pedidas à parte,
+      // têm metade dos nós e não se comparam com margem tão pequena.
+      const sorted = moves.slice(0, 4).sort((a, b) => b[1] - a[1]);
+      const best = sorted[0][1];
+      let replies = sorted.filter(([, s]) => s >= best - MARGIN).map(([u]) => u);
+      if (ply < DEPTH_PLY && kind !== 'teoria') replies = replies.slice(0, kind === 'resposta' ? 2 : 1);
       const theory = [...n.theory].filter((u) => score.has(u) && score.get(u) >= best - THEORY_LOSS && score.get(u) >= FLOOR);
       out.set(key, { n, replies, theory, best });
       for (const u of [...n.theory, ...n.common]) push(after(n.fen, u).fen, ply + 1, 'teoria');
-      if (role === 'resposta') {
+      if (kind === 'resposta') {
         for (const [u, s] of sorted.slice(0, 2)) if (s >= best - 30) push(after(n.fen, u).fen, ply + 1, 'fim');
-      } else if (role === 'teoria' && ply <= EXPAND_PLY) {
+      } else if (kind === 'fim') {
+        if (ply < DEPTH_PLY) push(after(n.fen, replies[0]).fen, ply + 1, 'fim');  // linha única, sem ramificar
+      } else if (ply <= EXPAND_PLY) {
         for (const u of replies) if (!n.theory.has(u) && !n.common.has(u)) push(after(n.fen, u).fen, ply + 1, 'resposta');
       }
     }
@@ -177,7 +189,8 @@ function readCache() {
   let text = fs.existsSync(packed) ? zlib.gunzipSync(fs.readFileSync(packed)).toString('utf8') : '';
   if (fs.existsSync(CACHE)) text += fs.readFileSync(CACHE, 'utf8');
   for (const l of text.split('\n')) {
-    try { const r = JSON.parse(l); cache.set(r.k, r.m); } catch { /* vazia ou cortada por uma parada: analisa de novo */ }
+    // A chave sai do FEN guardado: se bookKey mudar, a análise já feita continua valendo.
+    try { const r = JSON.parse(l); cache.set(bookKey(r.fen), r.m); } catch { /* vazia ou cortada por uma parada: analisa de novo */ }
   }
   return cache;
 }
@@ -228,7 +241,7 @@ function writeRepertoire(lines, out) {
     const e = out.get(bookKey(l.end));
     if (!e || !e.replies.length) return null;
     const white = l.end.split(' ')[1] === 'w';
-    const sans = e.replies.map((u) => after(l.end, u)?.san).filter(Boolean).join(' ou '); // chave sem en passant
+    const sans = e.replies.map((u) => after(l.end, u)?.san).filter(Boolean).join(' ou ');
     return { moves: numbered(l.moves.map((m) => m.san)), who: white ? 'brancas' : 'pretas', sans, eval: fmt(white ? e.best : -e.best), rest: mainLine(out, l.end, l.moves.length) };
   };
   const text = [`# Repertório do Mapinguari
@@ -263,9 +276,9 @@ if (command === 'analisar') {
   const judge = makeJudge(option('--juiz'), +option('--nucleos', 1));
   const t0 = Date.now();
   let fresh = 0;
-  await walk(async (key, n) => {
+  await walk(async (key, n, kind) => {
     if (cache.has(key)) return cache.get(key);
-    const moves = await judge.analyze(n);
+    const moves = await judge.analyze(n, kind);
     if (!moves.length) throw new Error(`o juiz não respondeu em ${n.fen}`);
     cache.set(key, moves);
     fs.appendFileSync(CACHE, `${JSON.stringify({ k: key, fen: n.fen, m: moves })}\n`);
@@ -278,4 +291,5 @@ if (command === 'analisar') {
   const out = await walk(async (key) => cache.get(key));
   console.log(writeBook(out));
   writeRepertoire(lines, out);
+  console.log(`posições na fila ainda sem análise: ${gaps.positions}; lances de teoria sem nota: ${gaps.theory}`);
 }
