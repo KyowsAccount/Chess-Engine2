@@ -2,7 +2,7 @@
 
 Passagem de bastão entre sessões e entre computadores. **A parte de cima (até "Histórico") é o estado atual e vale mais que qualquer coisa escrita abaixo dela.** O histórico fica guardado porque registra medições, tentativas e motivos; trechos dele estão vencidos.
 
-Atualizado em 2026-12-26, 03h (pausa a pedido do usuário). **Retomar pela seção 3.**
+Atualizado em 2026-12-26, 20h30. **Retomar pela seção 3.**
 
 ## 1. Objetivo
 
@@ -13,13 +13,13 @@ Atualizado em 2026-12-26, 03h (pausa a pedido do usuário). **Retomar pela seç�
 
 ## 2. Estado atual
 
-- **26/12, em andamento, só no PC `Gamer`, nada publicado** (o usuário pediu: conferir o Brilhante e deixar o livro de aberturas muito mais detalhado, com contra-ataques). Commit "em andamento" no fim de 26/12; o app e o site **não** foram remontados (`py app/build.py`) nem vistos no navegador com essas mudanças.
-  - **Brilhante** (`app/src/labels.js`; medição em `tools/medicoes/brilhantes.md`): nas 80 partidas medidas, os selos confirmados pelo juiz foram de 11 em 35 (31%) para 10 em 17 (59%); nos problemas de sacrifício, de 172 para 168 em 184. Ainda erra, sobretudo em finais.
-  - **Livro novo** (`tools/livro/montar-livro.mjs`, fontes em `tools/livro/fonte/`, nomes em `traduzir.mjs`; substitui o `book-lines.js`): gerado com 9244 posições analisadas → 9245 posições, 1523 nomes, `app/src/book-data.js` 391 KB, repertório legível em `docs/repertorio.md`. **A análise não terminou** (a estimativa de antes era ~13 mil posições, não conferida).
-  - **Testes com o livro incompleto:** `book.test` 19 verificações, 2 falhas; `labels.test` 66, 1 falha; `levels.test` 37, 0 falhas (rodado antes da última geração). Os outros unitários e as suítes de tela não foram rodados depois das mudanças.
-    - `book`: um lance ilegal (`f4e3` *en passant*): a chave do livro (`bookKey`) ignora o *en passant*, e duas posições diferentes dividem a mesma entrada. O app não joga lance ilegal (`levels.js` filtra).
-    - `book`: mediana de 8 meios-lances no livro (o teste pede 10); suspeita: falta a análise das posições fundas.
-    - `labels`: `Dh4#` (mate do louco) sai como "livro", porque a linha está nas aberturas com nome; o teste espera "melhor".
+- **26/12, em andamento, só no PC `Gamer`, nada publicado.** Pedidos: conferir o Brilhante, livro muito mais detalhado com contra-ataques e, à noite, novo seletor de modos e níveis, a pata na casa de origem e mais opções em Preferências, sempre com a skill unslop em mudança de tela.
+  - **Commit `3444224`** (depois dos dois de 26/12): chave do livro com *en passant*; mate sem selo Livro; o selo não fica mais girando quando a linha termina em mate por captura; a análise funda não cria Brilhante que a base não aprova; o livro segue mais fundo fora da teoria (`walk`). Páginas remontadas.
+  - **Testes:** `labels` 69, `levels` 37, `pgn` 29, `import` 26, `stockfish` 2 e `deepen` 11 sem falha; `book` 20 com 1 falha (mediana 9 de 10 até a análise terminar). Suítes de tela **não** rodadas.
+  - **Análise do livro rodando** em segundo plano dentro do Claude Code (12,5 mil posições às 20h29, cerca de 3 por segundo; o total não é conhecido, a contagem a seco deu até 34 mil novas). Se o Claude Code fechar, religar pelo comando da seção 3: nada se perde.
+  - **Prévia da interface esperando aval do usuário**, fora do git em `build/previa-ui/` (`previa.html` antes e depois; `xadrez.html` jogável; `ui-patch.mjs <pasta app/src>` aplica a mudança). **Não aplicar sem o aval.** Conferida no Chrome: 320, 375, 390 e 1366 px sem rolagem lateral, Stockfish carregando e carregado, preferências salvas.
+  - **A pata já existe** desde `f35a572`, mas não está publicada: por isso o site não a mostra.
+  - **Revisão:** `docs/grill-report-2026-12-26.md` (pendências ordenadas). **Pesquisa** sobre Brilhante em finais: `reports/Lance brilhante em finais.md` (fora do git); só hipóteses, nenhum limiar mudado.
 - **Geração de dados parada em 26/12 às 03h** (parada por mim, arquivos 4 a 8 conferidos com `check`: OK): **4,41 milhões de 30 milhões** em `build/dados/rede2/autojogo-1..8.txt` (fora do git).
 - Os processos soltos fora do Claude Code (WMI) morreram todos entre 01:05 e 01:06 de 26/12, sem causa encontrada; rodando dentro do Claude Code não caíram, mas fecham junto com ele.
 
@@ -82,13 +82,14 @@ Sem gradiente de enfeite, brilho colorido, emoji, caixa alta espaçada, itálico
 
 ## 3. Próximo passo e pendências
 
-**Próximo (26/12): terminar a análise do livro** (retoma de onde parou; estimativa de ~45 min com 2 threads):
+**Próximo (26/12):** (a) ouvir o usuário sobre a prévia da interface; (b) terminar a análise do livro:
 (PowerShell) `node tools/livro/montar-livro.mjs analisar --juiz "$env:USERPROFILE\Tools\stockfish19\stockfish\stockfish-windows-x86-64-universal.exe" --nucleos 2`
+Rodar até dizer `fim: 0 novas`.
 
 Depois, nesta ordem:
-1. `node tools/livro/montar-livro.mjs gerar`; consertar o *en passant* na chave do livro e o `Dh4#`; rodar `book`, `labels`, `levels` e os outros unitários.
-2. `py app/build.py`; suítes de tela uma de cada vez; ver no Chrome os nomes de abertura, o selo Livro, o Brilhante e o tempo de carga da página.
-3. (Git Bash) `gzip -9 -c tools/livro/dados/analises.jsonl > tools/livro/dados/analises.jsonl.gz`; contagens de testes em `docs/index.html` (perto da linha 407); estado das fases 2 e 3 no `PLANO.md`; commit.
+1. `node tools/livro/montar-livro.mjs gerar` (diz quantas posições faltam); rodar `book` e os outros unitários. Se a mediana continuar abaixo de 10, investigar, não baixar o limite.
+2. Se aprovada a prévia: `node build/previa-ui/ui-patch.mjs app/src`. Depois `py app/build.py`, suítes de tela uma de cada vez (os seletores de nível mudaram: cada aba esconde as outras) e conferência no Chrome, incluindo o tempo de carga.
+3. Compactar o cache **juntando** o `.gz` antigo com o `.jsonl` (só o `gzip` do `.jsonl` pode apagar análise em outro PC); contagens de testes em `docs/index.html`; fases 2 e 3 no `PLANO.md`; commit.
 4. **Geração de dados** (o usuário aprovou em 24/12, "pode começar a treinar"; faltam ~25,6 milhões, cerca de 9 h com 3 processos, medido 269 posições por segundo por processo): `tools/nnue/gerar.sh build/dados/rede2 8600000 3 5000 9` (exige árvore limpa). **Nunca repetir semente já usada (1 a 8):** o `datagen` abre a saída com `"wb"` e apaga o arquivo (o `gerar.sh` se recusa; rodando o `.exe` direto, não). Quando acabar: `build/datagen.exe check` em cada arquivo, depois `tools/nnue/train.py prepare` e `fit` com `C:/Users/Gamer/Tools/mapinguari-temp/venv/Scripts/python.exe` (torch 2.14.0+cu126, CUDA funcionando em 25/12; a pasta `mapinguari-temp` é para apagar no fim). Publicar as correções de 25/12 só com aval: `git push origin 7eb2fb3:claude/fervent-hawking-q60ryq` (**não usar `HEAD`** antes dos passos 1 a 3: o commit "em andamento" tem testes falhando e o `docs/index.html` já descreve o Brilhante novo sem o `docs/jogar.html` remontado).
 
 **Revisão antes de gerar (feita em 25/12):** formato conferido (posição completa; nota e resultado do ponto de vista das brancas; só posições quietas; aberturas com 8 ou 9 lances sorteados, uma semente por processo; rede embutida). `datagen_rede` passa, e o ensaio de 60 mil posições validou (correlação nota e resultado de 0,70; 845 posições por segundo nos 3 processos; 4,2 GB estimados para 30 milhões, com 13,4 GB livres). As escolhas de desenho (4b e 4c) são todas do treino: o texto guarda o FEN completo.
