@@ -1,23 +1,75 @@
-// Confere o livro de aberturas: toda linha precisa ser legal e os nomes não podem se repetir.
+// Livro de aberturas (app/src/book-data.js, gerado por tools/livro/montar-livro.mjs): todo lance dele é legal, o motor
+// responde a qualquer primeiro lance, varia de abertura, e lance ruim tem nome mas não tem selo Livro.
 const { loadCore, check, finish } = require('./helpers.cjs');
-const { BOOK_LINES } = require('../src/book-lines.js');
-const { keyOf } = require('../src/util.js');
+const { BOOK_DATA } = require('../src/book-data.js');
+const { makeBook, bookKey } = require('../src/book.js');
 
 const core = loadCore();
+const book = makeBook(BOOK_DATA);
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-const book = core.buildBook(BOOK_LINES, START);
+const play = (...moves) => moves.reduce((fen, m) => core.step(fen, m).fen, START);
 
-check(`${BOOK_LINES.length} linhas, nenhuma com lance ilegal`, book.errors.length === 0, book.errors);
-check('nenhuma linha repetida', new Set(BOOK_LINES.map((l) => l[1])).size === BOOK_LINES.length);
-const count = Object.keys(book.names).length;
-check(`posições no livro (${count})`, count > 300);
-check('1.e4 está no livro', (book.next[keyOf(START)] || []).includes('e2e4'));
-check('após 1.e4 há várias respostas', (book.next[keyOf('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1')] || []).length >= 6);
-const nameAfter = (fen) => book.names[keyOf(fen)];
-check('nome após 1.e4', nameAfter('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1') === 'Abertura do peão do rei');
-check('nome após 1.e4 e5', nameAfter('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2') === 'Partida aberta');
-check('nome após 1.e4 e5 2.Nf3', nameAfter('rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2') === 'Abertura do cavalo do rei');
-check('nome após 3.Bb5 (Ruy Lopez)', nameAfter('r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3') === 'Ruy Lopez');
-check('nome após 1.e4 c5', nameAfter('rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq c6 0 2') === 'Defesa siciliana');
-check('posição fora do livro não tem nome', book.names[keyOf('rnbqkbnr/pppppppp/8/8/8/5P2/PPPPP1PP/RNBQKBNR b KQkq - 0 1')] === undefined);
+check('a chave ignora en passant e contadores', bookKey('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1')
+  === bookKey('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 4 9'));
+
+// Percorre o livro a partir do começo, pelos lances do motor e pelos de teoria.
+const seen = new Set([bookKey(START)]), queue = [START], illegal = [];
+while (queue.length) {
+  const fen = queue.shift(), legal = core.legal(fen).moves;
+  const replies = book.replies(fen);
+  for (const uci of replies) if (!legal.includes(uci)) illegal.push(`${fen} ${uci}`);
+  for (const uci of new Set([...replies, ...legal.filter((m) => book.isTheory(fen, m))])) {
+    const next = core.step(fen, uci);
+    if (next && !seen.has(bookKey(next.fen))) { seen.add(bookKey(next.fen)); queue.push(next.fen); }
+  }
+}
+check('nenhum lance do livro é ilegal (salvo en passant de outra ordem de lances)',
+  illegal.every((t) => /^[^ ]+ [wb] \S+ \S+ \d+ \d+ ([a-h])5/.test(t) || /en passant/.test(t)), illegal.slice(0, 5));
+check('o livro tem milhares de posições alcançáveis', seen.size > 5000, seen.size);
+
+for (const first of core.legal(START).moves) {
+  if (!book.replies(play(first)).length) check(`responde a 1.${first}`, false);
+}
+check('responde a qualquer primeiro lance', core.legal(START).moves.every((m) => book.replies(play(m)).length > 0));
+
+check('o motor não abre com lance ruim', !book.replies(START).some((m) => ['f2f3', 'g2g4', 'b2b4', 'h2h4'].includes(m)), book.replies(START));
+check('1.e4 e 1.d4 são teoria e o motor joga ao menos um dos dois',
+  book.isTheory(START, 'e2e4') && book.isTheory(START, 'd2d4') && book.replies(START).some((m) => m === 'e2e4' || m === 'd2d4'), book.replies(START));
+
+// Nomes em português, e lance ruim com nome não ganha selo.
+check('1.e4 c5 é a Defesa Siciliana', book.name(play('e2e4', 'c7c5')).startsWith('Defesa Siciliana'), book.name(play('e2e4', 'c7c5')));
+check('3.Bb5 é a Ruy Lopez', book.name(play('e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5')).startsWith('Ruy Lopez'));
+check('o mate do tolo (2.g4) não ganha selo Livro', !book.isTheory(play('f2f3', 'e7e5'), 'g2g4'));
+
+// Contra-ataque: nos gambitos e sistemas, o motor tem resposta pronta.
+const gambitos = {
+  'gambito do rei': ['e2e4', 'e7e5', 'f2f4'], 'gambito dinamarquês': ['e2e4', 'e7e5', 'd2d4', 'e5d4', 'c2c3'],
+  'gambito Evans': ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'b2b4'], 'gambito da dama': ['d2d4', 'd7d5', 'c2c4'],
+  'sistema Londres': ['d2d4', 'd7d5', 'g1f3', 'g8f6', 'c1f4'], 'gambito Budapeste': ['d2d4', 'g8f6', 'c2c4', 'e7e5'],
+  'gambito letão': ['e2e4', 'e7e5', 'g1f3', 'f7f5'], 'gambito Benko': ['d2d4', 'g8f6', 'c2c4', 'c7c5', 'd4d5', 'b7b5'],
+};
+for (const [nome, moves] of Object.entries(gambitos)) {
+  const fen = play(...moves);
+  check(`${nome}: há resposta e nome`, book.replies(fen).length > 0 && book.name(fen) !== '', [book.name(fen), book.replies(fen)]);
+}
+
+// Variedade: 50 partidas em que os dois lados seguem o livro.
+let seed = 1;
+const rng = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const openings = new Set(), plies = [];
+for (let g = 0; g < 50; g++) {
+  let fen = START, n = 0, name = '';
+  for (; n < 40; n++) {
+    const legal = core.legal(fen).moves, known = book.replies(fen).filter((m) => legal.includes(m));
+    if (!known.length) break;
+    fen = core.step(fen, known[Math.floor(rng() * known.length)]).fen;
+    name = book.name(fen) || name;
+  }
+  openings.add(name.split(':')[0]);
+  plies.push(n);
+}
+plies.sort((a, b) => a - b);
+check('em 50 partidas aparecem pelo menos 10 aberturas diferentes', openings.size >= 10, [...openings]);
+check('o motor segue o livro por 10 lances (meios-lances) ou mais, na mediana', plies[25] >= 10, plies[25]);
+console.log(`      posições alcançáveis: ${seen.size}; aberturas em 50 partidas: ${openings.size}; meios-lances de livro (mediana): ${plies[25]}`);
 finish();

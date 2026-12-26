@@ -1,8 +1,32 @@
-# Livro de aberturas a partir de partidas reais (tentativa da Fase 6: **não entrou no motor**)
+# Livro de aberturas
+
+O app joga o livro gerado em `app/src/book-data.js` (consulta em `app/src/book.js`); o repertório legível, abertura por abertura,
+está em [docs/repertorio.md](../../docs/repertorio.md). Os dois saem de `montar-livro.mjs`; não edite à mão.
+
+- **Teoria e nomes:** `fonte/*.tsv`, do [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) no commit `48a8c0e`
+  (CC0, domínio público): 3 865 linhas de aberturas, defesas, sistemas, gambitos e variantes. `traduzir.mjs` põe os nomes em português.
+- **Lances comuns:** as contagens de partidas reais de `dados/` (ver abaixo), para o livro ter resposta também aos lances sem nome.
+- **Quem escolhe o lance:** um juiz, o Stockfish rodado à parte, com busca de nós fixos. Em cada posição o motor joga só o que está a
+  até 0,12 peão do melhor; o selo "Livro" é do lance de teoria que não perde mais de 1 peão. Nenhum código nem rede do Stockfish entra
+  no Mapinguari: o que fica no repositório é o resultado da análise (`dados/analises.jsonl.gz`).
+
+Para refazer (retomável; a análise leva horas num núcleo):
+
+```bash
+node tools/livro/montar-livro.mjs analisar --juiz STOCKFISH   # pode parar e continuar
+node tools/livro/montar-livro.mjs gerar                       # escreve o livro e o repertório
+node app/test/book.test.cjs
+```
+
+O que este livro **não** promete: vantagem contra quem se defende certo (nenhum livro dá), nem mais Elo (isso não foi medido).
+
+---
+
+# Histórico: livro a partir de partidas reais (tentativa da Fase 6: **não entrou no motor**)
 
 Resultado e método: `tools/medicoes/fase6.md`. Em resumo: sete livros feitos de partidas do Lichess (seis de jogadores fortes, um de torneios abertos com jogadores de todos os níveis) foram medidos contra o livro à mão (400 partidas
 cada, a maioria com confirmação) e **nenhum ganhou de forma clara**; os de Elo mais alto apontam para uns +15 Elo, com o intervalo de 95% ainda
-incluindo o zero. Por isso o app usa só o livro à mão (`app/src/book-lines.js`).
+incluindo o zero. Na época o app seguiu só com o livro escrito à mão (63 linhas), que o livro acima substituiu.
 
 ## O que há aqui
 
@@ -22,9 +46,6 @@ A página da base de dados do Lichess diz que as exportações da base estão so
 e as páginas de termos ficam atrás de uma verificação anti-robô que não contornei. Por isso só o agregado (lances e contagens) entra no repositório.
 Partidas de *broadcasts* têm outra licença (CC BY-SA 4.0) e não foram usadas. O Chess.com não foi usado (não li os termos dele).
 
-## Como religar o livro no app (se um dia passar na medida)
+## O remendo da tentativa
 
-O código de integração foi retirado do app. Está em **`tools/livro/integracao.patch`** (`git apply tools/livro/integracao.patch`, conferido: aplica limpo no estado atual; é a diferença entre o app das setas e o último commit com a integração, `377fae8`) e, enquanto a branch existir, nesses commits. O patch inclui: `addTree` em `app/src/core.js`
-(monta a árvore por cima do livro à mão, com pesos), `pickBook` em `app/src/levels.js` (sorteio ponderado), o terceiro argumento de `buildBook` no worker,
-`bookWeights` em `main.js`, a opção `Book` do adaptador `app/test/levels_uci.cjs` e os testes de `book.test.cjs`/`levels.test.cjs`. O teste que decide é o de
-`fase6.md`: 400 partidas, Avançado com `margin` 30 em 3 linhas, 20000+200, sem `Seed`, `--random-plies 0`, contra o livro à mão, com confirmação.
+`integracao.patch` guarda o código com que a tentativa foi medida (commit `377fae8`). Ele **não aplica mais** no app atual; fica como registro.

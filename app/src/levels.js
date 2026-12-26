@@ -9,14 +9,16 @@
 // `motor: 'stockfish'`: o lance vem do Stockfish do site (cfg.uciElo limita a força; sem uciElo, joga sem limite).
 //   estilo 'nivel' (padrão): busca na profundidade/tempo do nível e sorteia entre os lances até `margin` cp do melhor;
 //   estilo 'melhor': sempre o melhor lance da busca; 'pior': o lance de MENOR nota da busca; 'aleatorio': lance legal ao acaso.
-// `book` (padrão true): na abertura, joga um lance do livro, sorteado.
+// `book` (padrão true): na abertura, joga um lance do livro, sorteado entre os melhores da posição.
+// `bookPlies`: até que meio-lance o nível segue o livro (sem o campo, até o livro acabar).
 
 const levelScoreCp = typeof scoreCp === 'function' ? scoreCp : require('./labels.js').scoreCp;
 
 // Os degraus abaixo do Casual são o próprio Casual (profundidade 3, com livro) que, em parte dos lances, joga um lance legal ao
 // acaso (`erro`). Não dá para usar o Stockfish de régua abaixo de 1320; o Elo deles vem de uma cadeia de partidas entre
 // vizinhos, a partir do Casual (tools/medicoes/niveis.md).
-const CASUAL = { depth: 3, multipv: 3, margin: 90 };
+// Os níveis abaixo do Forte param o livro cedo: seguir teoria de 20 lances os deixaria fortes demais na abertura.
+const CASUAL = { depth: 3, multipv: 3, margin: 90, bookPlies: 12 };
 // No Forte e no Máximo quem limita é o tempo: `depth` fica alto para não parar a busca antes.
 
 const LEVELS = {
@@ -27,7 +29,7 @@ const LEVELS = {
   int3: { nome: 'Intermediário III', desc: 'Joga ao acaso em 8,5% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.085, elo: { valor: 1120, margem: 100, estimado: true } },
   amador: { nome: 'Amador', desc: 'Joga ao acaso em 5,5% dos lances; nos outros, como o Casual', ...CASUAL, erro: 0.055, elo: { valor: 1180, margem: 90, estimado: true } },
   casual: { nome: 'Casual', desc: 'Vê as ameaças simples', ...CASUAL, elo: { valor: 1460, margem: 70 } },
-  medio: { nome: 'Avançado', desc: 'Joga com cuidado', depth: 6, multipv: 1, elo: { valor: 1830, margem: 60 } },
+  medio: { nome: 'Avançado', desc: 'Joga com cuidado', depth: 6, multipv: 1, bookPlies: 16, elo: { valor: 1830, margem: 60 } },
   forte: { nome: 'Forte', desc: 'Pensa até 1 segundo por lance', depth: 40, movetime: 900, multipv: 1, elo: { valor: 2680, margem: 130, anterior: true } },
   maximo: { nome: 'Máximo', desc: 'Pensa até 3 segundos por lance', depth: 40, movetime: 2800, multipv: 1, elo: { valor: 2810, margem: 130, anterior: true } },
   // Stockfish 19 lite do site (WebAssembly), limitado pelo UCI_Elo dele, 0,5 s por lance. O lite joga uns 95 Elo abaixo do número
@@ -81,7 +83,10 @@ async function chooseEngineMove({ fen, cfg, analyze, legal, bookMoves = [], rng 
   if (cfg.motor === 'stockfish') return stockfishMove ? stockfishMove(fen, cfg, history) : null;
   if (cfg.estilo === 'aleatorio') return pick(legal);
   if (cfg.erro && rng() < cfg.erro) return pick(legal);
-  if (cfg.book !== false && cfg.estilo !== 'pior' && bookMoves.length) return pick(bookMoves);
+  const [, side, , , , full] = fen.split(' ');
+  const inReach = 2 * (full - 1) + (side === 'b' ? 1 : 0) < (cfg.bookPlies ?? Infinity);
+  const known = inReach ? bookMoves.filter((m) => legal.includes(m)) : [];  // o livro não leva a casa de en passant
+  if (cfg.book !== false && cfg.estilo !== 'pior' && known.length) return pick(known);
   const multipv = cfg.estilo === 'pior' ? Math.min(legal.length, 256) : (cfg.multipv || 1);
   const lines = await analyze(fen, cfg.depth, cfg.movetime || 0, multipv, history);
   if (!lines || !lines.length) return null;

@@ -2,7 +2,7 @@
 
 Passagem de bastão entre sessões e entre computadores. **A parte de cima (até "Histórico") é o estado atual e vale mais que qualquer coisa escrita abaixo dela.** O histórico fica guardado porque registra medições, tentativas e motivos; trechos dele estão vencidos.
 
-Atualizado em 2026-12-25.
+Atualizado em 2026-12-26, 03h (pausa a pedido do usuário). **Retomar pela seção 3.**
 
 ## 1. Objetivo
 
@@ -12,6 +12,16 @@ Atualizado em 2026-12-25.
 - **"Feito" para uma mudança:** teste que falhava passa a passar; mudança de força da busca só entra com SPRT (teste estatístico entre a versão nova e a antiga); mudança de tela só entra conferida num navegador de verdade, e publicar só quando o usuário pedir.
 
 ## 2. Estado atual
+
+- **26/12, em andamento, só no PC `Gamer`, nada publicado** (o usuário pediu: conferir o Brilhante e deixar o livro de aberturas muito mais detalhado, com contra-ataques). Commit "em andamento" no fim de 26/12; o app e o site **não** foram remontados (`py app/build.py`) nem vistos no navegador com essas mudanças.
+  - **Brilhante** (`app/src/labels.js`; medição em `tools/medicoes/brilhantes.md`): nas 80 partidas medidas, os selos confirmados pelo juiz foram de 11 em 35 (31%) para 10 em 17 (59%); nos problemas de sacrifício, de 172 para 168 em 184. Ainda erra, sobretudo em finais.
+  - **Livro novo** (`tools/livro/montar-livro.mjs`, fontes em `tools/livro/fonte/`, nomes em `traduzir.mjs`; substitui o `book-lines.js`): gerado com 9244 posições analisadas → 9245 posições, 1523 nomes, `app/src/book-data.js` 391 KB, repertório legível em `docs/repertorio.md`. **A análise não terminou** (a estimativa de antes era ~13 mil posições, não conferida).
+  - **Testes com o livro incompleto:** `book.test` 19 verificações, 2 falhas; `labels.test` 66, 1 falha; `levels.test` 37, 0 falhas (rodado antes da última geração). Os outros unitários e as suítes de tela não foram rodados depois das mudanças.
+    - `book`: um lance ilegal (`f4e3` *en passant*): a chave do livro (`bookKey`) ignora o *en passant*, e duas posições diferentes dividem a mesma entrada. O app não joga lance ilegal (`levels.js` filtra).
+    - `book`: mediana de 8 meios-lances no livro (o teste pede 10); suspeita: falta a análise das posições fundas.
+    - `labels`: `Dh4#` (mate do louco) sai como "livro", porque a linha está nas aberturas com nome; o teste espera "melhor".
+- **Geração de dados parada em 26/12 às 03h** (parada por mim, arquivos 4 a 8 conferidos com `check`: OK): **4,41 milhões de 30 milhões** em `build/dados/rede2/autojogo-1..8.txt` (fora do git).
+- Os processos soltos fora do Claude Code (WMI) morreram todos entre 01:05 e 01:06 de 26/12, sem causa encontrada; rodando dentro do Claude Code não caíram, mas fecham junto com ele.
 
 - **25/12, local e NÃO publicado:** (a) `cf25b5d`: o Stockfish sumia do site em rede lenta (prazo de 8 s; agora 90 s, com "Carregando" no diálogo). Reproduzido atrasando o `.wasm` em 12 s; **não confirmado que era o que o usuário viu** (perguntar aparelho e navegador). (b) `f35a572`: a pegada voltou e há um diálogo de Preferências (marca do último lance e tema). Conferido no Chrome: unitários 171/171 e suítes de tela 94, 42, 19, 34 e 14 sem falha; Safari, Firefox e celular real não testados.
 - **25/12, SPRT da fase 1 (passo B) terminou sem ganho:** H0 aceito, −10 ±14 Elo em 1294 partidas a 8+0,08. A nós fixos (5000 por lance, 3000 partidas) a busca nova ganha +67 ±11, mas calcula 22% menos posições por segundo (1,43 contra 1,83 milhão): é melhor por nó e perde a vantagem no relógio (a velocidade explica ao menos parte; o resto não foi medido). Logs: `tools/medicoes/logs/passo-b-*.log`. Uma partida interrompida se retoma com `fastchess -config file=config.json` na raiz.
@@ -72,7 +82,14 @@ Sem gradiente de enfeite, brilho colorido, emoji, caixa alta espaçada, itálico
 
 ## 3. Próximo passo e pendências
 
-**Próximo (o usuário já aprovou em 24/12, "pode começar a treinar"):** geração de dados ligada em 25/12 por volta das 05:00 (cerca de 10 h): `tools/nnue/gerar.sh build/dados/rede2 10000000 3`, com a busca nova e a rede atual. Se for interrompida, o que foi gravado fica; para completar, usar outra semente inicial: `gerar.sh build/dados/rede2 QUANTAS_FALTAM 3 5000 4`. Quando acabar: `build/datagen.exe check` em cada arquivo, depois `tools/nnue/train.py prepare` e `fit` com `C:/Users/Gamer/Tools/mapinguari-temp/venv/Scripts/python.exe` (torch 2.14.0+cu126, CUDA funcionando em 25/12; a pasta `mapinguari-temp` é para apagar no fim). Publicar as correções de 25/12 só com aval: `git push origin HEAD:claude/fervent-hawking-q60ryq`.
+**Próximo (26/12): terminar a análise do livro** (retoma de onde parou; estimativa de ~45 min com 2 threads):
+`node tools/livro/montar-livro.mjs analisar --juiz "%USERPROFILE%\Tools\stockfish19\stockfish\stockfish-windows-x86-64-universal.exe" --nucleos 2`
+
+Depois, nesta ordem:
+1. `node tools/livro/montar-livro.mjs gerar`; consertar o *en passant* na chave do livro e o `Dh4#`; rodar `book`, `labels`, `levels` e os outros unitários.
+2. `py app/build.py`; suítes de tela uma de cada vez; ver no Chrome os nomes de abertura, o selo Livro, o Brilhante e o tempo de carga da página.
+3. `gzip -9 -c tools/livro/dados/analises.jsonl > tools/livro/dados/analises.jsonl.gz`; contagens de testes em `docs/index.html` (perto da linha 407); estado das fases 2 e 3 no `PLANO.md`; commit.
+4. **Geração de dados** (o usuário aprovou em 24/12, "pode começar a treinar"; faltam ~25,6 milhões, cerca de 9 h com 3 processos, medido 269 posições por segundo por processo): `tools/nnue/gerar.sh build/dados/rede2 8600000 3 5000 9` (exige árvore limpa). **Nunca repetir semente já usada (1 a 8):** o `datagen` abre a saída com `"wb"` e apaga o arquivo (o `gerar.sh` se recusa; rodando o `.exe` direto, não). Quando acabar: `build/datagen.exe check` em cada arquivo, depois `tools/nnue/train.py prepare` e `fit` com `C:/Users/Gamer/Tools/mapinguari-temp/venv/Scripts/python.exe` (torch 2.14.0+cu126, CUDA funcionando em 25/12; a pasta `mapinguari-temp` é para apagar no fim). Publicar as correções de 25/12 só com aval: `git push origin HEAD:claude/fervent-hawking-q60ryq`.
 
 **Revisão antes de gerar (feita em 25/12):** formato conferido (posição completa; nota e resultado do ponto de vista das brancas; só posições quietas; aberturas com 8 ou 9 lances sorteados, uma semente por processo; rede embutida). `datagen_rede` passa, e o ensaio de 60 mil posições validou (correlação nota e resultado de 0,70; 845 posições por segundo nos 3 processos; 4,2 GB estimados para 30 milhões, com 13,4 GB livres). As escolhas de desenho (4b e 4c) são todas do treino: o texto guarda o FEN completo.
 

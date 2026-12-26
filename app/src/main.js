@@ -15,8 +15,7 @@ const analysis = new EngineClient(b64);
 // um analisa (sem limite) e outro joga os níveis do Stockfish (com UCI_Elo), para a força limitada não vazar para os rótulos.
 const sfAnalysis = new StockfishClient();
 const SF_LABEL_DEPTH = 12;  // base fixa dos rótulos, como o LABEL_DEPTH
-let BOOK = { next: {}, names: {}, errors: [] };
-rules.buildBook(BOOK_LINES, START_FEN).then((b) => { BOOK = b; render(); });
+const BOOK = makeBook(BOOK_DATA);
 
 const S = {
   gid: 0, human: 'w', level: 'int2', lastLevel: 'int2', orientation: 'w',   // lastLevel: o último nível jogado (o diálogo abre com ele marcado, mesmo depois de uma análise ou de motor contra motor)
@@ -54,7 +53,7 @@ function badge(id, extra = '') {
   return `<span class="badge b-${id} ${extra}" style="--c:${l.cor}" title="${l.nome}"><svg><use href="#${GLYPH[id]}"/></svg></span>`;
 }
 $('legend').innerHTML = Object.entries(LABELS).map(([id, l]) => {
-  const what = { livro: 'lance de abertura conhecido', brilhante: 'quase o melhor lance, com um sacrifício que compensa',
+  const what = { livro: 'lance de abertura conhecido', brilhante: 'o melhor lance, com um sacrifício que nenhum outro lance iguala',
     otimo: 'o melhor lance, e era o único bom', melhor: 'o melhor lance do motor, ou um equivalente',
     excelente: 'quase o melhor lance', bom: 'perde pouco', imprecisao: 'perde um pouco de vantagem',
     chanceperdida: 'o adversário errou e você devolveu parte da vantagem', erro: 'perde bastante',
@@ -96,6 +95,14 @@ function analyzeCached(fen, qual = primaryAnalyzer()) {
     p.then((lines) => { if (!lines) drop(); }, drop);
   }
   return cache.get(key);
+}
+// Análise mais funda, só para confirmar um Brilhante (raro): com teto de tempo, para não travar a fila dos lances.
+const CONFIRM_EXTRA = 4, CONFIRM_MS = 4000;
+async function analyzeConfirm(fen, qual) {
+  const lines = await (qual === 'stockfish' ? sfAnalysis.analyze(fen, SF_LABEL_DEPTH + CONFIRM_EXTRA, CONFIRM_MS, 2)
+    : analysis.analyze(fen, LABEL_DEPTH + CONFIRM_EXTRA, CONFIRM_MS, 2, 0));
+  if (!lines) throw new Error('cancelado');
+  return lines;
 }
 const restartAnalysis = () => { cache.clear(); analysis.restart(); if (S.sf) sfAnalysis.restart(); closePlayers(); };
 
@@ -197,7 +204,7 @@ async function labelLater(ply, gid, again = true) {
       analyze: async (fen) => { const lines = await analyzeCached(fen, qual); if (!lines) throw new Error('cancelado'); return lines; },
       engine: adapter, fenBefore: ply.fenBefore, fenAfter: ply.fenAfter, uci: ply.uci, moverIsWhite: ply.white,
       legalCount: ply.legalCount, inBook: ply.inBook, afterStatus: ply.status,
-      prev: i > 0 ? S.plies[i - 1] : null, opening: BOOK.names[keyOf(ply.fenAfter)] || '', deeper: ply.deeper,
+      prev: i > 0 ? S.plies[i - 1] : null, opening: BOOK.name(ply.fenAfter), deeper: ply.deeper, confirm: (fen) => analyzeConfirm(fen, qual),
     });
     if (gid !== S.gid || qual !== primaryAnalyzer()) return;
     ply.win = await winAfter(ply, qual);
@@ -256,7 +263,7 @@ async function applyMove(uci) {
   if (gid !== S.gid || !info) return false;
   const ply = {
     uci, san: info.san, white: turnOf(fenBefore) === 'w', fenBefore, fenAfter: info.fen, status: info.status,
-    legalCount: S.legalList.length, inBook: keyOf(info.fen) in BOOK.names, label: null, loss: null,
+    legalCount: S.legalList.length, inBook: BOOK.isTheory(fenBefore, uci), label: null, loss: null,
   };
   S.plies.push(ply); S.fens.push(info.fen); clearDraw();
   $('announce').textContent = `${ply.white ? 'Brancas' : 'Pretas'}: ${info.san}`;
@@ -264,7 +271,7 @@ async function applyMove(uci) {
   S.selected = null; S.animate = true;
   setLegal(info.legal);
   S.over = endOf(ply); S.endAt = performance.now();
-  const name = BOOK.names[keyOf(info.fen)]; if (name) S.opening = name;
+  const name = BOOK.name(info.fen); if (name) S.opening = name;
   render(); labelLater(ply, gid); updateEval(); ponder();
   if (S.over && S.over.winner) setTimeout(thud, 750);
   return true;
@@ -282,7 +289,7 @@ async function engineTurn() {
   S.thinking = true; S.stuck = false; render();
   const t0 = performance.now(), fen = curFen(), color = turnOf(fen);
   const choose = () => chooseEngineMove({
-    fen, cfg, legal: S.legalList, bookMoves: BOOK.next[keyOf(fen)] || [],
+    fen, cfg, legal: S.legalList, bookMoves: BOOK.replies(fen),
     history: historyFrom(S.fens, S.plies.map((p) => p.uci)),
     analyze: (f, d, t, n, h) => playerOf(color).analyze(f, d, t, n, 1, h, ponders(cfg) ? 2 : false),
     stockfishMove: (f, c, h) => playerOf(color).play(f, c, h),
@@ -337,7 +344,7 @@ async function undo() {
   restartAnalysis();
   const info = await rules.legal(curFen());
   setLegal(info.moves);
-  S.opening = ''; for (const f of S.fens) { const n = BOOK.names[keyOf(f)]; if (n) S.opening = n; }
+  S.opening = ''; for (const f of S.fens) { const n = BOOK.name(f); if (n) S.opening = n; }
   const gid = S.gid;
   for (const ply of S.plies) if (!ply.label) labelLater(ply, gid);
   render(); updateEval(); ponder();
@@ -942,9 +949,9 @@ async function loadGame(sum, orientation = 'w') {
   const r = await replayGame({ fen: fen0, sans: sum.sans, legalFn: (f) => rules.legal(f), stepFn: (f, m) => rules.step(f, m) });
   if (gid !== S.gid) return;
   for (const ply of r.plies) {
-    Object.assign(ply, { inBook: keyOf(ply.fenAfter) in BOOK.names, label: null, loss: null });
+    Object.assign(ply, { inBook: BOOK.isTheory(ply.fenBefore, ply.uci), label: null, loss: null });
     S.plies.push(ply); S.fens.push(ply.fenAfter);
-    const name = BOOK.names[keyOf(ply.fenAfter)]; if (name) S.opening = name;
+    const name = BOOK.name(ply.fenAfter); if (name) S.opening = name;
   }
   if (r.error) S.game.erro = `Parei porque ${r.error.text}.`;
   else if (!r.plies.length) S.game.erro = 'Essa partida não tem lances.';

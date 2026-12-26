@@ -1,13 +1,13 @@
 // Testes dos rótulos: parte pura (limites) e integração com o motor de verdade.
 const { loadCore, check, finish } = require('./helpers.cjs');
 const { winChance, classify, explain, labelPly, accuracy } = require('../src/labels.js');
-const { keyOf } = require('../src/util.js');
-const { BOOK_LINES } = require('../src/book-lines.js');
+const { BOOK_DATA } = require('../src/book-data.js');
+const { makeBook } = require('../src/book.js');
 
 const LABEL_DEPTH = +(process.env.LABEL_DEPTH || 12);
 const core = loadCore();
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-const book = core.buildBook(BOOK_LINES, START);
+const book = makeBook(BOOK_DATA);
 
 // ---------- parte pura ----------
 const cp = (v) => ({ type: 'cp', value: v });
@@ -67,24 +67,32 @@ check('sacrifício pequeno (peão) = não brilhante', bril(20, 100, { ...sac, ma
 check('dois peões a menos não é sacrifício de peça', bril(20, 100, { ...sac, materialAfterLine: -2, pieceLost: 0 }) !== 'brilhante');
 check('qualidade (torre por peça menor) é sacrifício', bril(20, 100, { ...sac, materialAfterLine: -2, pieceLost: 5 }) === 'brilhante');
 
+// Fase 3 do PLANO: o sacrifício tem de ser claramente melhor que o melhor OUTRO lance.
+check('lance fora das linhas da análise nunca é brilhante',
+  classify([line(100, 'd2d4'), line(20, 'c2c4')], [line(-200, 'd6e5')], sac).id !== 'brilhante');
+check('sacrifício que empata com um lance calmo não é brilhante', bril(90, 100) !== 'brilhante');
+check('sacrifício na 2ª linha, atrás de um lance calmo, não é brilhante',
+  classify([line(100, 'd2d4'), line(98, 'f3e5')], [line(-98, 'd6e5')], sac).id !== 'brilhante');
+
 // ---------- integração com o motor ----------
 const cache = new Map();
-const analyze = async (fen) => { if (!cache.has(fen)) cache.set(fen, core.analyze(fen, LABEL_DEPTH, 0, 2)); return cache.get(fen); };
+const analyzeAt = (depth) => async (fen) => { const key = `${depth}|${fen}`; if (!cache.has(key)) cache.set(key, core.analyze(fen, depth, 0, 2)); return cache.get(key); };
+const analyze = analyzeAt(LABEL_DEPTH), confirm = analyzeAt(LABEL_DEPTH + 4);
 const engine = { material: async (f) => core.material(f), step: async (f, m) => core.step(f, m), legal: async (f) => (core.legal(f) || {}).moves || null };
 
 async function labelAfter(movesBefore, uci, fen0 = START, fundo = {}) {
   let fen = fen0, prev = null;
   for (const m of movesBefore) {
     const s0 = core.step(fen, m);
-    prev = { fenBefore: fen, uci: m, status: s0.status, legalCount: core.legal(fen).moves.length, inBook: keyOf(s0.fen) in book.names };
+    prev = { fenBefore: fen, uci: m, status: s0.status, legalCount: core.legal(fen).moves.length, inBook: book.isTheory(fen, m) };
     fen = s0.fen;
   }
   if (fundo.prev) prev.deeper = fundo.prev;
   const info = core.legal(fen);
   const s = core.step(fen, uci);
   const mover = fen.split(' ')[1] === 'w';
-  const inBook = keyOf(s.fen) in book.names;
-  return labelPly({ analyze, engine, fenBefore: fen, fenAfter: s.fen, uci, moverIsWhite: mover, legalCount: info.moves.length, inBook, afterStatus: s.status, prev, opening: book.names[keyOf(s.fen)] || '', deeper: fundo.deeper });
+  const inBook = book.isTheory(fen, uci);
+  return labelPly({ analyze, confirm, engine, fenBefore: fen, fenAfter: s.fen, uci, moverIsWhite: mover, legalCount: info.moves.length, inBook, afterStatus: s.status, prev, opening: book.name(s.fen), deeper: fundo.deeper });
 }
 
 (async () => {
@@ -122,6 +130,9 @@ async function labelAfter(movesBefore, uci, fen0 = START, fundo = {}) {
   r = await labelAfter([], 'e2e4');
   check('1.e4 = livro', r.id === 'livro', r);
 
+  r = await labelAfter(['f2f3', 'e7e5'], 'g2g4');
+  check('lance de nome conhecido mas ruim não ganha o selo Livro', r.id !== 'livro', r);
+
   r = await labelAfter([], 'a2a3', START);
   check('1.a3 não é capivarada nem erro', ['excelente', 'bom', 'imprecisao', 'livro'].includes(r.id), r);
 
@@ -130,6 +141,18 @@ async function labelAfter(movesBefore, uci, fen0 = START, fundo = {}) {
 
   r = await labelAfter([], 'a8a7', 'k7/2K5/8/8/8/8/8/1R6 b - - 0 1');
   check('lance forçado (única jogada) = sem selo', r.id === null, r);
+
+  // Selos Brilhante que o app dava em partidas reais e o Stockfish reprova (tools/medicoes/brilhantes.md).
+  const falsos = [
+    ['final empatado: qualquer lance empata', '8/8/4B2b/3K1pk1/8/8/8/8 w - - 0 68', 'e6f5'],
+    ['sacrifício ruim que a análise rasa aprova', 'r1bqkb1r/1p1npp2/p2p1p1p/1B6/3NP3/8/PPP2PPP/RN1Q1RK1 w kq - 0 9', 'd4e6'],
+    ['final empatado com torre em jogo', '8/8/3K4/1R3p2/5P2/8/p1b5/k7 b - - 1 64', 'c2b3'],
+    ['torre em c2: há lance igual ou melhor', '2r3k1/3b1pp1/3q3p/8/3P1P2/8/B2Q2P1/R5K1 b - - 4 29', 'c8c2'],
+  ];
+  for (const [nome, fen, uci] of falsos) {
+    r = await labelAfter([], uci, fen);
+    check(`não é brilhante: ${nome}`, r.id !== 'brilhante', { id: r.id, loss: r.loss, gap: r.gap });
+  }
 
   // Análise funda (aprofundamento): a nota do lance sai dela, e a perda do lance anterior sai da dele.
   const linha = (uci, value) => ({ depth: 18, score: { type: 'cp', value }, pv: [uci] });
