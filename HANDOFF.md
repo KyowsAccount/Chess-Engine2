@@ -27,6 +27,7 @@ Atualizado em 2026-12-26, 20h30. **Retomar pela seção 3.**
   - **NNUE:** nos 4,4 milhões gerados, só 7 de ~53,7 mil partidas passam pelo livro; finais (até 12 peças) 39%. `datagen play` aceita lista de inícios (`4e0a7c8`); `gerar.sh` é o 6º argumento; `node tools/nnue/inicios.mjs livro|taticas <saida>`; listas em `build/dados/inicios/` (livro 14.681, táticas de ajuste 495, `uho.txt` 2,6 milhões). **Não gerar os 25,6 milhões antes de o usuário decidir a mistura** (proposta depois do ensaio: 10 M UHO, 5 M livro, 10,5 M como antes, 0,1 M táticas; uma PASTA e sementes próprias por fonte). Táticas com `label` direto não servem (o filtro de posição quieta descarta). A base de problemas do Lichess não está no PC (baixar pede aval). No treino, usar `--val` com um pedaço de cada fonte.
   - **Ensaio do `datagen` com listas (26/12, 23h):** `check` OK nas três fontes (50 mil livro, 50 mil UHO, 20 mil táticas). |nota inicial| mediana / acima de 150: livro 42 / 7%, UHO 62 / 15%, táticas 105 / 34% (antes: 47 / 12%). Partidas idênticas 1, 0 e 6. Arquivos em `build/dados/ensaio/` (não usar no treino sem querer).
   - **Velocidade:** o `datagen` fez 31 a 59 posições por segundo (antes 229 a 298 por processo): o **Roblox** estava aberto, com cerca de 2 dos 4 núcleos. Fechar antes de rodadas longas (é do usuário: não encerrar por ele).
+  - **PUBLICADO em 27/12, 0h25, com aval: `cc52ac4`** (livro de 22.751 posições, olho, Brilhante). Para voltar atrás: `b75fbb6`.
   - **27/12, 0h: tudo que pesa está PAUSADO** (o usuário reabriu o Roblox: "deixa o teste pra depois"). Análise do livro parada com 38.781 posições; faltam no máximo ~1.600 (poucos minutos sem o jogo). Religar pelo comando da seção 3 quando ele liberar.
   - **Olho da página inicial (`2ef0815`):** não seguia o mouse porque os "efeitos de animação" do Windows dele estão desligados (`docs/heroi.js` saía antes com "menos movimento"). Corrigido, com teste no `e2e_site` (36/36).
   - **PUBLICADO em 26/12, 21h30, com aval: `b75fbb6`** em `claude/fervent-hawking-q60ryq` (avanço simples sobre `c7e67e4`, que serve para voltar atrás). Conferido no ar com Chrome simulando celular: arquivo igual ao commit, Stockfish com 7 níveis, partida respondendo, página sem pular, sem erros. Falta o usuário confirmar no aparelho dele. O livro publicado ainda é o incompleto: republicar (pedir antes) quando a análise acabar.
@@ -120,6 +121,17 @@ Depois, nesta ordem:
 **Pendências técnicas antigas, nenhuma urgente:** segunda geração da rede (o `datagen` ainda rotula com a avaliação clássica); Fase 4, item "política humana" (não começada); busca de verificação no lance nulo (zugzwang); janelas de aspiração, baldes na tabela, históricos de continuação e de capturas, extensões singulares, ProbCut; Lazy SMP (**perguntar antes**); CI no GitHub; calibrar o buraco entre Avançado (1830) e Forte (2680).
 
 **Truques que funcionaram em 25/12, sem instalar nada:** página sem wasi-sdk (extrair o motor do `id="wasm-b64"` de `docs/jogar.html` para `build-wasm/engine.wasm` e rodar `py app/build.py`); suítes de tela com o Playwright que já vem no cache do npx (`%LOCALAPPDATA%\npm-cache\_npx\*\node_modules`, via `NODE_PATH`) e `channel: 'chrome'`.
+
+### Revisão de código antes de publicar (27/12, `b75fbb6..2ef0815`, só leitura): consertar antes do `datagen`, com teste
+
+1. `datagen.cpp`: lista só com posições já empatadas (material insuficiente ou 50 lances) faz o laço nunca acabar. Com lista, partida sem registro conta como descartada. Junto: contar e imprimir as **descartadas** (o plano pede) e apagar o arquivo que só tem cabeçalho.
+2. `labels.js`: com `deeper` mais funda que a base, a confirmação cortada pelo tempo não deve vetar o Brilhante (só se ela for mais funda e discordar).
+3. `inicios.mjs taticas`: a partida sorteia lances por cima do erro do adversário e quase nunca chega à tática. **Perguntar ao usuário:** tirar os 0,1 M de táticas da mistura (0,4%) e dar para "como antes".
+4. `gerar.sh`: recusar semente já usada em **qualquer** pasta de `build/dados/`.
+5. `e2e_site.cjs`: a verificação "não espia sozinho" tem de vir antes de mexer o mouse.
+6. `book.test.cjs`: voltar a conferir também `book.replies()`.
+- Menor: "Variante do Cavalo Siciliana" em `traduzir.mjs`.
+- O HANDOFF passa de 80 linhas de propósito (preferência do usuário).
 
 ### Plano da NNUE pedido pelo usuário (26/12, à noite)
 

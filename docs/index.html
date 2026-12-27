@@ -404,7 +404,7 @@ tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --
     <p>Mais 36 casos de referência cobrem en passant, roque e promoções. O comando <code>scripts/verify.sh</code> roda tudo em cerca de um minuto:</p>
     <ul>
       <li>46 verificações do motor em WebAssembly, que precisa dar o mesmo lance e os mesmos nós que o nativo.</li>
-      <li>21 do livro de aberturas e 72 dos rótulos.</li>
+      <li>21 do livro de aberturas e 74 dos rótulos.</li>
       <li>37 dos níveis: a escolha do lance, o erro sorteado dos degraus fracos, o nível personalizado, o Elo de cada nível e o adaptador que serve para medi-los.</li>
       <li>102 no navegador, abrindo o app de verdade, no computador e no celular, jogando, desfazendo, virando o tabuleiro, promovendo, revendo a partida pelos botões, vendo o fim de partida (xeque-mate e empate), jogando no nível personalizado, pondo dois motores para jogar um contra o outro, baixando e copiando o PGN da partida (inclusive com a área de transferência recusada), desenhando setas e marcas com o botão direito e conferindo as setas verde e azul do melhor lance, trocando as preferências e garantindo que um lance não rola a página no celular.</li>
       <li>29 do leitor e do escritor de PGN (inclusive a ida e volta com 150 partidas aleatórias, lidas de volta do PGN que o app exporta) e 26 da busca no Lichess e no Chess.com, com um <code>fetch</code> falso que confere cada pedido e cada tipo de erro.</li>
