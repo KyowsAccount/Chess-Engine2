@@ -477,7 +477,13 @@ function renderMoves() {
     html += `<li><button class="mv ${S.view === i + 1 ? 'on' : ''}" data-i="${i + 1}">${p.san}${tag}</button></li>`;
   });
   $('moves').innerHTML = html;
-  const on = $('moves').querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  // Rola só a lista. scrollIntoView rolava a página junto e, no celular, tirava o tabuleiro da tela a cada lance.
+  const list = $('moves'), on = list.querySelector('.on');
+  if (on) {
+    const item = on.getBoundingClientRect(), box = list.getBoundingClientRect();
+    if (item.top < box.top) list.scrollTop -= box.top - item.top;
+    else if (item.bottom > box.bottom) list.scrollTop += item.bottom - box.bottom;
+  }
 }
 
 // A serra: a chance das brancas depois de cada lance (ply.win, preenchido junto com o rótulo). Antes de 16 lances ela cresce

@@ -363,6 +363,25 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
   check('Worker quebrado: o motor ainda responde ao lance', (await p2.evaluate(() => S.plies.length)) >= 2);
   check('Worker quebrado: sem erro de página', errors2.length === 0, errors2);
   await broken.close();
+
+  // 12) celular: um lance novo não pode rolar a página (só a lista de lances rola); o lance atual continua à vista nela
+  for (const viewport of [{ width: 360, height: 640 }, { width: 844, height: 390 }]) {
+    const mob = await browser.newContext({ viewport, hasTouch: true, isMobile: true });
+    const p3 = await mob.newPage();
+    await p3.goto(url);
+    await p3.waitForFunction(() => /Sua vez/.test(document.getElementById('status').textContent), null, { timeout: 30000 });
+    await p3.evaluate(() => window.scrollTo(0, document.querySelector('.board-wrap').getBoundingClientRect().top + window.scrollY - 40));
+    const antes = await p3.evaluate(() => window.scrollY);
+    await p3.tap('[data-sq="e2"]'); await p3.tap('[data-sq="e4"]');
+    await p3.waitForFunction(() => S.plies.length >= 2 && !S.thinking && S.plies.every((p) => p.label), null, { timeout: 40000 });
+    const depois = await p3.evaluate(() => window.scrollY);
+    check(`celular ${viewport.width}x${viewport.height}: um lance não rola a página`, Math.abs(depois - antes) <= 2, [antes, depois]);
+    check(`celular ${viewport.width}x${viewport.height}: o lance atual fica visível na lista`, await p3.evaluate(() => {
+      const list = document.getElementById('moves').getBoundingClientRect(), on = document.querySelector('#moves .on').getBoundingClientRect();
+      return on.top >= list.top - 1 && on.bottom <= list.bottom + 1;
+    }));
+    await mob.close();
+  }
   await browser.close();
   console.log(`\n${total} verificações, ${failures} falha(s).`);
   process.exit(failures ? 1 : 0);
