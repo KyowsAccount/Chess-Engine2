@@ -54,4 +54,4 @@ A placa é uma GT 1030 de 2 GB: os dados ficam na memória do computador e o tem
 
 ## Ordem
 
-Itens 1 a 7 (cerca de 1 hora, com testes), decisão do item 8, geração; itens 10 a 13 antes do treino; itens 14 a 17 antes das partidas, que pedem aval.
+Itens 1 a 7 (cerca de meia hora, com testes), decisão do item 8, geração; itens 10 a 13 antes do treino; itens 14 a 17 antes das partidas, que pedem aval.
