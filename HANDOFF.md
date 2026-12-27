@@ -27,7 +27,8 @@ Atualizado em 2026-12-26, 20h30. **Retomar pela seção 3.**
   - **NNUE:** nos 4,4 milhões gerados, só 7 de ~53,7 mil partidas passam pelo livro; finais (até 12 peças) 39%. `datagen play` aceita lista de inícios (`4e0a7c8`); `gerar.sh` é o 6º argumento; `node tools/nnue/inicios.mjs livro|taticas <saida>`; listas em `build/dados/inicios/` (livro 14.681, táticas de ajuste 495, `uho.txt` 2,6 milhões). **Não gerar os 25,6 milhões antes de o usuário decidir a mistura** (proposta depois do ensaio: 10 M UHO, 5 M livro, 10,5 M como antes, 0,1 M táticas; uma PASTA e sementes próprias por fonte). Táticas com `label` direto não servem (o filtro de posição quieta descarta). A base de problemas do Lichess não está no PC (baixar pede aval). No treino, usar `--val` com um pedaço de cada fonte.
   - **Ensaio do `datagen` com listas (26/12, 23h):** `check` OK nas três fontes (50 mil livro, 50 mil UHO, 20 mil táticas). |nota inicial| mediana / acima de 150: livro 42 / 7%, UHO 62 / 15%, táticas 105 / 34% (antes: 47 / 12%). Partidas idênticas 1, 0 e 6. Arquivos em `build/dados/ensaio/` (não usar no treino sem querer).
   - **Velocidade:** o `datagen` fez 31 a 59 posições por segundo (antes 229 a 298 por processo): o **Roblox** estava aberto, com cerca de 2 dos 4 núcleos. Fechar antes de rodadas longas (é do usuário: não encerrar por ele).
-  - **Análise do livro rodando** em segundo plano dentro do Claude Code. O total não é conhecido; horas. Se o Claude Code fechar, religar pelo comando da seção 3.
+  - **27/12, 0h: tudo que pesa está PAUSADO** (o usuário reabriu o Roblox: "deixa o teste pra depois"). Análise do livro parada com 38.781 posições; faltam no máximo ~1.600 (poucos minutos sem o jogo). Religar pelo comando da seção 3 quando ele liberar.
+  - **Olho da página inicial (`2ef0815`):** não seguia o mouse porque os "efeitos de animação" do Windows dele estão desligados (`docs/heroi.js` saía antes com "menos movimento"). Corrigido, com teste no `e2e_site` (36/36).
   - **PUBLICADO em 26/12, 21h30, com aval: `b75fbb6`** em `claude/fervent-hawking-q60ryq` (avanço simples sobre `c7e67e4`, que serve para voltar atrás). Conferido no ar com Chrome simulando celular: arquivo igual ao commit, Stockfish com 7 níveis, partida respondendo, página sem pular, sem erros. Falta o usuário confirmar no aparelho dele. O livro publicado ainda é o incompleto: republicar (pedir antes) quando a análise acabar.
   - **Revisão:** `docs/grill-report-2026-12-26.md` (pendências ordenadas). **Pesquisa** sobre Brilhante em finais: `reports/Lance brilhante em finais.md`; só hipóteses, nenhum limiar mudado.
 - **Geração de dados parada em 26/12 às 03h** (parada por mim, arquivos 4 a 8 conferidos com `check`: OK): **4,41 milhões de 30 milhões** em `build/dados/rede2/autojogo-1..8.txt` (fora do git).
@@ -119,6 +120,17 @@ Depois, nesta ordem:
 **Pendências técnicas antigas, nenhuma urgente:** segunda geração da rede (o `datagen` ainda rotula com a avaliação clássica); Fase 4, item "política humana" (não começada); busca de verificação no lance nulo (zugzwang); janelas de aspiração, baldes na tabela, históricos de continuação e de capturas, extensões singulares, ProbCut; Lazy SMP (**perguntar antes**); CI no GitHub; calibrar o buraco entre Avançado (1830) e Forte (2680).
 
 **Truques que funcionaram em 25/12, sem instalar nada:** página sem wasi-sdk (extrair o motor do `id="wasm-b64"` de `docs/jogar.html` para `build-wasm/engine.wasm` e rodar `py app/build.py`); suítes de tela com o Playwright que já vem no cache do npx (`%LOCALAPPDATA%\npm-cache\_npx\*\node_modules`, via `NODE_PATH`) e `channel: 'chrome'`.
+
+### Plano da NNUE pedido pelo usuário (26/12, à noite)
+
+1. Terminar a análise do livro e o ensaio do gerador (feito o ensaio; falta **contar as descartadas**), uma tarefa longa de cada vez por causa do calor.
+2. Mostrar a mistura e esperar o OK: **aprovada** ("essa mistura": 10 M UHO, 5 M livro, 10,5 M como antes, 0,1 M táticas).
+3. Completar 30 milhões aproveitando os 4,41 milhões: árvore commitada, uma pasta e sementes novas por fonte (nunca reusar), `datagen check` em cada arquivo.
+4. Validação fixa com um pedaço de cada fonte; duas redes com os mesmos dados (64 e 128 neurônios); comparar cada uma com a `g1` pelo `portao.py` e por SPRT com livro diferente do treino (os scripts usam UHO, que agora é fonte de treino: usar `8moves_v3.pgn`). **Perguntar antes das rodadas longas.**
+5. Fica a que vencer; se nenhuma, mantém a `g1`. Só propor 50 milhões se a maior vencer e ainda parecer faltar dado.
+6. Sem push, publicação ou download sem aval (a republicação com o livro novo foi aprovada em 26/12). Ao fim de cada etapa, dizer em português, em poucas linhas: feito, conferido, o que falta.
+
+Aprovado também: começar o treino quando a geração terminar.
 
 ## 4. Preferências e permissões do usuário
 
