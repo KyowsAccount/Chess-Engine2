@@ -134,6 +134,13 @@ def file_sha(path):
     return digest.hexdigest()[:16]
 
 
+def replace_durably(tmp, path):
+    """Só troca o nome depois de o conteúdo estar no disco: numa queda de energia sobra o arquivo antigo, não um vazio."""
+    with open(tmp, "rb+") as f:
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
 def sample(total, limit, seed):
     """Índices do --limit: amostra de todos os dados, em ordem (as fontes ficam na mesma proporção)."""
     return np.sort(np.random.default_rng(seed).choice(total, min(limit, total), replace=False))
@@ -253,12 +260,12 @@ def fit(data_path, out_path, hidden, epochs, wdl, seed, batch, val_path=None, li
             with torch.no_grad():
                 export(out_path + ".tmp", table.weight[:768].cpu().numpy(), bias.cpu().numpy(),
                        head.weight[0].cpu().numpy(), head.bias.item(), scale)
-            os.replace(out_path + ".tmp", out_path)
+            replace_durably(out_path + ".tmp", out_path)
         torch.save(dict(config=config, epoch=epoch + 1, best=best, best_epoch=best_epoch, table=table.weight.detach().cpu(),
                         bias=bias.detach().cpu(), head=head.state_dict(), opt=opt.state_dict(), sched=sched.state_dict(),
                         rng=torch.get_rng_state(), cuda_rng=torch.cuda.get_rng_state() if cuda else None),
                    state_path + ".tmp")
-        os.replace(state_path + ".tmp", state_path)
+        replace_durably(state_path + ".tmp", state_path)
         print(f"epoca {epoch + 1}/{epochs} treino={running.item() / steps:.6f} validacao={val:.6f} "
               f"{time.time() - start:.1f}s", flush=True)
 
