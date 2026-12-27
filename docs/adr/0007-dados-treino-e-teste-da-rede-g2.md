@@ -20,5 +20,5 @@ Há 4,41 milhões de posições geradas de partidas com 8 ou 9 lances sorteados;
 
 ## Consequências
 - A comparação com a g1 passa a precisar de um livro de teste que não gerou dados.
-- A fonte "táticas", como está (`inicios.mjs taticas` + 1 ou 2 lances sorteados), quase nunca chega à tática do problema: ou ela sai (0,4% dos dados) ou o gerador precisa de um modo que jogue o lance do erro. **Decisão pendente do usuário.**
+- A fonte "táticas", como está (`inicios.mjs taticas` + 1 ou 2 lances sorteados), quase nunca chega à tática do problema: ou ela sai (0,4% dos dados) ou o gerador precisa de um modo que jogue o lance do erro. **Decidido pelo usuário em 2026-12-27: ficam na mistura, como estão.**
 - Antes de gerar: corrigir o laço sem fim com lista de posições empatadas, contar as partidas descartadas e impedir semente repetida entre pastas (achados da revisão de 27/12).

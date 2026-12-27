@@ -2,7 +2,7 @@
 
 Passagem de bastão entre sessões e entre computadores. **A parte de cima (até "Histórico") é o estado atual e vale mais que qualquer coisa escrita abaixo dela.** O histórico fica guardado porque registra medições, tentativas e motivos; trechos dele estão vencidos.
 
-Atualizado em 2026-12-27, 2h20. **Retomar pela seção 3.**
+Atualizado em 2026-12-27, 3h20. **Retomar pela seção 3.**
 
 ## 1. Objetivo
 
@@ -108,7 +108,8 @@ Sem gradiente de enfeite, brilho colorido, emoji, caixa alta espaçada, itálico
 **Próximo (27/12):** a geração principal está rodando (`build/dados/gerar-g2.sh`: UHO 10 M, sementes 201 a 203; livro 5 M, 301 a 303; como antes 10,5 M, 9 a 11; táticas 0,1 M, 401 a 403).
 
 - **Enquanto gera, não editar arquivo versionado nesta pasta** (o `gerar.sh` exige árvore limpa a cada fonte e a fonte seguinte falharia). Para mexer em algo, usar um `git worktree`.
-- **Se parar no meio** (o usuário quer jogar, ou o Claude Code fecha): o que está no disco vale. Parar **primeiro** a tarefa em segundo plano (o bash do `gerar-g2.sh`) e **depois** os `datagen-*` que sobrarem (na ordem inversa o script passa para a fonte seguinte); contar `grep -c ' | '` por fonte e completar a cota com sementes novas (12+, 204+, 304+, 404+), via `tools/nnue/gerar.sh PASTA POS 3 5000 SEMENTE LISTA`.
+- **Se parar no meio** (queda de energia, reinício, Claude Code fechado): duplo clique em `CONTINUAR-GERACAO.cmd` na pasta do projeto, ou `bash build/dados/retomar-g2.sh` (os dois fora do git). Ele corta linha pela metade, conta por fonte e gera só o que falta com sementes novas; recusa se já houver `datagen` rodando. Testado em pastas descartáveis com queda simulada.
+- **Para parar de propósito** (o usuário quer jogar): parar **primeiro** a tarefa em segundo plano (o bash do `gerar-g2.sh`) e **depois** os `datagen-*` que sobrarem (na ordem inversa o script passa para a fonte seguinte). Retomar com o mesmo arquivo.
 - **Completo** = total por fonte contra a cota (contando os 4,41 M antigos no "como antes") e `datagen check` OK em cada arquivo.
 
 Depois, nesta ordem:
@@ -118,7 +119,7 @@ Depois, nesta ordem:
 4. SPRT, **perguntando antes**: `CONC=3 FASE=3 EVAL_NOVO=build/g2-X.mnue tools/medicoes/sprt_ideia.sh HEAD HEAD nome` (sem `EVAL_ANTIGO` o outro lado é a g1; 128 contra 64 usa as duas variáveis). O teto de 12.000 rodadas são ~24 mil partidas: estimar as horas na pergunta.
 5. Publicar a rede ou o livro: só com aval.
 
-**Pergunta aberta:** tirar as táticas da mistura (0,4%, 55% descartadas) e dar as 100 mil ao "como antes"? Sem resposta, vale a mistura aprovada.
+**Decidido (27/12):** as táticas ficam na mistura.
 
 **Revisão antes de gerar (feita em 25/12):** formato conferido (posição completa; nota e resultado do ponto de vista das brancas; só posições quietas; aberturas com 8 ou 9 lances sorteados, uma semente por processo; rede embutida). `datagen_rede` passa, e o ensaio de 60 mil posições validou (correlação nota e resultado de 0,70; 845 posições por segundo nos 3 processos; 4,2 GB estimados para 30 milhões, com 13,4 GB livres). As escolhas de desenho (4b e 4c) são todas do treino: o texto guarda o FEN completo.
 
@@ -138,7 +139,7 @@ Depois, nesta ordem:
 
 **Truques que funcionaram em 25/12, sem instalar nada:** página sem wasi-sdk (extrair o motor do `id="wasm-b64"` de `docs/jogar.html` para `build-wasm/engine.wasm` e rodar `py app/build.py`); suítes de tela com o Playwright que já vem no cache do npx (`%LOCALAPPDATA%\npm-cache\_npx\*\node_modules`, via `NODE_PATH`) e `channel: 'chrome'`.
 
-### Revisão de código antes de publicar (27/12, `b75fbb6..2ef0815`): **consertados em 27/12**, com teste, menos o 3 (táticas, pergunta aberta)
+### Revisão de código antes de publicar (27/12, `b75fbb6..2ef0815`): **consertados em 27/12**, com teste, menos o 3 (táticas: o usuário decidiu manter como está)
 
 1. `datagen.cpp`: lista só com posições já empatadas (material insuficiente ou 50 lances) faz o laço nunca acabar. Com lista, partida sem registro conta como descartada. Junto: contar e imprimir as **descartadas** (o plano pede) e apagar o arquivo que só tem cabeçalho.
 2. `labels.js`: com `deeper` mais funda que a base, a confirmação cortada pelo tempo não deve vetar o Brilhante (só se ela for mais funda e discordar).
