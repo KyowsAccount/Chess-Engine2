@@ -2,7 +2,7 @@
 // das brancas. Só posições quietas entram (sem xeque e com o melhor lance sem captura nem promoção).
 //
 //   datagen play  <saida> <posicoes> <nos> <semente> [cabecalho] [inicios]   autojogo com aberturas aleatórias
-//                 com "inicios" (um FEN por linha), cada partida parte de um deles, mais 0 a 2 lances sorteados
+//                 com "inicios" (um FEN por linha), cada partida parte de um deles, mais 1 ou 2 lances sorteados
 //   datagen label <entrada> <saida> <nos> [cabecalho]              rotula "FEN | resultado" (partidas humanas)
 //   datagen check <arquivo>                                        valida um arquivo gerado
 //   datagen sample <partidas> <saida> <por_partida> <semente>      sorteia "FEN | resultado" de partidas humanas
@@ -68,7 +68,8 @@ bool threefold(const Position& pos, const std::vector<uint64_t>& history) {
 }
 
 // Joga uma partida. Devolve false se a abertura foi descartada. `records` recebe "FEN | nota" sem o resultado.
-// Sem `starts`, parte da posição inicial com 8 ou 9 lances sorteados; com `starts`, de uma delas com 0 a 2.
+// Sem `starts`, parte da posição inicial com 8 ou 9 lances sorteados; com `starts`, de uma delas com 1 ou 2
+// (com 0, o mesmo FEN daria sempre a mesma partida: os nós são fixos e a tabela começa limpa).
 bool play_game(std::mt19937_64& rng, uint64_t nodes, const std::vector<std::string>& starts,
                std::vector<std::string>& records, const char*& result) {
   Position pos;
@@ -76,7 +77,7 @@ bool play_game(std::mt19937_64& rng, uint64_t nodes, const std::vector<std::stri
   pos.attach(&g_net);
   std::vector<uint64_t> history;
   StateInfo st;
-  const int opening = starts.empty() ? RANDOM_PLIES + int(rng() % 2) : int(rng() % 3);
+  const int opening = starts.empty() ? RANDOM_PLIES + int(rng() % 2) : 1 + int(rng() % 2);
   for (int i = 0; i < opening; ++i) {
     MoveList list;
     generate_legal(pos, list);
