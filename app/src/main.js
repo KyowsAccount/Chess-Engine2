@@ -32,7 +32,11 @@ let cursor = '';  // a casa com o foco do teclado
 try { const saved = JSON.parse(localStorage.getItem('xadrez') || '{}'); if (LEVELS[saved.level] && LEVELS[saved.level].motor !== 'stockfish') S.level = S.lastLevel = saved.level; } catch (e) { /* abrindo por arquivo: sem localStorage */ }
 sfAnalysis.ready.then((ok) => {
   S.sf = ok; $('analysis-row').hidden = !ok;
-  if ($('dlg').open) drawLevels(new FormData($('newform')).get('level'), $('eve-w').value, $('eve-b').value);  // aberto enquanto carregava
+  if ($('dlg').open) {
+    const aba = $('newform').elements.grupo.value;
+    drawLevels(new FormData($('newform')).get('level'), $('eve-w').value, $('eve-b').value);
+    $('newform').elements.grupo.value = aba; syncDialog();
+  }  // aberto enquanto carregava
 });
 
 const turnOf = (fen) => fen.split(' ')[1];
@@ -273,6 +277,7 @@ async function applyMove(uci) {
   S.over = endOf(ply); S.endAt = performance.now();
   const name = BOOK.name(info.fen); if (name) S.opening = name;
   render(); labelLater(ply, gid); updateEval(); ponder();
+  toc(info.san.includes('x'));
   if (S.over && S.over.winner) setTimeout(thud, 750);
   return true;
 }
@@ -511,7 +516,7 @@ function renderSerra() {
 }
 
 // ---------- o olho do bicho ----------
-const olhos = document.querySelectorAll('.olho');
+const olhos = document.querySelectorAll('.olho:not(#olho-ficha)');
 const semMovimento = matchMedia('(prefers-reduced-motion: reduce)');
 // Vira as pupilas para um ponto da tela; sem ponto, voltam ao meio.
 function olhar(x, y) {
@@ -838,9 +843,32 @@ $('btn-flip').onclick = () => { S.orientation = S.orientation === 'w' ? 'b' : 'w
 $('btn-undo').onclick = undo;
 // Nível por chave: um nível pronto (id) ou um estilo do personalizado ("p:melhor", "p:pior", "p:aleatorio").
 const cfgFromKey = (k) => LEVELS[k] || customConfig(k.slice(2));
+// A ficha do nível escolhido: o olho do bicho abre mais quanto mais forte é o nível.
+function drawCard(l) {
+  $('ficha').hidden = !l;
+  if (!l) return;
+  const forca = l.elo ? Math.min(1, Math.max(0, (l.elo.valor - 400) / 2800)) : 1;
+  $('ficha').style.setProperty('--forca', forca.toFixed(2));
+  $('ficha-nome').textContent = l.nome;
+  $('ficha-desc').textContent = l.desc;
+  $('ficha-elo').textContent = eloText(l);
+}
+const lastLevelIn = {};  // o último nível marcado em cada aba
 function syncDialog() {
+  // Aba de nível: mostra o grupo e, se o nível marcado é de outro, marca o primeiro deste.
+  const grupo = $('newform').elements.grupo.value;
+  for (const g of $('levels').children) g.hidden = g.dataset.grupo !== grupo;
+  let nivel = $('levels').querySelector(`[data-grupo="${grupo}"] input:checked`);
+  if (!nivel) {
+    nivel = $('levels').querySelector(`[data-grupo="${grupo}"] input[value="${lastLevelIn[grupo]}"]`) || $('levels').querySelector(`[data-grupo="${grupo}"] input`);
+    if (nivel) nivel.checked = true;
+  }
+  if (nivel) lastLevelIn[grupo] = nivel.value;
+  drawCard(nivel && LEVELS[nivel.value]);
+  $('elo-detalhe').hidden = grupo === 'livre';
   const data = new FormData($('newform')), eve = data.get('mode') === 'motores', free = data.get('mode') === 'livre';
   $('mode-jogo').hidden = eve || free; $('mode-motores').hidden = !eve;
+  $('newform').querySelector('[type=submit]').disabled = !eve && !free && !nivel;
   $('custom-box').hidden = eve || free || data.get('level') !== 'custom';
   const estilo = $('custom-style').value, depth = $('custom-depth');
   $('custom-depth-row').hidden = estilo === 'aleatorio';
@@ -849,19 +877,20 @@ function syncDialog() {
   $('custom-depth-out').textContent = depth.value;
 }
 // Os níveis aparecem em grupos. O do Stockfish só existe onde o Stockfish carregou (no site); sem ele, a lista diz por quê.
-const GROUPS = [['mapinguari', 'Mapinguari'], ['stockfish', 'Stockfish 19 (só no site)']];
+const GROUPS = ['mapinguari', 'stockfish'];
 const levelsIn = (g) => Object.entries(LEVELS).filter(([, l]) => (l.grupo || 'mapinguari') === g);
 const sfNote = () => (location.protocol === 'file:' ? 'Para jogar contra o Stockfish, abra o site. O arquivo baixado funciona sem internet e não inclui o Stockfish.'
   : S.sf === null ? 'Carregando o Stockfish…' : 'O Stockfish não carregou. Confira a internet e recarregue a página.');
 function drawLevels(marcado, eveW, eveB) {
-  const radio = ([id, l]) => `<label><input type="radio" name="level" value="${id}" ${id === marcado ? 'checked' : ''}><span class="opt">${l.nome}<small>${l.desc}${eloText(l) ? ' · ' + eloText(l) : ''}</small></span></label>`;
-  $('levels').innerHTML = GROUPS.map(([g, titulo]) => `<p class="group">${titulo}</p>` + (g === 'stockfish' && !S.sf
+  const radio = (id, nome, elo) => `<label><input type="radio" name="level" value="${id}" ${id === marcado ? 'checked' : ''}><span class="opt nivel">${nome}<span class="elo">${elo}</span></span></label>`;
+  $('levels').innerHTML = GROUPS.map((g) => `<div class="grade" data-grupo="${g}">` + (g === 'stockfish' && !S.sf
       ? `<p class="note">${sfNote()}</p>`
-      : levelsIn(g).map(radio).join(''))).join('')
-    + `<p class="group">Livre</p><label><input type="radio" name="level" value="custom" ${marcado === 'custom' ? 'checked' : ''}><span class="opt">Personalizado<small>Só os melhores lances, só os piores ou lances ao acaso</small></span></label>`;
+      : levelsIn(g).map(([id, l]) => radio(id, l.nome, l.elo ? l.elo.valor : '∞')).join('')) + '</div>').join('')
+    + `<div class="grade" data-grupo="livre" hidden>${radio('custom', 'Personalizado', '')}</div>`;
+  $('newform').elements.grupo.value = marcado === 'custom' ? 'livre' : LEVELS[marcado].grupo || 'mapinguari';
   const optGroup = ([g, titulo]) => (g === 'stockfish' && !S.sf) || !levelsIn(g).length ? ''
     : `<optgroup label="${titulo}">${levelsIn(g).map(([id, l]) => `<option value="${id}">${l.nome}${eloText(l) ? ' (' + eloText(l) + ')' : ''}</option>`).join('')}</optgroup>`;
-  const opts = GROUPS.map(optGroup).join('')
+  const opts = [['mapinguari', 'Mapinguari'], ['stockfish', 'Stockfish 19 (só no site)']].map(optGroup).join('')
     + `<optgroup label="Estilos">${Object.entries(CUSTOM_STYLES).map(([k, v]) => `<option value="p:${k}">${v}</option>`).join('')}</optgroup>`;
   $('eve-w').innerHTML = opts; $('eve-b').innerHTML = opts; $('eve-w').value = eveW; $('eve-b').value = eveB;
   syncDialog();
@@ -1035,14 +1064,42 @@ $('dlg-import').addEventListener('close', () => { importToken++; });
 const MARK_KEY = 'mapinguari-marca';
 $('board').dataset.marca = 'pegada';
 try { if (localStorage.getItem(MARK_KEY) === 'casas') $('board').dataset.marca = 'casas'; } catch (e) { /* sem localStorage */ }
+// Cor do tabuleiro, coordenadas e destinos são só CSS (data-* no tabuleiro); o som é uma batida gerada na hora.
+const BOARD_PREFS = { tabuleiro: 'mata', coords: 'sim', dicas: 'sim', som: 'nao' };
+for (const [nome, padrao] of Object.entries(BOARD_PREFS)) {
+  $('board').dataset[nome] = padrao;
+  try { $('board').dataset[nome] = localStorage.getItem(`mapinguari-${nome}`) || padrao; } catch (e) { /* sem localStorage */ }
+}
+let audio = null;
+function toc(captura) {
+  if ($('board').dataset.som !== 'sim') return;
+  audio ||= new AudioContext();
+  const t = audio.currentTime, osc = audio.createOscillator(), gain = audio.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(captura ? 160 : 240, t);
+  osc.frequency.exponentialRampToValueAtTime(70, t + 0.08);
+  gain.gain.setValueAtTime(captura ? 0.4 : 0.25, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+  osc.connect(gain).connect(audio.destination);
+  osc.start(t); osc.stop(t + 0.13);
+}
 $('btn-prefs').onclick = () => {
   const f = $('prefsform');
   f.elements.marca.value = $('board').dataset.marca;
+  f.elements.tabuleiro.value = $('board').dataset.tabuleiro;
+  for (const nome of ['coords', 'dicas', 'som']) f.elements[nome].checked = $('board').dataset[nome] === 'sim';
   f.elements.tema.value = document.documentElement.dataset.theme || 'auto';
   $('dlg-prefs').showModal();
 };
 $('prefsform').onchange = (e) => {
-  if (e.target.name !== 'marca') return;
+  const { name, value, checked } = e.target;
+  if (name in BOARD_PREFS) {
+    $('board').dataset[name] = name === 'tabuleiro' ? value : checked ? 'sim' : 'nao';
+    try { localStorage.setItem(`mapinguari-${name}`, $('board').dataset[name]); } catch (err) { /* idem */ }
+    if (name === 'som') toc(false);
+    return;
+  }
+  if (name !== 'marca') return;
   $('board').dataset.marca = e.target.value;
   try { localStorage.setItem(MARK_KEY, e.target.value); } catch (err) { /* idem */ }
 };

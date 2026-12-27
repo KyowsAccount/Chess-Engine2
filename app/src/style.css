@@ -73,6 +73,11 @@ a { color: inherit; }
 .board { display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .rank { display: contents; }
 .sq { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; }
+.board[data-tabuleiro="cordel"], .amostra[data-tab="cordel"] { --casa-clara: #f1e6c9; --casa-escura: #c29d68; --risco: rgba(70, 40, 10, 0.32); }
+.board[data-tabuleiro="barro"], .amostra[data-tab="barro"] { --casa-clara: #efdfcd; --casa-escura: #bd765c; --risco: rgba(60, 14, 6, 0.3); }
+.amostra { width: 2rem; height: 2rem; flex: none; border: 1px solid var(--tinta); background: conic-gradient(var(--casa-escura) 25%, var(--casa-clara) 0 50%, var(--casa-escura) 0 75%, var(--casa-clara) 0) 0 0 / 100% 100%; }
+.board[data-coords="nao"] .co { display: none; }
+.board[data-dicas="nao"] .sq.hint::after { content: none; }
 .sq.light { background: var(--casa-clara); }
 .sq.dark { background: repeating-linear-gradient(45deg, var(--risco) 0 1.5px, transparent 1.5px 6px), var(--casa-escura); }
 .sq:focus-visible { outline: 3px solid var(--acento); outline-offset: -4px; z-index: 3; }
@@ -262,12 +267,54 @@ dialog input[type=file] { color: var(--tinta-2); font-size: 0.9rem; }
 dialog button.game { display: block; width: 100%; text-align: left; padding: 0.5rem 0.75rem; white-space: normal; }
 button.game b { display: block; font-weight: 500; }
 button.game small { display: block; color: var(--tinta-2); margin-top: 0.1rem; }
-#levels { max-height: 21rem; overflow-y: auto; padding-right: 0.3rem; }
-.choices .group { margin: 0.5rem 0 0; color: var(--tinta-2); font-weight: 700; }
-.choices .group:first-child { margin-top: 0; }
+/* Nova partida: abas de grupo, uma grade compacta de níveis e a ficha do escolhido (o olho abre com a força). */
+#dlg, #dlg-prefs { width: min(34rem, calc(100vw - 2rem)); }
+dialog input[type=checkbox] { position: absolute; opacity: 0; }
+.opt.lado, .opt.tab { display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+.lado .piece { width: 1.75rem; height: 1.75rem; }
+.par { display: inline-flex; }
+.par .piece + .piece { margin-left: -0.8rem; }
+@media (max-width: 26rem) {
+  .opt.lado, .opt.tab { flex-direction: column; gap: 0; }
+  #dlg .opt.modo { padding-left: 0.25rem; padding-right: 0.25rem; font-size: 0.9rem; }
+  .ficha { gap: 0.6rem; }
+  .ficha .olho { width: 54px; height: 36px; }
+  #dlg-prefs .opt { padding-left: 0.45rem; padding-right: 0.45rem; font-size: 0.92rem; overflow-wrap: anywhere; }
+  #dlg, #dlg-prefs { padding: 1.1rem; }
+  #dlg .dialog-actions, #dlg-prefs .dialog-actions { bottom: -1.1rem; margin: 0 -1.1rem -1.1rem; padding: 0.8rem 1.1rem 1.1rem; }
+  .grade .opt.nivel, #dlg .abas .opt { padding-left: 0.45rem; padding-right: 0.45rem; font-size: 0.92rem; }
+}
+#dlg .choices.cols, #dlg-prefs .choices.cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.choices > label { display: grid; }
+.opt.modo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; text-align: center; }
+.ic { width: 28px; height: 19px; fill: currentColor; }
+.dois { display: inline-flex; gap: 4px; }
+.abas { margin-bottom: 0.5rem; }
+.abas .opt { text-align: center; }
+.grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.grade .opt.nivel { overflow-wrap: anywhere; }
+.grade[hidden], .grade[data-grupo="livre"], .ficha[hidden] { display: none; }
+.grade .note { grid-column: 1 / -1; }
+.opt.nivel { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+#dlg h2 { margin-bottom: 0.45rem; }
+#dlg fieldset { margin-bottom: 0.6rem; }
+@media (min-width: 27rem) {
+  #dlg { padding-top: 1.1rem; padding-bottom: 1.1rem; }
+  #dlg .dialog-actions { bottom: -1.1rem; margin-bottom: -1.1rem; padding: 0.6rem 1.6rem 1.1rem; }
+}
+#dlg .opt { padding: 0.3rem 0.7rem; }
+.nivel .elo { font-variant-numeric: tabular-nums; font-size: 0.85rem; opacity: 0.7; }
+.ficha { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem; padding: 0.4rem 0.9rem; border: 2px solid var(--tinta); border-radius: 4px; background: var(--capa); color: var(--sobre-capa); min-height: 5rem; }
+.ficha strong { display: block; font: 400 1.45rem/1.1 var(--titulo); }
+.ficha p { margin: 0.1rem 0 0; font-size: 0.9rem; line-height: 1.25; }
+.ficha .olho { width: 72px; height: 48px; color: var(--olho); }
+.ficha .olho .brilho { fill: var(--capa); }
+.ficha .olho .globo { transform: scaleY(calc(0.35 + 0.95 * var(--forca, 0.5))); }
+.ficha .olho .sobrancelha { transform: translateY(calc(7px - 14px * var(--forca, 0.5))); }
 dialog select, .speed select { width: 100%; padding: 0.5rem 0.6rem; border: 1px solid var(--linha); border-radius: 4px; background: var(--fundo); color: var(--tinta); }
 #custom-box { display: grid; gap: 0.7rem; margin-top: 0.6rem; padding: 0.8rem; border: 1px solid var(--linha); border-radius: 4px; }
 #custom-box label { display: grid; gap: 0.3rem; color: var(--tinta-2); }
+#custom-box input[type=range] { accent-color: var(--tinta); }
 #custom-box[hidden], #mode-jogo[hidden], #mode-motores[hidden], #custom-depth-row[hidden] { display: none; }
 .speed { display: flex; align-items: center; gap: 0.5rem; color: var(--tinta-2); }
 .speed[hidden] { display: none; }

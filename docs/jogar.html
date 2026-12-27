@@ -176,6 +176,11 @@ a { color: inherit; }
 .board { display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr); width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .rank { display: contents; }
 .sq { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; }
+.board[data-tabuleiro="cordel"], .amostra[data-tab="cordel"] { --casa-clara: #f1e6c9; --casa-escura: #c29d68; --risco: rgba(70, 40, 10, 0.32); }
+.board[data-tabuleiro="barro"], .amostra[data-tab="barro"] { --casa-clara: #efdfcd; --casa-escura: #bd765c; --risco: rgba(60, 14, 6, 0.3); }
+.amostra { width: 2rem; height: 2rem; flex: none; border: 1px solid var(--tinta); background: conic-gradient(var(--casa-escura) 25%, var(--casa-clara) 0 50%, var(--casa-escura) 0 75%, var(--casa-clara) 0) 0 0 / 100% 100%; }
+.board[data-coords="nao"] .co { display: none; }
+.board[data-dicas="nao"] .sq.hint::after { content: none; }
 .sq.light { background: var(--casa-clara); }
 .sq.dark { background: repeating-linear-gradient(45deg, var(--risco) 0 1.5px, transparent 1.5px 6px), var(--casa-escura); }
 .sq:focus-visible { outline: 3px solid var(--acento); outline-offset: -4px; z-index: 3; }
@@ -365,12 +370,54 @@ dialog input[type=file] { color: var(--tinta-2); font-size: 0.9rem; }
 dialog button.game { display: block; width: 100%; text-align: left; padding: 0.5rem 0.75rem; white-space: normal; }
 button.game b { display: block; font-weight: 500; }
 button.game small { display: block; color: var(--tinta-2); margin-top: 0.1rem; }
-#levels { max-height: 21rem; overflow-y: auto; padding-right: 0.3rem; }
-.choices .group { margin: 0.5rem 0 0; color: var(--tinta-2); font-weight: 700; }
-.choices .group:first-child { margin-top: 0; }
+/* Nova partida: abas de grupo, uma grade compacta de níveis e a ficha do escolhido (o olho abre com a força). */
+#dlg, #dlg-prefs { width: min(34rem, calc(100vw - 2rem)); }
+dialog input[type=checkbox] { position: absolute; opacity: 0; }
+.opt.lado, .opt.tab { display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+.lado .piece { width: 1.75rem; height: 1.75rem; }
+.par { display: inline-flex; }
+.par .piece + .piece { margin-left: -0.8rem; }
+@media (max-width: 26rem) {
+  .opt.lado, .opt.tab { flex-direction: column; gap: 0; }
+  #dlg .opt.modo { padding-left: 0.25rem; padding-right: 0.25rem; font-size: 0.9rem; }
+  .ficha { gap: 0.6rem; }
+  .ficha .olho { width: 54px; height: 36px; }
+  #dlg-prefs .opt { padding-left: 0.45rem; padding-right: 0.45rem; font-size: 0.92rem; overflow-wrap: anywhere; }
+  #dlg, #dlg-prefs { padding: 1.1rem; }
+  #dlg .dialog-actions, #dlg-prefs .dialog-actions { bottom: -1.1rem; margin: 0 -1.1rem -1.1rem; padding: 0.8rem 1.1rem 1.1rem; }
+  .grade .opt.nivel, #dlg .abas .opt { padding-left: 0.45rem; padding-right: 0.45rem; font-size: 0.92rem; }
+}
+#dlg .choices.cols, #dlg-prefs .choices.cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.choices > label { display: grid; }
+.opt.modo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; text-align: center; }
+.ic { width: 28px; height: 19px; fill: currentColor; }
+.dois { display: inline-flex; gap: 4px; }
+.abas { margin-bottom: 0.5rem; }
+.abas .opt { text-align: center; }
+.grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.grade .opt.nivel { overflow-wrap: anywhere; }
+.grade[hidden], .grade[data-grupo="livre"], .ficha[hidden] { display: none; }
+.grade .note { grid-column: 1 / -1; }
+.opt.nivel { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+#dlg h2 { margin-bottom: 0.45rem; }
+#dlg fieldset { margin-bottom: 0.6rem; }
+@media (min-width: 27rem) {
+  #dlg { padding-top: 1.1rem; padding-bottom: 1.1rem; }
+  #dlg .dialog-actions { bottom: -1.1rem; margin-bottom: -1.1rem; padding: 0.6rem 1.6rem 1.1rem; }
+}
+#dlg .opt { padding: 0.3rem 0.7rem; }
+.nivel .elo { font-variant-numeric: tabular-nums; font-size: 0.85rem; opacity: 0.7; }
+.ficha { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem; padding: 0.4rem 0.9rem; border: 2px solid var(--tinta); border-radius: 4px; background: var(--capa); color: var(--sobre-capa); min-height: 5rem; }
+.ficha strong { display: block; font: 400 1.45rem/1.1 var(--titulo); }
+.ficha p { margin: 0.1rem 0 0; font-size: 0.9rem; line-height: 1.25; }
+.ficha .olho { width: 72px; height: 48px; color: var(--olho); }
+.ficha .olho .brilho { fill: var(--capa); }
+.ficha .olho .globo { transform: scaleY(calc(0.35 + 0.95 * var(--forca, 0.5))); }
+.ficha .olho .sobrancelha { transform: translateY(calc(7px - 14px * var(--forca, 0.5))); }
 dialog select, .speed select { width: 100%; padding: 0.5rem 0.6rem; border: 1px solid var(--linha); border-radius: 4px; background: var(--fundo); color: var(--tinta); }
 #custom-box { display: grid; gap: 0.7rem; margin-top: 0.6rem; padding: 0.8rem; border: 1px solid var(--linha); border-radius: 4px; }
 #custom-box label { display: grid; gap: 0.3rem; color: var(--tinta-2); }
+#custom-box input[type=range] { accent-color: var(--tinta); }
 #custom-box[hidden], #mode-jogo[hidden], #mode-motores[hidden], #custom-depth-row[hidden] { display: none; }
 .speed { display: flex; align-items: center; gap: 0.5rem; color: var(--tinta-2); }
 .speed[hidden] { display: none; }
@@ -472,7 +519,9 @@ input:checked + .opt small { color: var(--fundo); opacity: 0.8; }
   <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.5v15L19.5 12Z"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M6.5 5h4v14h-4ZM13.5 5h4v14h-4Z"/></symbol>
   <!-- A pegada do Mapinguari, com as garras para cima; no tabuleiro ela é virada ao contrário do caminho da peça. -->
-  <symbol id="pegada" viewBox="0 0 40 40"><path fill="currentColor" d="M20 18C27 18 30 23 29 29C28 35 24 38 20 38C16 38 12 35 11 29C10 23 13 18 20 18ZM11 19C7 14 6 8 8 2C11 7 14 12 15 17ZM17 16C17 10 18 5 21 0C23 6 24 11 23 16ZM26 17C27 12 30 8 35 4C34 10 32 15 29 20Z"/></symbol>
+  <symbol id="i-livro" viewBox="0 0 96 64"><path d="M48 18Q30 6 10 12V52Q30 46 48 58Q66 46 86 52V12Q66 6 48 18V58" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+<symbol id="i-olho" viewBox="0 0 96 64"><path d="M12 22Q48 -6 84 22" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><path d="M8 40Q48 8 88 40Q48 68 8 40Z" fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/><circle cx="50" cy="39" r="12" fill="currentColor"/></symbol>
+<symbol id="pegada" viewBox="0 0 40 40"><path fill="currentColor" d="M20 18C27 18 30 23 29 29C28 35 24 38 20 38C16 38 12 35 11 29C10 23 13 18 20 18ZM11 19C7 14 6 8 8 2C11 7 14 12 15 17ZM17 16C17 10 18 5 21 0C23 6 24 11 23 16ZM26 17C27 12 30 8 35 4C34 10 32 15 29 20Z"/></symbol>
   <symbol id="i-prefs" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></g></symbol>
   <symbol id="i-tema" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3A9 9 0 0 1 12 21Z" fill="currentColor"/></symbol>
 </defs>
@@ -571,6 +620,22 @@ input:checked + .opt small { color: var(--fundo); opacity: 0.8; }
       </div>
     </fieldset>
     <fieldset>
+      <legend>Cor do tabuleiro</legend>
+      <div class="choices cols">
+        <label><input type="radio" name="tabuleiro" value="mata"><span class="opt tab"><i class="amostra" data-tab="mata"></i>Mata</span></label>
+        <label><input type="radio" name="tabuleiro" value="cordel"><span class="opt tab"><i class="amostra" data-tab="cordel"></i>Cordel</span></label>
+        <label><input type="radio" name="tabuleiro" value="barro"><span class="opt tab"><i class="amostra" data-tab="barro"></i>Barro</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>No tabuleiro</legend>
+      <div class="choices cols">
+        <label><input type="checkbox" name="coords"><span class="opt">Coordenadas<small>a–h e 1–8</small></span></label>
+        <label><input type="checkbox" name="dicas"><span class="opt">Destinos<small>Bolinhas nos lances possíveis</small></span></label>
+        <label><input type="checkbox" name="som"><span class="opt">Som<small>Batida de madeira a cada lance</small></span></label>
+      </div>
+    </fieldset>
+    <fieldset>
       <legend>Tema</legend>
       <div class="choices cols">
         <label><input type="radio" name="tema" value="auto"><span class="opt">Sistema</span></label>
@@ -588,23 +653,29 @@ input:checked + .opt small { color: var(--fundo); opacity: 0.8; }
     <fieldset>
       <legend>Modo</legend>
       <div class="choices cols">
-        <label><input type="radio" name="mode" value="jogo" checked><span class="opt">Jogar contra o motor</span></label>
-        <label><input type="radio" name="mode" value="motores"><span class="opt">Motor contra motor</span></label>
-        <label><input type="radio" name="mode" value="livre"><span class="opt">Explorar aberturas</span></label>
+        <label><input type="radio" name="mode" value="jogo" checked><span class="opt modo"><svg class="ic" aria-hidden="true"><use href="#i-olho"/></svg>Jogar contra o motor</span></label>
+        <label><input type="radio" name="mode" value="motores"><span class="opt modo"><span class="dois"><svg class="ic" aria-hidden="true"><use href="#i-olho"/></svg><svg class="ic" aria-hidden="true"><use href="#i-olho"/></svg></span>Motor contra motor</span></label>
+        <label><input type="radio" name="mode" value="livre"><span class="opt modo"><svg class="ic" aria-hidden="true"><use href="#i-livro"/></svg>Explorar aberturas</span></label>
       </div>
     </fieldset>
     <div id="mode-jogo">
       <fieldset>
         <legend>Você joga de</legend>
         <div class="choices cols">
-          <label><input type="radio" name="color" value="w" checked><span class="opt">Brancas</span></label>
-          <label><input type="radio" name="color" value="b"><span class="opt">Pretas</span></label>
-          <label><input type="radio" name="color" value="r"><span class="opt">Sorteio</span></label>
+          <label><input type="radio" name="color" value="w" checked><span class="opt lado"><svg class="piece w" viewBox="0 0 100 100" aria-hidden="true"><use href="#K"/></svg>Brancas</span></label>
+          <label><input type="radio" name="color" value="b"><span class="opt lado"><svg class="piece b" viewBox="0 0 100 100" aria-hidden="true"><use href="#K"/></svg>Pretas</span></label>
+          <label><input type="radio" name="color" value="r"><span class="opt lado"><span class="par"><svg class="piece w" viewBox="0 0 100 100" aria-hidden="true"><use href="#K"/></svg><svg class="piece b" viewBox="0 0 100 100" aria-hidden="true"><use href="#K"/></svg></span>Sorteio</span></label>
         </div>
       </fieldset>
       <fieldset>
         <legend>Nível do motor</legend>
-        <div class="choices" id="levels"></div>
+        <div class="choices cols abas">
+          <label><input type="radio" name="grupo" value="mapinguari" checked><span class="opt">Mapinguari</span></label>
+          <label><input type="radio" name="grupo" value="stockfish"><span class="opt">Stockfish</span></label>
+          <label><input type="radio" name="grupo" value="livre"><span class="opt">Livre</span></label>
+        </div>
+        <div class="ficha" id="ficha" aria-live="polite"><svg class="olho" id="olho-ficha" viewBox="0 0 96 64" aria-hidden="true"><clipPath id="fenda-ficha"><path d="M8 40Q48 8 88 40Q48 68 8 40Z"/></clipPath><path class="sobrancelha" d="M12 22Q48 -6 84 22" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><g class="globo"><path d="M8 40Q48 8 88 40Q48 68 8 40Z" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/><g clip-path="url(#fenda-ficha)"><g class="pupila"><g class="iris"><circle cx="50" cy="39" r="12" fill="currentColor"/><circle class="brilho" cx="54" cy="35" r="3.5"/></g></g></g></g></svg><div><strong id="ficha-nome"></strong><p id="ficha-desc"></p><p id="ficha-elo"></p></div></div>
+        <div id="levels"></div>
         <details id="elo-detalhe"><summary>Sobre o Elo dos níveis</summary>
           <p class="note" id="elo-note">O Elo é aproximado e está na escala do Stockfish (parecida com a do CCRL, de motores), que não é a da FIDE nem a do chess.com. Do Casual ao Máximo foi medido em partidas contra o Stockfish 19 limitado, num computador de 6 núcleos; abaixo do Casual é estimado numa cadeia de partidas entre os níveis, e os do Stockfish a partir de partidas do Stockfish lite contra o completo, ambos com margem grande. Forte e Máximo pensam por tempo fixo: em aparelhos lentos jogam mais fraco. O Elo deles é de uma versão anterior do motor: o uso do tempo mudou depois e os dois não foram medidos de novo. Os nomes de títulos nos níveis do Stockfish são só referência.</p>
         </details>
@@ -1811,7 +1882,11 @@ let cursor = '';  // a casa com o foco do teclado
 try { const saved = JSON.parse(localStorage.getItem('xadrez') || '{}'); if (LEVELS[saved.level] && LEVELS[saved.level].motor !== 'stockfish') S.level = S.lastLevel = saved.level; } catch (e) { /* abrindo por arquivo: sem localStorage */ }
 sfAnalysis.ready.then((ok) => {
   S.sf = ok; $('analysis-row').hidden = !ok;
-  if ($('dlg').open) drawLevels(new FormData($('newform')).get('level'), $('eve-w').value, $('eve-b').value);  // aberto enquanto carregava
+  if ($('dlg').open) {
+    const aba = $('newform').elements.grupo.value;
+    drawLevels(new FormData($('newform')).get('level'), $('eve-w').value, $('eve-b').value);
+    $('newform').elements.grupo.value = aba; syncDialog();
+  }  // aberto enquanto carregava
 });
 
 const turnOf = (fen) => fen.split(' ')[1];
@@ -2052,6 +2127,7 @@ async function applyMove(uci) {
   S.over = endOf(ply); S.endAt = performance.now();
   const name = BOOK.name(info.fen); if (name) S.opening = name;
   render(); labelLater(ply, gid); updateEval(); ponder();
+  toc(info.san.includes('x'));
   if (S.over && S.over.winner) setTimeout(thud, 750);
   return true;
 }
@@ -2290,7 +2366,7 @@ function renderSerra() {
 }
 
 // ---------- o olho do bicho ----------
-const olhos = document.querySelectorAll('.olho');
+const olhos = document.querySelectorAll('.olho:not(#olho-ficha)');
 const semMovimento = matchMedia('(prefers-reduced-motion: reduce)');
 // Vira as pupilas para um ponto da tela; sem ponto, voltam ao meio.
 function olhar(x, y) {
@@ -2617,9 +2693,32 @@ $('btn-flip').onclick = () => { S.orientation = S.orientation === 'w' ? 'b' : 'w
 $('btn-undo').onclick = undo;
 // Nível por chave: um nível pronto (id) ou um estilo do personalizado ("p:melhor", "p:pior", "p:aleatorio").
 const cfgFromKey = (k) => LEVELS[k] || customConfig(k.slice(2));
+// A ficha do nível escolhido: o olho do bicho abre mais quanto mais forte é o nível.
+function drawCard(l) {
+  $('ficha').hidden = !l;
+  if (!l) return;
+  const forca = l.elo ? Math.min(1, Math.max(0, (l.elo.valor - 400) / 2800)) : 1;
+  $('ficha').style.setProperty('--forca', forca.toFixed(2));
+  $('ficha-nome').textContent = l.nome;
+  $('ficha-desc').textContent = l.desc;
+  $('ficha-elo').textContent = eloText(l);
+}
+const lastLevelIn = {};  // o último nível marcado em cada aba
 function syncDialog() {
+  // Aba de nível: mostra o grupo e, se o nível marcado é de outro, marca o primeiro deste.
+  const grupo = $('newform').elements.grupo.value;
+  for (const g of $('levels').children) g.hidden = g.dataset.grupo !== grupo;
+  let nivel = $('levels').querySelector(`[data-grupo="${grupo}"] input:checked`);
+  if (!nivel) {
+    nivel = $('levels').querySelector(`[data-grupo="${grupo}"] input[value="${lastLevelIn[grupo]}"]`) || $('levels').querySelector(`[data-grupo="${grupo}"] input`);
+    if (nivel) nivel.checked = true;
+  }
+  if (nivel) lastLevelIn[grupo] = nivel.value;
+  drawCard(nivel && LEVELS[nivel.value]);
+  $('elo-detalhe').hidden = grupo === 'livre';
   const data = new FormData($('newform')), eve = data.get('mode') === 'motores', free = data.get('mode') === 'livre';
   $('mode-jogo').hidden = eve || free; $('mode-motores').hidden = !eve;
+  $('newform').querySelector('[type=submit]').disabled = !eve && !free && !nivel;
   $('custom-box').hidden = eve || free || data.get('level') !== 'custom';
   const estilo = $('custom-style').value, depth = $('custom-depth');
   $('custom-depth-row').hidden = estilo === 'aleatorio';
@@ -2628,19 +2727,20 @@ function syncDialog() {
   $('custom-depth-out').textContent = depth.value;
 }
 // Os níveis aparecem em grupos. O do Stockfish só existe onde o Stockfish carregou (no site); sem ele, a lista diz por quê.
-const GROUPS = [['mapinguari', 'Mapinguari'], ['stockfish', 'Stockfish 19 (só no site)']];
+const GROUPS = ['mapinguari', 'stockfish'];
 const levelsIn = (g) => Object.entries(LEVELS).filter(([, l]) => (l.grupo || 'mapinguari') === g);
 const sfNote = () => (location.protocol === 'file:' ? 'Para jogar contra o Stockfish, abra o site. O arquivo baixado funciona sem internet e não inclui o Stockfish.'
   : S.sf === null ? 'Carregando o Stockfish…' : 'O Stockfish não carregou. Confira a internet e recarregue a página.');
 function drawLevels(marcado, eveW, eveB) {
-  const radio = ([id, l]) => `<label><input type="radio" name="level" value="${id}" ${id === marcado ? 'checked' : ''}><span class="opt">${l.nome}<small>${l.desc}${eloText(l) ? ' · ' + eloText(l) : ''}</small></span></label>`;
-  $('levels').innerHTML = GROUPS.map(([g, titulo]) => `<p class="group">${titulo}</p>` + (g === 'stockfish' && !S.sf
+  const radio = (id, nome, elo) => `<label><input type="radio" name="level" value="${id}" ${id === marcado ? 'checked' : ''}><span class="opt nivel">${nome}<span class="elo">${elo}</span></span></label>`;
+  $('levels').innerHTML = GROUPS.map((g) => `<div class="grade" data-grupo="${g}">` + (g === 'stockfish' && !S.sf
       ? `<p class="note">${sfNote()}</p>`
-      : levelsIn(g).map(radio).join(''))).join('')
-    + `<p class="group">Livre</p><label><input type="radio" name="level" value="custom" ${marcado === 'custom' ? 'checked' : ''}><span class="opt">Personalizado<small>Só os melhores lances, só os piores ou lances ao acaso</small></span></label>`;
+      : levelsIn(g).map(([id, l]) => radio(id, l.nome, l.elo ? l.elo.valor : '∞')).join('')) + '</div>').join('')
+    + `<div class="grade" data-grupo="livre" hidden>${radio('custom', 'Personalizado', '')}</div>`;
+  $('newform').elements.grupo.value = marcado === 'custom' ? 'livre' : LEVELS[marcado].grupo || 'mapinguari';
   const optGroup = ([g, titulo]) => (g === 'stockfish' && !S.sf) || !levelsIn(g).length ? ''
     : `<optgroup label="${titulo}">${levelsIn(g).map(([id, l]) => `<option value="${id}">${l.nome}${eloText(l) ? ' (' + eloText(l) + ')' : ''}</option>`).join('')}</optgroup>`;
-  const opts = GROUPS.map(optGroup).join('')
+  const opts = [['mapinguari', 'Mapinguari'], ['stockfish', 'Stockfish 19 (só no site)']].map(optGroup).join('')
     + `<optgroup label="Estilos">${Object.entries(CUSTOM_STYLES).map(([k, v]) => `<option value="p:${k}">${v}</option>`).join('')}</optgroup>`;
   $('eve-w').innerHTML = opts; $('eve-b').innerHTML = opts; $('eve-w').value = eveW; $('eve-b').value = eveB;
   syncDialog();
@@ -2814,14 +2914,42 @@ $('dlg-import').addEventListener('close', () => { importToken++; });
 const MARK_KEY = 'mapinguari-marca';
 $('board').dataset.marca = 'pegada';
 try { if (localStorage.getItem(MARK_KEY) === 'casas') $('board').dataset.marca = 'casas'; } catch (e) { /* sem localStorage */ }
+// Cor do tabuleiro, coordenadas e destinos são só CSS (data-* no tabuleiro); o som é uma batida gerada na hora.
+const BOARD_PREFS = { tabuleiro: 'mata', coords: 'sim', dicas: 'sim', som: 'nao' };
+for (const [nome, padrao] of Object.entries(BOARD_PREFS)) {
+  $('board').dataset[nome] = padrao;
+  try { $('board').dataset[nome] = localStorage.getItem(`mapinguari-${nome}`) || padrao; } catch (e) { /* sem localStorage */ }
+}
+let audio = null;
+function toc(captura) {
+  if ($('board').dataset.som !== 'sim') return;
+  audio ||= new AudioContext();
+  const t = audio.currentTime, osc = audio.createOscillator(), gain = audio.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(captura ? 160 : 240, t);
+  osc.frequency.exponentialRampToValueAtTime(70, t + 0.08);
+  gain.gain.setValueAtTime(captura ? 0.4 : 0.25, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+  osc.connect(gain).connect(audio.destination);
+  osc.start(t); osc.stop(t + 0.13);
+}
 $('btn-prefs').onclick = () => {
   const f = $('prefsform');
   f.elements.marca.value = $('board').dataset.marca;
+  f.elements.tabuleiro.value = $('board').dataset.tabuleiro;
+  for (const nome of ['coords', 'dicas', 'som']) f.elements[nome].checked = $('board').dataset[nome] === 'sim';
   f.elements.tema.value = document.documentElement.dataset.theme || 'auto';
   $('dlg-prefs').showModal();
 };
 $('prefsform').onchange = (e) => {
-  if (e.target.name !== 'marca') return;
+  const { name, value, checked } = e.target;
+  if (name in BOARD_PREFS) {
+    $('board').dataset[name] = name === 'tabuleiro' ? value : checked ? 'sim' : 'nao';
+    try { localStorage.setItem(`mapinguari-${name}`, $('board').dataset[name]); } catch (err) { /* idem */ }
+    if (name === 'som') toc(false);
+    return;
+  }
+  if (name !== 'marca') return;
   $('board').dataset.marca = e.target.value;
   try { localStorage.setItem(MARK_KEY, e.target.value); } catch (err) { /* idem */ }
 };

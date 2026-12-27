@@ -51,6 +51,19 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
   await marcar('pegada');
   check('de volta à pegada', (await pegadas()).join() === saiuDe, await pegadas());
 
+  // cor do tabuleiro, coordenadas, destinos e som: valem na hora e ficam guardados
+  await page.click('#btn-prefs');
+  for (const alvo of ['value="barro"', 'name="coords"', 'name="dicas"', 'name="som"']) await page.click(`#prefsform input[${alvo}] + .opt`);
+  await page.click('#prefsform button.primary');
+  const prefs = () => page.evaluate(() => { const b = document.getElementById('board'); return { tabuleiro: localStorage.getItem('mapinguari-tabuleiro'), coords: localStorage.getItem('mapinguari-coords'), dicas: localStorage.getItem('mapinguari-dicas'), som: localStorage.getItem('mapinguari-som'), coordVisivel: [...b.querySelectorAll('.co')].some((c) => getComputedStyle(c).display !== 'none') }; });
+  const ligado = await prefs();
+  check('Preferências: tabuleiro Barro, sem coordenadas, sem destinos e com som, tudo guardado', ligado.tabuleiro === 'barro' && ligado.coords === 'nao' && ligado.dicas === 'nao' && ligado.som === 'sim' && !ligado.coordVisivel, ligado);
+  await page.click('#btn-prefs');
+  for (const alvo of ['value="mata"', 'name="coords"', 'name="dicas"', 'name="som"']) await page.click(`#prefsform input[${alvo}] + .opt`);
+  await page.click('#prefsform button.primary');
+  const volta = await prefs();
+  check('Preferências: de volta ao padrão, com as coordenadas à vista', volta.tabuleiro === 'mata' && volta.coords === 'sim' && volta.dicas === 'sim' && volta.som === 'nao' && volta.coordVisivel, volta);
+
   // 1b) revisão: o motivo do rótulo e os cinco botões
   const playLabel = () => page.evaluate(() => document.getElementById('nav-play').getAttribute('aria-label'));
   await page.click('#moves .mv[data-i="1"]');
@@ -223,10 +236,23 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
   await page.click('#btn-new');
   await page.locator('input[name=color][value=b]').check({ force: true });
   await page.locator('input[name=level][value=casual]').check({ force: true });
+  // A grade mostra o Elo resumido de cada nível; a ficha, o texto completo do nível marcado (com as ressalvas).
   const niveisTxt = await text('#levels');
-  const esperados = Object.values(LEVELS).filter((l) => l.motor !== 'stockfish').map(eloText).filter(Boolean);
-  check('o diálogo mostra o Elo de cada nível do Mapinguari (do mais fraco ao mais forte)', esperados.length >= 10 && esperados.every((t) => niveisTxt.includes(t)), { esperados, niveisTxt });
-  check('abrindo por file:// não há Stockfish: o grupo aparece com o aviso "abra o site" e sem níveis', /Stockfish 19 \(só no site\)/.test(niveisTxt) && /abra o site/.test(niveisTxt) && !/Monstro/.test(niveisTxt) && await page.evaluate(() => !S.sf && document.getElementById('analysis-row').hidden), niveisTxt);
+  const mapi = Object.entries(LEVELS).filter(([, l]) => l.motor !== 'stockfish');
+  check('a grade mostra cada nível do Mapinguari com o Elo resumido', mapi.length >= 10 && mapi.every(([, l]) => niveisTxt.includes(`${l.nome}\n${l.elo.valor}`)), niveisTxt);
+  const semElo = [];
+  for (const [id, l] of mapi) {
+    await page.locator(`input[name=level][value=${id}] + .opt`).click();
+    const ficha = await text('#ficha');
+    if (!ficha.includes(eloText(l))) semElo.push([id, eloText(l), ficha]);
+  }
+  check('a ficha do nível marcado mostra o Elo completo, com as ressalvas', semElo.length === 0, semElo);
+  const aba = (v) => page.locator(`input[name=grupo][value=${v}] + .opt`).click();
+  await aba('stockfish');
+  check('abrindo por file:// não há Stockfish: a aba avisa "abra o site", sem níveis e com Jogar travado', await page.evaluate(() => { const g = document.querySelector('#levels [data-grupo=stockfish]'); return !S.sf && /abra o site/.test(g.innerText) && !g.querySelector('input') && document.querySelector('#newform [type=submit]').disabled && document.getElementById('analysis-row').hidden; }));
+  await aba('mapinguari');
+  check('voltar à aba Mapinguari mantém o último nível marcado e libera Jogar', await page.evaluate(() => new FormData(document.getElementById('newform')).get('level') === 'maximo' && !document.querySelector('#newform [type=submit]').disabled));
+  await page.locator('input[name=level][value=casual] + .opt').click();
   await shot('05-dialogo');
   await page.click('#newform button[type=submit]');
   await waitFor(() => S.human === 'b' && S.plies.length >= 1 && !S.thinking, null, 20000);
@@ -237,8 +263,8 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
   // 9b) nível personalizado: "só os piores lances" joga o lance de MENOR nota da busca
   await page.click('#btn-new');
   await page.locator('input[name=color][value=w]').check({ force: true });
-  await page.locator('input[name=level][value=custom]').check({ force: true });
-  check('Personalizado mostra o estilo e a profundidade', await page.evaluate(() => !document.getElementById('custom-box').hidden));
+  await page.locator('input[name=grupo][value=livre] + .opt').click();
+  check('a aba Livre marca o personalizado e mostra o estilo e a profundidade', await page.evaluate(() => !document.getElementById('custom-box').hidden && new FormData(document.getElementById('newform')).get('level') === 'custom'));
   await page.selectOption('#custom-style', 'pior');
   check('estilo "pior" limita a profundidade a 5', await page.evaluate(() => document.getElementById('custom-depth').max === '5'));
   await page.selectOption('#custom-style', 'aleatorio');

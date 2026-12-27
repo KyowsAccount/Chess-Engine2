@@ -105,6 +105,22 @@
       </div>
     </fieldset>
     <fieldset>
+      <legend>Cor do tabuleiro</legend>
+      <div class="choices cols">
+        <label><input type="radio" name="tabuleiro" value="mata"><span class="opt tab"><i class="amostra" data-tab="mata"></i>Mata</span></label>
+        <label><input type="radio" name="tabuleiro" value="cordel"><span class="opt tab"><i class="amostra" data-tab="cordel"></i>Cordel</span></label>
+        <label><input type="radio" name="tabuleiro" value="barro"><span class="opt tab"><i class="amostra" data-tab="barro"></i>Barro</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>No tabuleiro</legend>
+      <div class="choices cols">
+        <label><input type="checkbox" name="coords"><span class="opt">Coordenadas<small>a–h e 1–8</small></span></label>
+        <label><input type="checkbox" name="dicas"><span class="opt">Destinos<small>Bolinhas nos lances possíveis</small></span></label>
+        <label><input type="checkbox" name="som"><span class="opt">Som<small>Batida de madeira a cada lance</small></span></label>
+      </div>
+    </fieldset>
+    <fieldset>
       <legend>Tema</legend>
       <div class="choices cols">
         <label><input type="radio" name="tema" value="auto"><span class="opt">Sistema</span></label>
@@ -122,23 +138,29 @@
     <fieldset>
       <legend>Modo</legend>
       <div class="choices cols">
-        <label><input type="radio" name="mode" value="jogo" checked><span class="opt">Jogar contra o motor</span></label>
-        <label><input type="radio" name="mode" value="motores"><span class="opt">Motor contra motor</span></label>
-        <label><input type="radio" name="mode" value="livre"><span class="opt">Explorar aberturas</span></label>
+        <label><input type="radio" name="mode" value="jogo" checked><span class="opt modo"><svg class="ic" aria-hidden="true"><use href="#i-olho"/></svg>Jogar contra o motor</span></label>
+        <label><input type="radio" name="mode" value="motores"><span class="opt modo"><span class="dois"><svg class="ic" aria-hidden="true"><use href="#i-olho"/></svg><svg class="ic" aria-hidden="true"><use href="#i-olho"/></svg></span>Motor contra motor</span></label>
+        <label><input type="radio" name="mode" value="livre"><span class="opt modo"><svg class="ic" aria-hidden="true"><use href="#i-livro"/></svg>Explorar aberturas</span></label>
       </div>
     </fieldset>
     <div id="mode-jogo">
       <fieldset>
         <legend>Você joga de</legend>
         <div class="choices cols">
-          <label><input type="radio" name="color" value="w" checked><span class="opt">Brancas</span></label>
-          <label><input type="radio" name="color" value="b"><span class="opt">Pretas</span></label>
-          <label><input type="radio" name="color" value="r"><span class="opt">Sorteio</span></label>
+          <label><input type="radio" name="color" value="w" checked><span class="opt lado"><svg class="piece w" viewBox="0 0 100 100" aria-hidden="true"><use href="#K"/></svg>Brancas</span></label>
+          <label><input type="radio" name="color" value="b"><span class="opt lado"><svg class="piece b" viewBox="0 0 100 100" aria-hidden="true"><use href="#K"/></svg>Pretas</span></label>
+          <label><input type="radio" name="color" value="r"><span class="opt lado"><span class="par"><svg class="piece w" viewBox="0 0 100 100" aria-hidden="true"><use href="#K"/></svg><svg class="piece b" viewBox="0 0 100 100" aria-hidden="true"><use href="#K"/></svg></span>Sorteio</span></label>
         </div>
       </fieldset>
       <fieldset>
         <legend>Nível do motor</legend>
-        <div class="choices" id="levels"></div>
+        <div class="choices cols abas">
+          <label><input type="radio" name="grupo" value="mapinguari" checked><span class="opt">Mapinguari</span></label>
+          <label><input type="radio" name="grupo" value="stockfish"><span class="opt">Stockfish</span></label>
+          <label><input type="radio" name="grupo" value="livre"><span class="opt">Livre</span></label>
+        </div>
+        <div class="ficha" id="ficha" aria-live="polite"><svg class="olho" id="olho-ficha" viewBox="0 0 96 64" aria-hidden="true"><clipPath id="fenda-ficha"><path d="M8 40Q48 8 88 40Q48 68 8 40Z"/></clipPath><path class="sobrancelha" d="M12 22Q48 -6 84 22" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><g class="globo"><path d="M8 40Q48 8 88 40Q48 68 8 40Z" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/><g clip-path="url(#fenda-ficha)"><g class="pupila"><g class="iris"><circle cx="50" cy="39" r="12" fill="currentColor"/><circle class="brilho" cx="54" cy="35" r="3.5"/></g></g></g></g></svg><div><strong id="ficha-nome"></strong><p id="ficha-desc"></p><p id="ficha-elo"></p></div></div>
+        <div id="levels"></div>
         <details id="elo-detalhe"><summary>Sobre o Elo dos níveis</summary>
           <p class="note" id="elo-note">O Elo é aproximado e está na escala do Stockfish (parecida com a do CCRL, de motores), que não é a da FIDE nem a do chess.com. Do Casual ao Máximo foi medido em partidas contra o Stockfish 19 limitado, num computador de 6 núcleos; abaixo do Casual é estimado numa cadeia de partidas entre os níveis, e os do Stockfish a partir de partidas do Stockfish lite contra o completo, ambos com margem grande. Forte e Máximo pensam por tempo fixo: em aparelhos lentos jogam mais fraco. O Elo deles é de uma versão anterior do motor: o uso do tempo mudou depois e os dois não foram medidos de novo. Os nomes de títulos nos níveis do Stockfish são só referência.</p>
         </details>
