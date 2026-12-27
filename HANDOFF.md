@@ -13,13 +13,13 @@ Atualizado em 2026-12-27, 3h20. **Retomar pela seção 3.**
 
 ## 2. Estado atual
 
-- **27/12, madrugada (o usuário fechou tudo e liberou o PC).** **PUBLICADO em 27/12, ~3h25, com aval: `292d785`** (livro completo e nomes). Arquivo no ar igual ao commit; partida jogada no endereço publicado com Chrome simulando celular (Stockfish 2200, sem erros, sem rolar). Para voltar atrás: `cc52ac4`.
+- **27/12, madrugada (o usuário fechou tudo e liberou o PC).** **PUBLICADO em 27/12, ~3h19, com aval: `292d785`** (livro completo e nomes). Arquivo no ar igual ao commit; partida jogada no endereço publicado com Chrome simulando celular (Stockfish 2200, sem erros, sem rolar). Para voltar atrás: `cc52ac4`.
   - **Livro completo:** 39.377 posições e 3.174 nomes (análise em `0 novas`, cache `.gz` com 40.244 análises). Página 998 KB comprimida (no ar: 768); carga local 254 → 275 ms.
   - **Conferido:** unitários sem falha (book 21, labels 76, levels 37, pgn 29, import 26, deepen 11, stockfish 2, traduzir 14, inicios 4), telas sem falha (102, 14, 42, 36, 19), `datagen_inicios` 10/10, `datagen_rede` OK, `tools/nnue/train_test.py` 12/12.
   - **Consertos (`fbf7777`, `8b2cb19`, `7b0d298`):** os itens 1 a 7 e 10 a 17 da revisão do treino e os da revisão de código. Ficaram de fora: o 8 (táticas, decisão do usuário); do 9, o `trap` para processos soltos se o `gerar.sh` for morto; e o alvo `sprt` do Makefile (item 17 só no `sprt_ideia.sh`). `sprt_ideia.sh` ganhou `EVAL_ANTIGO`, `LIVRO`, `RODADAS` e 3 partidas simultâneas neste PC: **só a sintaxe conferida, nunca rodado** (fazer 1 rodada curta antes do teste longo).
   - **Descartadas no ensaio:** livro 15%, UHO 20%, táticas 55%. O gerador novo, sem lista ou com as listas do ensaio, dá o mesmo corpo de antes.
   - **Validação pronta:** `build/dados/val.npz`, 498.902 posições únicas (sementes 501 a 504; `check` OK nas quatro). Listas de treino e validação separadas em `build/dados/inicios/*-treino.txt` e `*-val.txt` (livro refeito com o livro novo: 34.165 e 3.876).
-  - **Geração principal:** `bash build/dados/gerar-g2.sh` (fora do git), ~9,4 h a 755 posições por segundo. Ver a seção 3.
+  - **Geração principal:** desde 3h24 com **4 processos** (`PROCS=4 bash build/dados/retomar-g2.sh`, aval do usuário para usar mais CPU vigiando temperatura e uso; meta: terminar entre 8h e 9h). Retomou com 3,42 M de UHO no disco, sementes 204 a 207. Vigia: `build/dados/vigia.ps1` (anota em `vigia.csv`; reduz para 3 núcleos se esquentar). **Temperatura só com o AIDA64 aberto e a memória compartilhada ligada**; a zona térmica do Windows marca 28 °C fixos e não serve. Parar a tarefa em segundo plano encerra também os `datagen` (conferido: nada sobrou).
   - **Nomes:** 71 saíam pela metade (`do Fianchetto Dupla`, `Delayed Alapin`); consertados, com varredura de todos os nomes de origem em `traduzir.test.mjs` (28/28). Só os nomes mudaram (lances iguais). Telas rodadas depois disso: 102, 14, 42, 36 e 19 sem falha.
 
 - **26/12, em andamento, só no PC `Gamer`, nada publicado.** Pedidos: conferir o Brilhante, livro muito mais detalhado com contra-ataques e, à noite, novo seletor de modos e níveis, a pata na casa de origem e mais opções em Preferências, sempre com a skill unslop em mudança de tela.
@@ -105,7 +105,7 @@ Sem gradiente de enfeite, brilho colorido, emoji, caixa alta espaçada, itálico
 
 ## 3. Próximo passo e pendências
 
-**Próximo (27/12):** a geração principal está rodando (`build/dados/gerar-g2.sh`: UHO 10 M, sementes 201 a 203; livro 5 M, 301 a 303; como antes 10,5 M, 9 a 11; táticas 0,1 M, 401 a 403).
+**Próximo (27/12):** a geração principal está rodando (`retomar-g2.sh` com 4 processos: UHO 10 M, sementes 201 a 207; livro 5 M, a partir de 301; como antes 10,5 M, a partir de 9; táticas 0,1 M, a partir de 401).
 
 - **Enquanto gera, não editar arquivo versionado nesta pasta** (o `gerar.sh` exige árvore limpa a cada fonte e a fonte seguinte falharia). Para mexer em algo, usar um `git worktree`.
 - **Se parar no meio** (queda de energia, reinício, Claude Code fechado): duplo clique em `CONTINUAR-GERACAO.cmd` na pasta do projeto, ou `bash build/dados/retomar-g2.sh` (os dois fora do git). Ele corta linha pela metade, conta por fonte e gera só o que falta com sementes novas; recusa se já houver `datagen` rodando. Testado em pastas descartáveis com queda simulada.
