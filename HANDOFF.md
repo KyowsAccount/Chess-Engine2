@@ -21,7 +21,7 @@ Atualizado em 2026-12-26, 20h30. **Retomar pela seção 3.**
   - **Suítes neste PC:** `NODE_PATH` no cache do npx e um preload que troca `chromium.launch` para `channel: 'chrome'`; parar a análise antes (religar não perde nada).
   - **Análise do livro rodando** em segundo plano dentro do Claude Code. O total não é conhecido; horas. Se o Claude Code fechar, religar pelo comando da seção 3.
   - **Não publicado.** Perguntado ao usuário em 26/12. O que está no ar (`c7e67e4`) é ancestral do HEAD: publicar é `git push origin HEAD:claude/fervent-hawking-q60ryq`, só com aval. A pata e a tela nova só aparecem no celular dele depois disso.
-  - **Revisão:** `docs/grill-report-2026-12-26.md` (pendências ordenadas). **Pesquisa** sobre Brilhante em finais: `reports/Lance brilhante em finais.md` (fora do git); só hipóteses, nenhum limiar mudado.
+  - **Revisão:** `docs/grill-report-2026-12-26.md` (pendências ordenadas). **Pesquisa** sobre Brilhante em finais: `reports/Lance brilhante em finais.md`; só hipóteses, nenhum limiar mudado.
 - **Geração de dados parada em 26/12 às 03h** (parada por mim, arquivos 4 a 8 conferidos com `check`: OK): **4,41 milhões de 30 milhões** em `build/dados/rede2/autojogo-1..8.txt` (fora do git).
 - Os processos soltos fora do Claude Code (WMI) morreram todos entre 01:05 e 01:06 de 26/12, sem causa encontrada; rodando dentro do Claude Code não caíram, mas fecham junto com ele.
 
