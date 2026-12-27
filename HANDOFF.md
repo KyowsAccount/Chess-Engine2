@@ -2,7 +2,7 @@
 
 Passagem de bastão entre sessões e entre computadores. **A parte de cima (até "Histórico") é o estado atual e vale mais que qualquer coisa escrita abaixo dela.** O histórico fica guardado porque registra medições, tentativas e motivos; trechos dele estão vencidos.
 
-Atualizado em 2026-12-26, 20h30. **Retomar pela seção 3.**
+Atualizado em 2026-12-27, 2h20. **Retomar pela seção 3.**
 
 ## 1. Objetivo
 
@@ -12,6 +12,15 @@ Atualizado em 2026-12-26, 20h30. **Retomar pela seção 3.**
 - **"Feito" para uma mudança:** teste que falhava passa a passar; mudança de força da busca só entra com SPRT (teste estatístico entre a versão nova e a antiga); mudança de tela só entra conferida num navegador de verdade, e publicar só quando o usuário pedir.
 
 ## 2. Estado atual
+
+- **27/12, madrugada (o usuário fechou tudo e liberou o PC).** Tudo local; nada publicado desde `cc52ac4`.
+  - **Livro completo:** 39.377 posições e 3.176 nomes (análise em `0 novas`, cache `.gz` com 40.244 análises). Página 998 KB comprimida (no ar: 768); carga local 254 → 275 ms. **Publicar pede aval.**
+  - **Conferido:** unitários sem falha (book 21, labels 76, levels 37, pgn 29, import 26, deepen 11, stockfish 2, traduzir 14, inicios 4), telas sem falha (102, 14, 42, 36, 19), `datagen_inicios` 10/10, `datagen_rede` OK, `tools/nnue/train_test.py` 12/12.
+  - **Consertos (`fbf7777`, `8b2cb19`, `7b0d298`):** os itens 1 a 7 e 10 a 17 da revisão do treino e os da revisão de código. Ficaram de fora: o 8 (táticas, decisão do usuário); do 9, o `trap` para processos soltos se o `gerar.sh` for morto; e o alvo `sprt` do Makefile (item 17 só no `sprt_ideia.sh`). `sprt_ideia.sh` ganhou `EVAL_ANTIGO`, `LIVRO`, `RODADAS` e 3 partidas simultâneas neste PC: **só a sintaxe conferida, nunca rodado** (fazer 1 rodada curta antes do teste longo).
+  - **Descartadas no ensaio:** livro 15%, UHO 20%, táticas 55%. O gerador novo, sem lista ou com as listas do ensaio, dá o mesmo corpo de antes.
+  - **Validação pronta:** `build/dados/val.npz`, 498.902 posições únicas (sementes 501 a 504; `check` OK nas quatro). Listas de treino e validação separadas em `build/dados/inicios/*-treino.txt` e `*-val.txt` (livro refeito com o livro novo: 34.165 e 3.876).
+  - **Geração principal:** `bash build/dados/gerar-g2.sh` (fora do git), ~9,4 h a 755 posições por segundo. Ver a seção 3.
+  - Menor, não mexido: cerca de 90 nomes raros ainda têm palavra em inglês (`Reversed`, `Accelerated`, `Delayed`, `Double`).
 
 - **26/12, em andamento, só no PC `Gamer`, nada publicado.** Pedidos: conferir o Brilhante, livro muito mais detalhado com contra-ataques e, à noite, novo seletor de modos e níveis, a pata na casa de origem e mais opções em Preferências, sempre com a skill unslop em mudança de tela.
   - **Commit `3444224`** (depois dos dois de 26/12): chave do livro com *en passant*; mate sem selo Livro; o selo não fica mais girando quando a linha termina em mate por captura; a análise funda não cria Brilhante que a base não aprova; o livro segue mais fundo fora da teoria (`walk`). Páginas remontadas.
@@ -96,15 +105,20 @@ Sem gradiente de enfeite, brilho colorido, emoji, caixa alta espaçada, itálico
 
 ## 3. Próximo passo e pendências
 
-**Próximo (26/12):** (a) o usuário confirmar no celular que a página não desce mais; decidir republicar o livro novo e a mistura dos dados; (b) terminar a análise do livro:
-(PowerShell) `node tools/livro/montar-livro.mjs analisar --juiz "$env:USERPROFILE\Tools\stockfish19\stockfish\stockfish-windows-x86-64-universal.exe" --nucleos 2`
-Rodar até dizer `fim: 0 novas`.
+**Próximo (27/12):** a geração principal está rodando (`build/dados/gerar-g2.sh`: UHO 10 M, sementes 201 a 203; livro 5 M, 301 a 303; como antes 10,5 M, 9 a 11; táticas 0,1 M, 401 a 403).
+
+- **Enquanto gera, não editar arquivo versionado nesta pasta** (o `gerar.sh` exige árvore limpa a cada fonte e a fonte seguinte falharia). Para mexer em algo, usar um `git worktree`.
+- **Se parar no meio** (o usuário quer jogar, ou o Claude Code fecha): o que está no disco vale. Parar **primeiro** a tarefa em segundo plano (o bash do `gerar-g2.sh`) e **depois** os `datagen-*` que sobrarem (na ordem inversa o script passa para a fonte seguinte); contar `grep -c ' | '` por fonte e completar a cota com sementes novas (12+, 204+, 304+, 404+), via `tools/nnue/gerar.sh PASTA POS 3 5000 SEMENTE LISTA`.
+- **Completo** = total por fonte contra a cota (contando os 4,41 M antigos no "como antes") e `datagen check` OK em cada arquivo.
 
 Depois, nesta ordem:
-1. `node tools/livro/montar-livro.mjs gerar` (diz quantas posições faltam); rodar `book` e os outros unitários. Se a mediana continuar abaixo de 10, investigar, não baixar o limite.
-2. `py app/build.py`, suítes de tela uma de cada vez e conferência no Chrome, incluindo o tempo de carga (a página já foi de 475 para 623 KB comprimida).
-3. Compactar o cache **juntando** o `.gz` antigo com o `.jsonl` (só o `gzip` do `.jsonl` pode apagar análise em outro PC); contagens de testes em `docs/index.html`; fases 2 e 3 no `PLANO.md`; commit.
-4. **Geração de dados** (ANTES: decidir a mistura de inícios, ver NNUE na seção 2; o usuário aprovou em 24/12, "pode começar a treinar"; faltam ~25,6 milhões, cerca de 9 h com 3 processos, medido 269 posições por segundo por processo): `tools/nnue/gerar.sh build/dados/rede2 8600000 3 5000 9` (exige árvore limpa). **Nunca repetir semente já usada (1 a 8):** o `datagen` abre a saída com `"wb"` e apaga o arquivo (o `gerar.sh` se recusa; rodando o `.exe` direto, não). Quando acabar: `build/datagen.exe check` em cada arquivo, depois `tools/nnue/train.py prepare` e `fit` com `C:/Users/Gamer/Tools/mapinguari-temp/venv/Scripts/python.exe` (torch 2.14.0+cu126, CUDA funcionando em 25/12; a pasta `mapinguari-temp` é para apagar no fim). Publicar só com aval (comando na seção 2).
+1. `train.py prepare build/dados/treino.npz` com todos os `autojogo-*.txt` de `rede2`, `rede2-uho`, `rede2-livro` e `rede2-taticas` (nunca `ensaio` nem `val-*`), usando `C:/Users/Gamer/Tools/mapinguari-temp/venv/Scripts/python.exe` (pico de ~7 GB de memória: jogo fechado).
+2. `train.py fit build/dados/treino.npz build/g2-64.mnue --n 64 --wdl 0.4 --val build/dados/val.npz` e o mesmo com `--n 128` (aval já dado). Interrompeu: mesmo comando com `--retomar`. Ler o tempo da 1ª época antes de prever a duração.
+3. `portao.py build/chess_engine.exe <val.txt> engine/nets/mapinguari-g1.mnue build/g2-64.mnue build/g2-128.mnue`, por fonte e no total (o total: os quatro `.txt` de validação juntos).
+4. SPRT, **perguntando antes**: `CONC=3 FASE=3 EVAL_NOVO=build/g2-X.mnue tools/medicoes/sprt_ideia.sh HEAD HEAD nome` (sem `EVAL_ANTIGO` o outro lado é a g1; 128 contra 64 usa as duas variáveis). O teto de 12.000 rodadas são ~24 mil partidas: estimar as horas na pergunta.
+5. Publicar a rede ou o livro: só com aval.
+
+**Pergunta aberta:** tirar as táticas da mistura (0,4%, 55% descartadas) e dar as 100 mil ao "como antes"? Sem resposta, vale a mistura aprovada.
 
 **Revisão antes de gerar (feita em 25/12):** formato conferido (posição completa; nota e resultado do ponto de vista das brancas; só posições quietas; aberturas com 8 ou 9 lances sorteados, uma semente por processo; rede embutida). `datagen_rede` passa, e o ensaio de 60 mil posições validou (correlação nota e resultado de 0,70; 845 posições por segundo nos 3 processos; 4,2 GB estimados para 30 milhões, com 13,4 GB livres). As escolhas de desenho (4b e 4c) são todas do treino: o texto guarda o FEN completo.
 
@@ -124,7 +138,7 @@ Depois, nesta ordem:
 
 **Truques que funcionaram em 25/12, sem instalar nada:** página sem wasi-sdk (extrair o motor do `id="wasm-b64"` de `docs/jogar.html` para `build-wasm/engine.wasm` e rodar `py app/build.py`); suítes de tela com o Playwright que já vem no cache do npx (`%LOCALAPPDATA%\npm-cache\_npx\*\node_modules`, via `NODE_PATH`) e `channel: 'chrome'`.
 
-### Revisão de código antes de publicar (27/12, `b75fbb6..2ef0815`, só leitura): consertar antes do `datagen`, com teste
+### Revisão de código antes de publicar (27/12, `b75fbb6..2ef0815`): **consertados em 27/12**, com teste, menos o 3 (táticas, pergunta aberta)
 
 1. `datagen.cpp`: lista só com posições já empatadas (material insuficiente ou 50 lances) faz o laço nunca acabar. Com lista, partida sem registro conta como descartada. Junto: contar e imprimir as **descartadas** (o plano pede) e apagar o arquivo que só tem cabeçalho.
 2. `labels.js`: com `deeper` mais funda que a base, a confirmação cortada pelo tempo não deve vetar o Brilhante (só se ela for mais funda e discordar).
@@ -137,7 +151,7 @@ Depois, nesta ordem:
 
 ### Plano da NNUE pedido pelo usuário (26/12, à noite)
 
-1. Terminar a análise do livro e o ensaio do gerador (feito o ensaio; falta **contar as descartadas**), uma tarefa longa de cada vez por causa do calor.
+1. **Feito (27/12):** análise do livro e ensaio, com as descartadas contadas. Uma tarefa longa de cada vez por causa do calor.
 2. Mostrar a mistura e esperar o OK: **aprovada** ("essa mistura": 10 M UHO, 5 M livro, 10,5 M como antes, 0,1 M táticas).
 3. Completar 30 milhões aproveitando os 4,41 milhões: árvore commitada, uma pasta e sementes novas por fonte (nunca reusar), `datagen check` em cada arquivo.
 4. Validação fixa com um pedaço de cada fonte; duas redes com os mesmos dados (64 e 128 neurônios); comparar cada uma com a `g1` pelo `portao.py` e por SPRT com livro diferente do treino (os scripts usam UHO, que agora é fonte de treino: usar `8moves_v3.pgn`). **Perguntar antes das rodadas longas.**
