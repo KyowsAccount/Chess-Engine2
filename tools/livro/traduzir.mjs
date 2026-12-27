@@ -32,6 +32,7 @@ const WORDS = {
   Declined: ['Recusada', 'Recusado'], Accepted: ['Aceita', 'Aceito'], Deferred: ['Adiada', 'Adiado'],
   King: fixed('do Rei'), Queen: fixed('da Dama'), Bishop: fixed('do Bispo'), Knight: fixed('do Cavalo'),
   Knights: fixed('dos Cavalos'), Pawn: fixed('do Peão'),
+  Reversed: ['Invertida', 'Invertido'], Accelerated: ['Acelerada', 'Acelerado'],
 };
 const PHRASES = {
   "King's Indian": ['Índia do Rei', 'Índio do Rei'], "Queen's Indian": ['Índia da Dama', 'Índio da Dama'],
@@ -40,6 +41,11 @@ const PHRASES = {
   'Three Knights': fixed('dos Três Cavalos'), 'Four Knights': fixed('dos Quatro Cavalos'), "Petrov's": fixed('Petrov'),
   'Old Indian': ['Índia Antiga', 'Índio Antigo'], 'Accelerated Dragon': fixed('Dragão Acelerado'),
   'Old Benoni': fixed('Benoni Antiga'), 'Poisoned Pawn': fixed('do Peão Envenenado'), 'Sicilian Knight': fixed('do Cavalo Siciliano'),
+  'Double Fianchetto': fixed('do Fianchetto Duplo'), 'Double Pawn Sacrifice': fixed('Sacrifício Duplo de Peão'),
+  'Delayed Bishop Sacrifice': fixed('Sacrifício de Bispo Adiado'), 'Delayed Castling': fixed('do Roque Adiado'),
+  'Accelerated Move Order': fixed('Ordem de Lances Acelerada'), 'Ultra-Delayed Exchange': fixed('das Trocas Ultra-Adiada'),
+  'Delayed .. Nc6': fixed('.. Nc6 Adiado'), 'Double Duck': fixed('Double Duck'),
+  'Reversed Mokele Mbembe': ['Mokele Mbembe Invertida', 'Mokele Mbembe Invertido'],
 };
 const WHOLE = {
   "Queen's Gambit": 'Gambito da Dama', "King's Gambit": 'Gambito do Rei', "Queen's Gambit Accepted": 'Gambito da Dama Aceito',
@@ -47,14 +53,21 @@ const WHOLE = {
   "King's Gambit Declined": 'Gambito do Rei Recusado', 'Main Line': 'Linha Principal', 'Closed': 'Fechada', 'Open': 'Aberta', 'Old Benoni': 'Benoni Antiga',
   'Modern Variations': 'Variantes Modernas', 'Paulsen Attack Variation': 'Variante do Ataque Paulsen',
 };
-const SUFFIXES = { Accepted: ['Aceita', 'Aceito'], Declined: ['Recusada', 'Recusado'], Deferred: ['Adiada', 'Adiado'] };
+const SUFFIXES = { Accepted: ['Aceita', 'Aceito'], Declined: ['Recusada', 'Recusado'], Deferred: ['Adiada', 'Adiado'], Reversed: ['Invertida', 'Invertido'] };
+// Junto de um nome próprio ("Delayed Alapin", "Kunin Double"), estes vão para depois dele.
+const MOVABLE = ['Reversed', 'Accelerated', 'Delayed', 'Double'];
 
 function modifier(text, gender) {
   const i = gender === 'f' ? 0 : 1;
   if (PHRASES[text]) return PHRASES[text][i];
   const words = text.split(' ');
   // Todas conhecidas: em português o qualificativo vem na ordem inversa ("Modern Exchange" -> "das Trocas Moderna").
-  return words.every((w) => WORDS[w]) ? words.reverse().map((w) => WORDS[w][i]).join(' ') : text.replace(/'s\b/g, '');
+  if (words.every((w) => WORDS[w])) return words.reverse().map((w) => WORDS[w][i]).join(' ');
+  if (words.length === 2) {
+    const at = words.findIndex((w) => MOVABLE.includes(w)), name = words[1 - at];
+    if (at >= 0 && !WORDS[name]) return `${name} ${WORDS[words[at]][i]}`;
+  }
+  return text.replace(/'s\b/g, '');
 }
 
 function phrase(text) {
@@ -75,6 +88,10 @@ function phrase(text) {
 export function traduzir(name) {
   const cut = name.indexOf(': ');
   const family = cut < 0 ? name : name.slice(0, cut), rest = cut < 0 ? '' : name.slice(cut + 2);
-  const join = (part) => part.split(', ').map((p) => phrase(p).text).join(', ');
+  // Sem substantivo ("Two Knights", "Exchange"), o qualificativo sozinho ficava solto: "dos Dois Cavalos".
+  const join = (part) => part.split(', ').map((p) => {
+    const t = phrase(p).text;
+    return /^(do|da|dos|das|de) /.test(t) ? `Variante ${t}` : t;
+  }).join(', ');
   return join(family) + (rest ? `: ${join(rest)}` : '');
 }

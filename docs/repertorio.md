@@ -163,7 +163,7 @@ garante vantagem contra defesa certa.
 |---|---|---|---|---|---|
 | posição inicial | 1.g4 | pretas | d5 | 1...d5 2.c4 d4 3.Bg2 e5 4.d3 Nc6 5.g5 Bd7 6.h4 | -1,4 |
 | Gambito Alessi | 1.g4 f5 | brancas | gxf5 | 2.gxf5 d5 3.e4 g6 4.fxg6 hxg6 5.Qf3 Nc6 6.Qg2 | +0,9 |
-| Double Grob | 1.g4 g5 | brancas | d4 ou h3 ou Nc3 ou c4 | 2.d4 d5 3.Bxg5 Bxg4 4.Nc3 Nc6 5.f3 Bh5 6.Qd2 | +0,3 |
+| Grob Dupla | 1.g4 g5 | brancas | d4 ou h3 ou Nc3 ou c4 | 2.d4 d5 3.Bxg5 Bxg4 4.Nc3 Nc6 5.f3 Bh5 6.Qd2 | +0,3 |
 | Gambito Grob | 1.g4 d5 2.Bg2 | pretas | Nc6 ou Bxg4 | 2...Nc6 3.c4 d4 4.Bxc6+ bxc6 5.Nf3 Bxg4 6.Ne5 | -1,4 |
 | Gambito Grob Recusado | 1.g4 d5 2.Bg2 c6 | brancas | h3 ou g5 | 3.h3 e5 4.e4 h5 5.gxh5 Nf6 6.exd5 | -0,9 |
 | Defesa Londres | 1.g4 e5 2.h3 Nc6 | brancas | c4 ou c3 ou Bg2 | 3.c4 h5 4.g5 Nge7 5.Nf3 e4 6.Nh4 | -1,4 |
@@ -183,7 +183,7 @@ garante vantagem contra defesa certa.
 | Defesa Myers | 1.g3 g5 | brancas | d4 ou Nc3 | 2.d4 h6 3.h4 g4 4.e4 d5 5.Nc3 dxe4 6.Nxe4 | +1,1 |
 | Convite Siciliano | 1.g3 c5 | brancas | Bg2 ou c4 ou Nf3 | 2.Bg2 d5 3.Nf3 Nf6 4.O-O e6 5.c4 d4 6.e3 | +0,2 |
 | Variante Simétrica | 1.g3 g6 | brancas | d4 ou Bg2 ou Nf3 ou c4 | 2.d4 Bg7 3.c4 c6 4.e4 d5 5.e5 Be6 6.Qb3 | +0,2 |
-| Reversed Alekhine | 1.g3 e5 2.Nf3 | pretas | e4 | 2...e4 3.Nh4 d5 4.d3 f5 5.Bh3 Nc6 6.O-O | -0,1 |
+| Alekhine Invertida | 1.g3 e5 2.Nf3 | pretas | e4 | 2...e4 3.Nh4 d5 4.d3 f5 5.Bh3 Nc6 6.O-O | -0,1 |
 | Formação Catalã | 1.g3 d5 2.Bg2 e6 | brancas | d4 ou Nf3 ou c4 | 3.d4 c5 4.Nf3 cxd4 5.Nxd4 Nf6 6.c4 | +0,2 |
 | Defesa Moderna Invertida | 1.g3 d5 2.Bg2 c5 | brancas | Nf3 ou d4 | 3.Nf3 Nf6 4.O-O e6 5.c4 d4 6.e3 | +0,2 |
 | Formação Eslava | 1.g3 d5 2.Bg2 c6 | brancas | Nf3 | 3.Nf3 Nf6 4.O-O Bf5 5.c4 e6 6.Nc3 Be7 7.Qb3 | +0,1 |
@@ -192,7 +192,7 @@ garante vantagem contra defesa certa.
 | Gambito Bücker | 1.g3 d5 2.Bg2 e5 3.b4 | pretas | Bxb4 | 3...Bxb4 4.c4 Nf6 5.Nc3 c6 6.Qb3 | -1,2 |
 | Defesa Norueguesa Invertida | 1.g3 e5 2.Nf3 e4 3.Nh4 | pretas | d5 ou Nf6 ou c6 | 3...d5 4.d3 f5 5.Bh3 Nc6 6.O-O | -0,1 |
 | Gambito Pachman | 1.g3 f5 2.e4 fxe4 3.Qh5+ g6 | brancas | Qd1 ou Qe2 | 4.Qd1 Bg7 5.Bg2 d5 6.d3 | -1,8 |
-| Defesa Reversed Brooklyn | 1.g3 e5 2.Nf3 e4 3.Ng1 Nf6 4.b4 | pretas | Bxb4 | 4...Bxb4 5.c4 O-O 6.Bb2 | -3,2 |
+| Defesa Brooklyn Invertida | 1.g3 e5 2.Nf3 e4 3.Ng1 Nf6 4.b4 | pretas | Bxb4 | 4...Bxb4 5.c4 O-O 6.Bb2 | -3,2 |
 | Gambito Winterberg | 1.g3 d5 2.Bg2 e5 3.c4 dxc4 4.b3 | pretas | Nf6 ou cxb3 | 4...Nf6 5.Bb2 cxb3 6.axb3 | -0,9 |
 | Gambito Burk | 1.g3 e5 2.a3 d5 3.Nf3 e4 4.Nh4 Be7 5.d3 | pretas | f5 | 5...f5 6.e3 Nf6 | -0,8 |
 | Gambito Paris | 1.g3 e5 2.Nh3 d5 3.f4 Bxh3 4.Bxh3 exf4 5.O-O | pretas | fxg3 | 5...fxg3 6.hxg3 Nf6 7.d4 Be7 | -1,3 |
@@ -253,7 +253,7 @@ garante vantagem contra defesa certa.
 | Variante | Lances | Quem joga | Resposta do Mapinguari | Continuação no livro | Avaliação |
 |---|---|---|---|---|---|
 | posição inicial | 1.d3 | pretas | d5 ou c5 ou Nf6 ou g6 | 1...d5 2.Nf3 Nf6 3.g3 c5 4.Bg2 Nc6 5.Bf4 Ng4 6.h3 | -0,1 |
-| Reversed Rat | 1.d3 e5 | brancas | Nf3 | 2.Nf3 Nc6 3.c4 Nf6 4.g3 d5 5.cxd5 Nxd5 6.Nc3 | +0,0 |
+| Rat Invertida | 1.d3 e5 | brancas | Nf3 | 2.Nf3 Nc6 3.c4 Nf6 4.g3 d5 5.cxd5 Nxd5 6.Nc3 | +0,0 |
 | Ataque Myers Spike | 1.d3 g6 2.g4 | pretas | d5 | 2...d5 3.Bg2 Nc6 4.c4 dxc4 5.Qa4 cxd3 6.Bxc6+ | -0,9 |
 | Variante Venezolana | 1.d3 c5 2.Nc3 Nc6 3.g3 | pretas | d5 | 3...d5 4.f4 Nf6 5.Bg2 e5 6.fxe5 | -0,3 |
 
@@ -325,7 +325,7 @@ garante vantagem contra defesa certa.
 | Variante Penguin | 1.Nf3 d5 2.c4 d4 3.Rg1 | pretas | Nc6 | 3...Nc6 4.b4 Nxb4 5.Qa4+ Nc6 6.Ne5 | -1,6 |
 | Variante Anglo-Slav | 1.c4 c6 2.Nf3 d5 3.e3 | pretas | Bg4 ou Nf6 ou e6 ou Nd7 | 3...Bg4 4.Qb3 Qc7 5.d4 e6 6.Ne5 | +0,3 |
 | Gambito Réti | 1.Nf3 d5 2.c4 dxc4 3.e3 Be6 | brancas | Ng5 ou Qc2 ou Nc3 | 4.Ng5 Bd7 5.Bxc4 e6 6.f4 | +0,3 |
-| Gambito Reversed Blumenfeld | 1.Nf3 d5 2.c4 d4 3.e3 c5 4.b4 | pretas | Nf6 ou dxe3 | 4...Nf6 5.b5 a6 6.a4 | -0,0 |
+| Gambito Blumenfeld Invertido | 1.Nf3 d5 2.c4 d4 3.e3 c5 4.b4 | pretas | Nf6 ou dxe3 | 4...Nf6 5.b5 a6 6.a4 | -0,0 |
 
 ## Abertura Rubinstein
 
@@ -354,7 +354,7 @@ garante vantagem contra defesa certa.
 |---|---|---|---|---|---|
 | posição inicial | 1.Nc3 | pretas | d5 | 1...d5 2.d4 Nf6 3.Bf4 c5 4.e3 cxd4 5.exd4 a6 6.Be2 | +0,0 |
 | Gambito Laroche | 1.Nc3 b5 | brancas | Nxb5 | 2.Nxb5 d5 3.d4 a6 4.Nc3 Nf6 5.Bf4 Bb7 6.e3 | +1,2 |
-| Reversed Nimzowitsch | 1.Nc3 e5 | brancas | Nf3 ou d4 | 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nf6 5.Bg5 d5 6.Bxf6 | +0,3 |
+| Nimzowitsch Invertida | 1.Nc3 e5 | brancas | Nf3 ou d4 | 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nf6 5.Bg5 d5 6.Bxf6 | +0,3 |
 | Variante Battambang | 1.a3 e5 2.Nc3 | pretas | d5 ou Nc6 ou Nf6 | 2...d5 3.d4 e4 4.Bf4 c6 5.f3 f5 6.e3 | -0,2 |
 | Gambito Düsseldorf | 1.Nc3 c5 2.b4 | pretas | cxb4 | 2...cxb4 3.Nb1 d5 4.a3 e6 5.Nf3 a6 6.e3 | -1,5 |
 | Ataque Myers | 1.Nc3 g6 2.h4 | pretas | d5 | 2...d5 3.d4 Nf6 4.Bg5 h6 5.Bf4 c5 6.e3 | -0,0 |
@@ -443,7 +443,7 @@ garante vantagem contra defesa certa.
 | The Walrus | 1.Nf3 e5 2.Nxe5 Nc6 3.Nxc6 dxc6 | brancas | d3 ou e4 | 4.d3 Be6 5.Nd2 Qd7 6.g3 | +1,6 |
 | Gambito Pachman | 1.Nf3 d5 2.e3 c5 3.c4 dxc4 4.b3 | pretas | cxb3 | 4...cxb3 5.axb3 e6 6.Be2 | -0,5 |
 | Gambito Regina-Nu | 1.Nf3 d5 2.b3 c5 3.c4 dxc4 4.Nc3 | pretas | cxb3 | 4...cxb3 5.e4 bxa2 6.d4 | -0,7 |
-| Reversed Grünfeld | 1.Nf3 d5 2.g3 c5 3.Bg2 Nc6 4.d4 | pretas | Nf6 ou e6 ou cxd4 | 4...Nf6 5.O-O e6 6.c4 | +0,3 |
+| Grünfeld Invertida | 1.Nf3 d5 2.g3 c5 3.Bg2 Nc6 4.d4 | pretas | Nf6 ou e6 ou cxd4 | 4...Nf6 5.O-O e6 6.c4 | +0,3 |
 | Gambito Shabalov | 1.Nf3 e6 2.c4 a6 3.Nc3 c5 4.g3 b5 | brancas | cxb5 | 5.cxb5 d5 6.d4 | +0,6 |
 | Ataque do Fianchetto Duplo | 1.Nf3 Nf6 2.g3 g6 3.b3 Bg7 4.Bb2 O-O 5.Bg2 d6 6.O-O | pretas | e5 | 6...e5 7.c4 c6 | -0,0 |
 
@@ -479,7 +479,7 @@ garante vantagem contra defesa certa.
 | posição inicial | 1.Nf3 d5 2.g3 | pretas | Nf6 ou c6 ou c5 ou e6 | 2...Nf6 3.Bg2 g6 4.c4 dxc4 5.Qa4+ Nfd7 6.Qxc4 | +0,2 |
 | Variante Spassky | 1.Nf3 Nf6 2.g3 b5 | brancas | d3 ou Bg2 ou b3 ou c3 | 3.d3 Bb7 4.Bg2 c5 5.O-O e6 6.c4 | +0,2 |
 | Defesa Simétrica | 1.Nf3 Nf6 2.g3 g6 | brancas | d4 ou c4 ou Bg2 ou c3 | 3.d4 d5 4.c4 c6 5.Bg2 Bg7 6.O-O O-O 7.cxd5 cxd5 8.Nc3 Bf5 | +0,2 |
-| do Fianchetto Dupla | 1.Nf3 d5 2.g3 g6 | brancas | d4 ou Bg2 ou c4 | 3.d4 Bg7 4.Bg2 c6 5.O-O Nf6 6.a4 | +0,2 |
+| Variante do Fianchetto Duplo | 1.Nf3 d5 2.g3 g6 | brancas | d4 ou Bg2 ou c4 | 3.d4 Bg7 4.Bg2 c6 5.O-O Nf6 6.a4 | +0,2 |
 | Variante Keres | 1.Nf3 d5 2.g3 Bg4 | brancas | Bg2 ou d4 ou c4 ou d3 | 3.Bg2 e6 4.O-O c6 5.h3 Bh5 6.d4 | +0,1 |
 | Gambito Omega-Delta | 1.Nf3 d5 2.g3 e5 | brancas | Nxe5 | 3.Nxe5 Bd6 4.d4 Bxe5 5.dxe5 Nc6 6.Bg2 | +1,3 |
 | Variante Siciliana | 1.Nf3 d5 2.g3 c5 | brancas | Bg2 | 3.Bg2 Nf6 4.O-O e6 5.c4 d4 6.e3 | +0,2 |
@@ -678,7 +678,7 @@ garante vantagem contra defesa certa.
 | Variante | Lances | Quem joga | Resposta do Mapinguari | Continuação no livro | Avaliação |
 |---|---|---|---|---|---|
 | posição inicial | 1.e4 c6 | brancas | c3 ou Nc3 ou d4 ou Nf3 | 2.c3 d5 3.e5 Bf5 4.d4 e6 5.Be2 c5 6.Nf3 Nc6 | +0,3 |
-| Ataque Accelerated Panov | 1.e4 c6 2.c4 | pretas | d5 | 2...d5 3.exd5 Nf6 4.d4 cxd5 5.Nc3 Nc6 6.Nf3 g6 7.cxd5 Nxd5 | +0,2 |
+| Ataque Panov Acelerado | 1.e4 c6 2.c4 | pretas | d5 | 2...d5 3.exd5 Nf6 4.d4 cxd5 5.Nc3 Nc6 6.Nf3 g6 7.cxd5 Nxd5 | +0,2 |
 | Variante Breyer | 1.e4 c6 2.d3 | pretas | d5 ou e5 | 2...d5 3.Nf3 dxe4 4.dxe4 Qxd1+ 5.Kxd1 Nf6 6.Nbd2 a5 | +0,1 |
 | Ataque Euwe | 1.e4 c6 2.b3 | pretas | d5 | 2...d5 3.e5 c5 4.Nf3 a6 5.Be2 Nc6 6.Ba3 | -0,2 |
 | Ataque Hillbilly | 1.e4 c6 2.Bc4 | pretas | d5 | 2...d5 3.exd5 cxd5 4.Bb5+ Bd7 5.a4 Nc6 6.Nf3 | -0,3 |
@@ -714,7 +714,7 @@ garante vantagem contra defesa certa.
 | Variante Karpov | 1.e4 c6 2.d4 d5 3.Nd2 dxe4 4.Nxe4 Nd7 | brancas | Ng5 ou Nf3 ou Bd3 ou Nc3 | 5.Ng5 Ngf6 6.Bd3 e5 7.N1f3 exd4 | +0,4 |
 | Variante Clássica | 1.e4 c6 2.d4 d5 3.Nd2 dxe4 4.Nxe4 Bf5 | brancas | Ng3 | 5.Ng3 Bg6 6.Nf3 Nd7 7.h4 | +0,2 |
 | Variante Endgame | 1.e4 c6 2.Nf3 d5 3.d3 dxe4 4.dxe4 Qxd1+ 5.Kxd1 | pretas | Nf6 ou Nd7 ou g6 ou f6 | 5...Nf6 6.Nbd2 a5 | +0,2 |
-| do Avanço | 1.e4 c6 2.d4 d5 3.e5 Bf5 4.c3 e6 5.Be2 | pretas | c5 ou Ne7 | 5...c5 6.Nf3 Nc6 | +0,2 |
+| Variante do Avanço | 1.e4 c6 2.d4 d5 3.e5 Bf5 4.c3 e6 5.Be2 | pretas | c5 ou Ne7 | 5...c5 6.Nf3 Nc6 | +0,2 |
 | Ataque Mieses | 1.e4 c6 2.d4 d5 3.Bd3 Nf6 4.e5 Nfd7 5.e6 | pretas | Nf6 | 5...Nf6 6.exf7+ Kxf7 | +1,7 |
 | Gambito Alekhine | 1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nf6 5.Bd3 | pretas | Qxd4 | 5...Qxd4 6.Nf3 Qd5 | -0,1 |
 | Variante Tartakower | 1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Nf6 5.Nxf6+ exf6 | brancas | c3 ou Be3 | 6.c3 Bd6 7.Bd3 O-O 8.Qc2 c5 | +0,3 |
@@ -811,7 +811,7 @@ garante vantagem contra defesa certa.
 | Variante do Cavalo | 1.e4 e6 2.Nf3 | pretas | d5 | 2...d5 3.e5 Bd7 4.d4 c5 5.c3 Nc6 6.Be2 Nge7 7.Na3 | +0,2 |
 | Variante La Bourdonnais | 1.e4 e6 2.f4 | pretas | d5 ou c5 ou Nh6 | 2...d5 3.Nc3 d4 4.Nce2 c5 5.d3 Nc6 6.g3 | -0,1 |
 | Variante Normal | 1.e4 e6 2.d4 | pretas | d5 | 2...d5 3.Nc3 Nf6 4.e5 Nfd7 5.f4 c5 6.Nf3 Nc6 7.Be3 Be7 | +0,3 |
-| do Cavalo da Dama | 1.e4 e6 2.Nc3 | pretas | Nf6 ou d5 ou c5 | 2...Nf6 3.d4 d5 4.e5 Nfd7 5.f4 c5 6.Nf3 Nc6 7.Be3 Be7 | +0,3 |
+| Variante do Cavalo da Dama | 1.e4 e6 2.Nc3 | pretas | Nf6 ou d5 ou c5 | 2...Nf6 3.d4 d5 4.e5 Nfd7 5.f4 c5 6.Nf3 Nc6 7.Be3 Be7 | +0,3 |
 | Ataque Réti-Spielmann | 1.e4 e6 2.g3 | pretas | d5 | 2...d5 3.e5 Bd7 4.d4 c5 5.c3 Qa5 6.dxc5 | -0,0 |
 | Variante Steiner | 1.e4 e6 2.c4 | pretas | d5 | 2...d5 3.cxd5 exd5 4.exd5 Nf6 5.Bb5+ Nbd7 6.Nf3 | -0,1 |
 | Ataque Steinitz | 1.e4 e6 2.e5 | pretas | c5 ou d6 | 2...c5 3.Nf3 Nc6 4.c3 d6 5.exd6 Bxd6 6.d4 | -0,2 |
@@ -845,7 +845,7 @@ garante vantagem contra defesa certa.
 | Clássica | 1.e4 e6 2.d4 d5 3.Nc3 Nf6 4.Bg5 | pretas | dxe4 | 4...dxe4 5.Nxe4 Be7 6.Bxf6 gxf6 7.Nf3 Nd7 8.Qd2 | +0,2 |
 | Gambito Hoffmann | 1.e4 e6 2.d4 d5 3.Qe2 e5 4.f4 exf4 | brancas | Nc3 ou Bxf4 ou exd5+ | 5.Nc3 dxe4 6.Nxe4 | +0,4 |
 | Variante McCutcheon | 1.e4 e6 2.d4 d5 3.Nc3 Nf6 4.Bg5 Bb4 | brancas | e5 | 5.e5 h6 6.Be3 Ne4 7.Qg4 Kf8 | +0,6 |
-| Formação Reversed Philidor | 1.e4 e6 2.d3 d5 3.Nd2 Nf6 4.Ngf3 Nc6 5.Be2 | pretas | Bd6 ou e5 | 5...Bd6 6.O-O O-O | +0,0 |
+| Formação Philidor Invertida | 1.e4 e6 2.d3 d5 3.Nd2 Nf6 4.Ngf3 Nc6 5.Be2 | pretas | Bd6 ou e5 | 5...Bd6 6.O-O O-O | +0,0 |
 | Variante Steinitz | 1.e4 e6 2.d4 d5 3.Nc3 Nf6 4.e5 Nfd7 5.Qg4 | pretas | c5 | 5...c5 6.Nb5 cxd4 | -0,3 |
 | Ataque Alekhine-Chatard | 1.e4 e6 2.d4 d5 3.Nc3 Nf6 4.Bg5 Be7 5.e5 Nfd7 6.h4 | pretas | Bxg5 | 6...Bxg5 7.hxg5 Qxg5 8.Nh3 | +0,5 |
 
@@ -958,7 +958,7 @@ garante vantagem contra defesa certa.
 | Gambito Gibbins-Weidenhagen Aceito | 1.d4 Nf6 2.g4 Nxg4 | brancas | e4 | 3.e4 d6 4.Be2 Nf6 5.Nc3 c6 6.Be3 Qa5 | -0,6 |
 | Gambito Lazard | 1.d4 Nf6 2.Nd2 e5 | brancas | dxe5 | 3.dxe5 Ng4 4.e4 Nxe5 5.Nb3 Qh4 6.Qe2 | +0,6 |
 | Gambito Maddigan | 1.d4 Nf6 2.Nc3 e5 | brancas | dxe5 | 3.dxe5 Ng4 4.Bf4 Nc6 5.Nf3 d6 6.exd6 | +2,2 |
-| Defesa Reversed Chigorin | 1.d4 Nf6 2.Nc3 c5 | brancas | d5 | 3.d5 e6 4.e4 d6 5.Bb5+ Bd7 6.a4 | +0,6 |
+| Defesa Chigorin Invertida | 1.d4 Nf6 2.Nc3 c5 | brancas | d5 | 3.d5 e6 4.e4 d6 5.Bb5+ Bd7 6.a4 | +0,6 |
 | Czech-Indian | 1.d4 Nf6 2.Nf3 c6 | brancas | e3 ou c4 ou Bf4 ou h3 | 3.e3 d5 4.c4 Bg4 5.h3 Bxf3 6.Qxf3 | +0,3 |
 | Variante Polonesa | 1.d4 Nf6 2.Nf3 b5 | brancas | e4 | 3.e4 Nxe4 4.Bxb5 Nf6 5.O-O g6 6.c4 | +0,7 |
 | Spielmann-Indian | 1.d4 Nf6 2.Nf3 c5 | brancas | d5 | 3.d5 b5 4.e4 Nxe4 5.Bd3 Nf6 6.Bxb5 | +0,6 |
@@ -1040,7 +1040,7 @@ garante vantagem contra defesa certa.
 | posição inicial | 1.d4 Nf6 2.c4 g6 3.Nc3 | pretas | d5 | 3...d5 4.Nf3 Bg7 5.cxd5 Nxd5 6.e4 Nxc3 7.bxc3 c5 8.Rb1 O-O 9.Be2 Bg4 | +0,3 |
 | Variante Santasiere | 1.d4 Nf6 2.c4 g6 3.Nf3 Bg7 4.b4 | pretas | d6 ou O-O ou a5 | 4...d6 5.Bb2 O-O 6.e3 c5 7.a3 cxd4 | -0,1 |
 | Variante Smyslov | 1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.Nf3 d6 5.Bg5 | pretas | Bf5 ou h6 | 5...Bf5 6.Bh4 c5 | +0,1 |
-| Variante Accelerated Averbakh | 1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.Bg5 | pretas | h6 | 5...h6 6.Bf4 O-O | +0,2 |
+| Variante Averbakh Acelerada | 1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.Bg5 | pretas | h6 | 5...h6 6.Bf4 O-O | +0,2 |
 | Variante Kramer | 1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.Nge2 | pretas | O-O ou a6 ou Nbd7 | 5...O-O 6.h3 c5 | +0,4 |
 | Variante Makogonov | 1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.h3 | pretas | Nbd7 ou e5 ou O-O | 5...Nbd7 6.Be3 e5 | +0,6 |
 | Ataque Four Pawns | 1.d4 Nf6 2.c4 g6 3.Nc3 Bg7 4.e4 d6 5.f4 | pretas | c5 ou O-O | 5...c5 6.d5 O-O | +0,2 |
@@ -1156,7 +1156,7 @@ garante vantagem contra defesa certa.
 | Variante das Trocas | 1.d4 Nf6 2.c4 g6 3.g3 Bg7 4.Bg2 d5 5.cxd5 Nxd5 | brancas | e4 | 6.e4 Nb6 7.Ne2 c5 | +0,5 |
 | Variante Clássica | 1.d4 Nf6 2.Nf3 g6 3.g3 Bg7 4.Bg2 O-O 5.O-O d5 6.c4 | pretas | c6 | 6...c6 7.cxd5 cxd5 8.Nc3 Bf5 | +0,1 |
 | Variante das Trocas Adiada | 1.d4 Nf6 2.c4 g6 3.Nf3 Bg7 4.g3 O-O 5.Bg2 d5 6.cxd5 Nxd5 7.O-O | pretas | Nc6 ou Nb6 | 7...Nc6 8.Nc3 | +0,3 |
-| Variante Ultra-Delayed Exchange | 1.d4 Nf6 2.c4 g6 3.Nf3 Bg7 4.g3 O-O 5.Bg2 c6 6.O-O d5 7.cxd5 cxd5 | brancas | Nc3 ou Ne5 | 8.Nc3 Bf5 | +0,1 |
+| Variante das Trocas Ultra-Adiada | 1.d4 Nf6 2.c4 g6 3.Nf3 Bg7 4.g3 O-O 5.Bg2 c6 6.O-O d5 7.cxd5 cxd5 | brancas | Nc3 ou Ne5 | 8.Nc3 Bf5 | +0,1 |
 
 ## Defesa Nimzo-Índia
 
@@ -1296,7 +1296,7 @@ garante vantagem contra defesa certa.
 | Queen Pterodactyl | 1.d4 g6 2.c4 Bg7 3.Nc3 c5 4.e3 | pretas | cxd4 ou d6 | 4...cxd4 5.exd4 Nf6 6.d5 | +0,2 |
 | Eastern | 1.e4 g6 2.d4 Bg7 3.Nc3 c5 4.Be3 | pretas | Nc6 ou cxd4 | 4...Nc6 5.d5 Nd4 6.Qd2 | +0,7 |
 | Central | 1.d4 g6 2.c4 Bg7 3.e4 c5 4.d5 Qa5+ | brancas | Bd2 | 5.Bd2 Qd8 6.Nc3 | +1,3 |
-| do Fianchetto | 1.d4 g6 2.c4 Bg7 3.Nc3 c5 4.d5 Qa5 | brancas | Bd2 | 5.Bd2 Nf6 6.f4 | +1,2 |
+| Variante do Fianchetto | 1.d4 g6 2.c4 Bg7 3.Nc3 c5 4.d5 Qa5 | brancas | Bd2 | 5.Bd2 Nf6 6.f4 | +1,2 |
 | Austríaca | 1.e4 g6 2.d4 Bg7 3.f4 c5 4.Nf3 Qa5+ | brancas | Bd2 | 5.Bd2 Qb6 6.Bc3 | +1,0 |
 | Western | 1.e4 g6 2.d4 Bg7 3.Nf3 c5 4.Be3 Qa5+ | brancas | Nc3 | 5.Nc3 Nf6 6.Qd2 cxd4 | +0,9 |
 | Siciliana | 1.e4 g6 2.d4 Bg7 3.Nc3 c5 4.Nf3 Qa5 5.Bc4 | pretas | cxd4 | 5...cxd4 6.Nxd4 Qc5 | -3,0 |
@@ -1314,7 +1314,7 @@ garante vantagem contra defesa certa.
 | Defesa Antal | 1.e4 d6 2.d4 Nd7 | brancas | f4 ou Nc3 ou Nf3 ou c4 | 3.f4 e5 4.Nf3 Ngf6 5.Nc3 exd4 6.Qxd4 c6 7.Bd2 Qb6 8.O-O-O | +0,8 |
 | Defesa Small Center | 1.d4 e6 2.e4 d6 | brancas | Nf3 ou Bd3 ou c3 ou Nc3 | 3.Nf3 d5 4.Nbd2 Nf6 5.e5 Nfd7 6.c3 | +0,8 |
 | Gambito Fuller | 1.e4 d6 2.f4 d5 3.exd5 Nf6 | brancas | Nf3 | 4.Nf3 Nxd5 5.d4 Bf5 6.Bd3 | +0,6 |
-| Accelerated Gurgenidze | 1.e4 g6 2.d4 d6 3.Nc3 c6 | brancas | a4 ou Be2 ou Nf3 | 4.a4 Nf6 5.a5 Bg7 6.Be2 | +0,8 |
+| Gurgenidze Acelerada | 1.e4 g6 2.d4 d6 3.Nc3 c6 | brancas | a4 ou Be2 ou Nf3 | 4.a4 Nf6 5.a5 Bg7 6.Be2 | +0,8 |
 
 ## Defesa Robatsch
 
@@ -1326,7 +1326,7 @@ garante vantagem contra defesa certa.
 
 | Variante | Lances | Quem joga | Resposta do Mapinguari | Continuação no livro | Avaliação |
 |---|---|---|---|---|---|
-| Accelerated Move Order | 1.d4 d5 2.c4 e6 3.Nc3 c6 | brancas | e4 | 4.e4 Bb4 5.Bd2 dxe4 6.Nxe4 Qxd4 7.Bxb4 Qxe4+ 8.Be2 Na6 | +0,4 |
+| Ordem de Lances Acelerada | 1.d4 d5 2.c4 e6 3.Nc3 c6 | brancas | e4 | 4.e4 Bb4 5.Bd2 dxe4 6.Nxe4 Qxd4 7.Bxb4 Qxe4+ 8.Be2 Na6 | +0,4 |
 | Gambito Marshall | 1.d4 d5 2.c4 e6 3.Nc3 c6 4.e4 | pretas | Bb4 ou dxe4 | 4...Bb4 5.Bd2 dxe4 6.Nxe4 Qxd4 7.Bxb4 Qxe4+ 8.Be2 Na6 | +0,5 |
 | Anti-Noteboom | 1.d4 d5 2.c4 e6 3.Nc3 c6 4.e3 f5 | brancas | Bd3 ou Nf3 ou Nh3 ou Qc2 | 5.Bd3 Bd6 6.Qh5+ | +0,5 |
 | Variante Noteboom | 1.d4 d5 2.c4 e6 3.Nc3 c6 4.Nf3 dxc4 | brancas | a4 ou e3 | 5.a4 Bb4 6.e3 b5 7.Bd2 Nf6 | +0,4 |
@@ -1334,7 +1334,7 @@ garante vantagem contra defesa certa.
 | Variante Tranquila | 1.d4 d5 2.c4 c6 3.Nf3 Nf6 4.e3 e6 5.Nbd2 | pretas | c5 ou b6 ou Nbd7 ou Be7 | 5...c5 6.cxd5 exd5 | +0,2 |
 | Gambito Gunderam | 1.d4 d5 2.c4 e6 3.Nc3 c6 4.e4 dxe4 5.f3 | pretas | Nf6 ou Bb4 ou e5 | 5...Nf6 6.Bf4 Bb4 | -0,4 |
 | Linha Principal | 1.d4 d5 2.c4 c6 3.Nc3 Nf6 4.e3 e6 5.Nf3 | pretas | Nbd7 ou a6 ou Be7 | 5...Nbd7 6.Be2 Bd6 7.Qc2 O-O 8.O-O | +0,2 |
-| Variante Accelerated Meran | 1.d4 d5 2.c4 c6 3.Nc3 Nf6 4.e3 e6 5.Nf3 a6 | brancas | b3 ou a3 ou Be2 ou Bd2 | 6.b3 Bb4 7.Bd2 | +0,3 |
+| Variante Meran Acelerada | 1.d4 d5 2.c4 c6 3.Nc3 Nf6 4.e3 e6 5.Nf3 a6 | brancas | b3 ou a3 ou Be2 ou Bd2 | 6.b3 Bb4 7.Bd2 | +0,3 |
 | Variante Normal | 1.d4 d5 2.c4 c6 3.Nc3 Nf6 4.e3 e6 5.Nf3 Nbd7 | brancas | Be2 ou Qc2 ou h3 ou Bd3 | 6.Be2 Bd6 7.Qc2 O-O 8.O-O | +0,2 |
 | Gambito Anti-Moscow | 1.d4 d5 2.c4 c6 3.Nf3 Nf6 4.Nc3 e6 5.Bg5 h6 6.Bh4 | pretas | dxc4 ou Nbd7 ou Be7 ou g5 | 6...dxc4 7.e4 b5 | +0,2 |
 | Variante Botvinnik | 1.d4 d5 2.c4 c6 3.Nf3 Nf6 4.Nc3 e6 5.Bg5 dxc4 6.e4 | pretas | b5 | 6...b5 7.e5 h6 8.Bh4 g5 9.Nxg5 hxg5 10.Bxg5 Nbd7 11.g3 Bb7 | +0,5 |
@@ -1393,7 +1393,7 @@ garante vantagem contra defesa certa.
 | Ataque Euwe | 1.e4 c5 2.b3 d5 3.Bb2 | pretas | d4 ou dxe4 | 3...d4 4.Bb5+ Bd7 5.a4 e5 6.Na3 | -0,2 |
 | Gambito Halasz | 1.e4 c5 2.d4 cxd4 3.f4 | pretas | Nc6 | 3...Nc6 4.Nf3 d5 5.Nxd4 dxe4 6.Be3 | -0,7 |
 | Gambito Morphy | 1.e4 c5 2.d4 cxd4 3.Nf3 | pretas | e5 ou a6 | 3...e5 4.c3 Nc6 5.cxd4 exd4 6.Nxd4 | +0,2 |
-| Variante Delayed Alapin | 1.e4 c5 2.Nf3 e6 3.c3 | pretas | Nc6 ou d5 ou Nf6 | 3...Nc6 4.d4 d5 5.exd5 Qxd5 6.Bd3 Nf6 | +0,2 |
+| Variante Alapin Adiada | 1.e4 c5 2.Nf3 e6 3.c3 | pretas | Nc6 ou d5 ou Nf6 | 3...Nc6 4.d4 d5 5.exd5 Qxd5 6.Bd3 Nf6 | +0,2 |
 | Ataque Grand Prix | 1.e4 c5 2.Nc3 Nc6 3.f4 | pretas | g6 ou Nh6 ou e6 | 3...g6 4.Nf3 Bg7 5.a4 a6 6.g3 | -0,1 |
 | Ataque Nyezhmetdinov-Rossolimo | 1.e4 c5 2.Nf3 Nc6 3.Bb5 | pretas | e6 ou g6 | 3...e6 4.O-O Nge7 5.d4 cxd4 6.Nxd4 | +0,3 |
 | Gambito Portsmouth | 1.e4 c5 2.Nf3 Nc6 3.b4 | pretas | Nxb4 | 3...Nxb4 4.c3 Nc6 5.d4 cxd4 6.cxd4 | -0,5 |
@@ -1512,12 +1512,6 @@ garante vantagem contra defesa certa.
 | Variante Kingside | 1.Nf3 Nh6 2.d4 g6 | brancas | Bf4 ou e4 | 3.Bf4 Bg7 4.e4 d5 5.exd5 Nf5 6.Bc4 | +1,3 |
 | Variante do Cavalo Siciliano | 1.Nf3 Na6 2.e4 c5 | brancas | Nc3 ou d4 | 3.Nc3 d6 4.d4 cxd4 5.Nxd4 Nc5 6.Nb3 | +1,4 |
 
-## do Peão da Dama, Ataque Mengarini
-
-| Variante | Lances | Quem joga | Resposta do Mapinguari | Continuação no livro | Avaliação |
-|---|---|---|---|---|---|
-| posição inicial | 1.d4 Nf6 2.c4 g6 3.Qc2 | pretas | Bg7 ou d6 ou d5 | 3...Bg7 4.e4 d6 5.Nf3 Bg4 6.Be3 | -0,1 |
-
 ## English Orangutan
 
 | Variante | Lances | Quem joga | Resposta do Mapinguari | Continuação no livro | Avaliação |
@@ -1584,7 +1578,7 @@ garante vantagem contra defesa certa.
 | Ataque Fritz | 1.d4 d5 2.e4 dxe4 3.Bc4 | pretas | Nc6 | 3...Nc6 4.Ne2 Na5 5.Nd2 Nxc4 6.Nxc4 | -0,9 |
 | Contragambito Lemberger | 1.d4 d5 2.e4 dxe4 3.Nc3 e5 | brancas | Nge2 ou dxe5 | 4.Nge2 Nc6 5.Be3 Bg4 6.d5 | -0,2 |
 | Variante Netherlands | 1.d4 d5 2.e4 dxe4 3.Nc3 f5 | brancas | Bg5 ou f3 | 4.Bg5 Nc6 5.d5 Ne5 6.f3 | -0,1 |
-| Contragambito Reversed Albin | 1.d4 d5 2.e4 dxe4 3.Nc3 c5 | brancas | Nge2 | 4.Nge2 cxd4 5.Qxd4 Bd7 6.Nxe4 | +0,1 |
+| Contragambito Albin Invertido | 1.d4 d5 2.e4 dxe4 3.Nc3 c5 | brancas | Nge2 | 4.Nge2 cxd4 5.Qxd4 Bd7 6.Nxe4 | +0,1 |
 | Defesa Zeller | 1.d4 d5 2.e4 dxe4 3.Nc3 Bf5 | brancas | g4 | 4.g4 Bg6 5.Nge2 e5 6.Bg2 | -0,2 |
 | Gambito Rasa-Studier | 1.d4 d5 2.e4 dxe4 3.Nc3 Nf6 4.Be3 | pretas | Bf5 ou e6 | 4...Bf5 5.Be2 e6 6.g4 | -0,9 |
 | Gambito von Popiel | 1.d4 d5 2.e4 dxe4 3.Nc3 Nf6 4.Bg5 | pretas | Bf5 | 4...Bf5 5.Bxf6 gxf6 6.Qe2 Nc6 | -0,6 |
@@ -1630,7 +1624,7 @@ garante vantagem contra defesa certa.
 | Variante | Lances | Quem joga | Resposta do Mapinguari | Continuação no livro | Avaliação |
 |---|---|---|---|---|---|
 | posição inicial | 1.d4 d5 2.c4 dxc4 | brancas | e4 ou Nf3 ou e3 | 3.e4 b5 4.a4 c6 5.axb5 cxb5 6.Nc3 | +0,3 |
-| Variante Accelerated Mannheim | 1.d4 d5 2.c4 dxc4 3.Qa4+ | pretas | Nd7 | 3...Nd7 4.Nf3 a6 5.Qxc4 e6 6.e4 | -0,1 |
+| Variante Mannheim Acelerada | 1.d4 d5 2.c4 dxc4 3.Qa4+ | pretas | Nd7 | 3...Nd7 4.Nf3 a6 5.Qxc4 e6 6.e4 | -0,1 |
 | Variante Antiga | 1.d4 d5 2.c4 dxc4 3.e3 | pretas | a6 ou Nf6 ou c5 ou e6 | 3...a6 4.Nf3 Nf6 5.Bxc4 c5 6.dxc5 | +0,2 |
 | Variante Saduleto | 1.d4 d5 2.c4 dxc4 3.e4 | pretas | b5 ou e5 | 3...b5 4.a4 c6 5.axb5 cxb5 6.Nc3 | +0,3 |
 | Variante Normal | 1.d4 d5 2.c4 dxc4 3.Nf3 | pretas | Nf6 ou a6 ou e6 ou c6 | 3...Nf6 4.e3 e6 5.Bxc4 a6 6.O-O c5 7.b3 Nbd7 8.a4 | +0,2 |
@@ -1678,7 +1672,7 @@ garante vantagem contra defesa certa.
 | Variante Capablanca | 1.d4 Nf6 2.c4 e6 3.Nf3 d5 4.Bg5 h6 | brancas | Bxf6 | 5.Bxf6 Qxf6 6.e3 | +0,2 |
 | Variante de Viena | 1.d4 Nf6 2.c4 e6 3.Nf3 d5 4.Bg5 Bb4+ | brancas | Nc3 | 5.Nc3 dxc4 6.e4 c5 | +0,2 |
 | Variante Barmen | 1.d4 Nf6 2.c4 e6 3.Nf3 d5 4.Nc3 Nbd7 | brancas | Bg5 ou Bf4 ou Qc2 ou cxd5 | 5.Bg5 h6 6.Bh4 c6 7.cxd5 exd5 | +0,2 |
-| dos Três Cavalos | 1.d4 Nf6 2.c4 e6 3.Nf3 d5 4.Nc3 dxc4 | brancas | e4 | 5.e4 b5 6.Nxb5 Nxe4 | +0,3 |
+| Variante dos Três Cavalos | 1.d4 Nf6 2.c4 e6 3.Nf3 d5 4.Nc3 dxc4 | brancas | e4 | 5.e4 b5 6.Nxb5 Nxe4 | +0,3 |
 | Defesa Ragozin | 1.d4 Nf6 2.c4 e6 3.Nf3 d5 4.Nc3 Bb4 | brancas | Bg5 ou Qb3 ou Qa4+ | 5.Bg5 dxc4 6.e4 c5 | +0,3 |
 | Defesa Semi-Tarrasch | 1.d4 Nf6 2.c4 e6 3.Nf3 d5 4.Nc3 c5 | brancas | cxd5 ou e3 | 5.cxd5 cxd4 6.Qxd4 exd5 7.e4 Nc6 | +0,2 |
 | Variante Been-Koomen | 1.d4 d5 2.c4 e6 3.Nc3 Nf6 4.Bg5 c5 | brancas | cxd5 | 5.cxd5 cxd4 6.Qxd4 Be7 | +0,3 |
@@ -1797,7 +1791,7 @@ garante vantagem contra defesa certa.
 | Contragambito Lopez-Gianutio | 1.e4 e5 2.f4 exf4 3.Bc4 f5 4.Qe2 Qh4+ 5.Kd1 fxe4 6.Nc3 Kd8 | brancas | Nxe4 | 7.Nxe4 Nf6 8.Nf3 | +0,4 |
 | Gambito Greco | 1.e4 e5 2.f4 exf4 3.Nf3 d6 4.Bc4 h6 5.d4 g5 6.h4 Bg7 | brancas | Qd3 | 7.Qd3 Nc6 | -0,7 |
 | Gambito Muzio Aceito | 1.e4 e5 2.f4 exf4 3.Nf3 g5 4.Bc4 g4 5.O-O gxf3 6.Qxf3 Qe7 | brancas | d4 ou Qxf4 | 7.d4 Nc6 8.Qxf4 | -0,0 |
-| Gambito Double Muzio | 1.e4 e5 2.f4 exf4 3.Nf3 g5 4.Bc4 g4 5.O-O gxf3 6.Qxf3 Qf6 7.Nc3 | pretas | Qd4+ | 7...Qd4+ 8.Kh1 Qxc4 9.Nd5 d6 | -2,3 |
+| Gambito Muzio Duplo | 1.e4 e5 2.f4 exf4 3.Nf3 g5 4.Bc4 g4 5.O-O gxf3 6.Qxf3 Qf6 7.Nc3 | pretas | Qd4+ | 7...Qd4+ 8.Kh1 Qxc4 9.Nd5 d6 | -2,3 |
 | Contragambito Middleton | 1.e4 e5 2.f4 exf4 3.Nf3 g5 4.Bc4 d6 5.O-O Bg4 6.h3 h5 7.hxg4 hxg4 | brancas | Nh2 | 8.Nh2 | -1,7 |
 | Gambito Silberschmidt | 1.e4 e5 2.f4 exf4 3.Nf3 g5 4.Bc4 g4 5.Ne5 Qh4+ 6.Kf1 Nh6 7.d4 f3 | brancas | Nc3 | 8.Nc3 | -0,2 |
 
@@ -1812,14 +1806,14 @@ garante vantagem contra defesa certa.
 | Contragambito Panteldakis | 1.e4 e5 2.f4 f5 | brancas | exf5 | 3.exf5 Qe7 4.Nf3 Nc6 5.Be2 d6 6.O-O | +0,9 |
 | Defesa Petrov | 1.e4 e5 2.f4 Nf6 | brancas | fxe5 | 3.fxe5 Nxe4 4.Nf3 Be7 5.Be2 O-O 6.O-O | +0,1 |
 | Defesa do Cavalo da Dama | 1.e4 e5 2.f4 Nc6 | brancas | Nf3 | 3.Nf3 exf4 4.d4 g5 5.d5 Nce7 6.h4 | +0,2 |
-| Contragambito Zilbermints Double | 1.e4 e5 2.f4 g5 | brancas | fxe5 | 3.fxe5 Nc6 4.d4 d6 5.exd6 cxd6 6.Bc4 | +2,3 |
+| Contragambito Zilbermints Duplo | 1.e4 e5 2.f4 g5 | brancas | fxe5 | 3.fxe5 Nc6 4.d4 d6 5.exd6 cxd6 6.Bc4 | +2,3 |
 | Contragambito Falkbeer | 1.e4 e5 2.f4 d5 | brancas | exd5 ou Nf3 | 3.exd5 exf4 4.Nf3 Nf6 5.Bb5+ c6 6.dxc6 Nxc6 7.Nc3 Bd6 | -0,1 |
 | Contragambito Falkbeer Aceito | 1.e4 e5 2.f4 d5 3.exd5 | pretas | exf4 | 3...exf4 4.Nf3 Nf6 5.Bb5+ c6 6.dxc6 Nxc6 7.Nc3 Bd6 | -0,3 |
 | Defesa Keene | 1.e4 e5 2.f4 Qh4+ 3.g3 Qe7 | brancas | Nc3 | 4.Nc3 exf4 5.d4 fxg3 6.Qf3 | +0,7 |
 | Defesa Miles | 1.e4 e5 2.f4 Nc6 3.Nf3 f5 | brancas | exf5 | 4.exf5 exf4 5.d4 d5 6.Bd3 Bd6 | +0,4 |
 | Contragambito Senechaud | 1.e4 e5 2.f4 Bc5 3.Nf3 g5 | brancas | Nxg5 ou fxg5 | 4.Nxg5 h6 5.Qh5 Qe7 6.Bc4 | +2,4 |
 | Gambito Soller-Zilbermints | 1.e4 e5 2.f4 f6 3.fxe5 Nc6 | brancas | Bb5 ou Bc4 ou Nf3 ou Nc3 | 4.Bb5 Bc5 5.Bxc6 dxc6 6.Qh5+ | +0,7 |
-| Gambito Zilbermints Double | 1.e4 e5 2.f4 Nc6 3.Nf3 g5 | brancas | fxg5 | 4.fxg5 h6 5.Nc3 d6 6.g6 | +1,4 |
+| Gambito Zilbermints Duplo | 1.e4 e5 2.f4 Nc6 3.Nf3 g5 | brancas | fxg5 | 4.fxg5 h6 5.Nc3 d6 6.g6 | +1,4 |
 | Clássica | 1.e4 e5 2.f4 Bc5 3.Nf3 d6 4.fxe5 | pretas | dxe5 | 4...dxe5 5.c3 Nc6 6.Bb5 | +0,0 |
 | Gambito Hobbs-Zilbermints | 1.e4 e5 2.f4 Nc6 3.Nf3 g5 4.fxg5 h6 | brancas | Nc3 | 5.Nc3 d6 6.g6 | +1,6 |
 
@@ -1857,11 +1851,11 @@ garante vantagem contra defesa certa.
 | Variante | Lances | Quem joga | Resposta do Mapinguari | Continuação no livro | Avaliação |
 |---|---|---|---|---|---|
 | posição inicial | 1.d4 e5 2.d5 | pretas | Bb4+ ou Bc5 ou c6 ou Nf6 | 2...Bb4+ 3.Bd2 Bc5 4.Nc3 d6 5.e4 Ne7 6.Na4 | -0,1 |
-| Reversed Alekhine | 1.d4 e5 2.Nf3 | pretas | e4 | 2...e4 3.Nfd2 d5 4.c4 c6 5.Nc3 Nf6 6.e3 | -0,2 |
+| Alekhine Invertida | 1.d4 e5 2.Nf3 | pretas | e4 | 2...e4 3.Nfd2 d5 4.c4 c6 5.Nc3 Nf6 6.e3 | -0,2 |
 | Francesa Invertida | 1.d4 e5 2.e3 | pretas | exd4 ou d6 | 2...exd4 3.exd4 Nf6 4.Bd3 c5 5.Nf3 d5 6.Bb5+ | +0,1 |
-| Reversed Krebs | 1.d4 e5 2.Nf3 e4 | brancas | Nfd2 | 3.Nfd2 d5 4.c4 c6 5.Nc3 Nf6 6.e3 | -0,2 |
-| Reversed Brooklyn | 1.d4 e5 2.Nf3 e4 3.Ng1 | pretas | d5 ou c6 | 3...d5 4.Bf4 h5 5.h4 c5 6.e3 | -0,4 |
-| Reversed Mokele Mbembe | 1.d4 e5 2.Nf3 e4 3.Ne5 | pretas | c6 | 3...c6 4.f3 f6 5.Ng4 f5 6.Nf2 | -0,7 |
+| Krebs Invertida | 1.d4 e5 2.Nf3 e4 | brancas | Nfd2 | 3.Nfd2 d5 4.c4 c6 5.Nc3 Nf6 6.e3 | -0,2 |
+| Brooklyn Invertida | 1.d4 e5 2.Nf3 e4 3.Ng1 | pretas | d5 ou c6 | 3...d5 4.Bf4 h5 5.h4 c5 6.e3 | -0,4 |
+| Mokele Mbembe Invertida | 1.d4 e5 2.Nf3 e4 3.Ne5 | pretas | c6 | 3...c6 4.f3 f6 5.Ng4 f5 6.Nf2 | -0,7 |
 | Contra-ataque Diemer | 1.d4 e5 2.d5 Bc5 3.e4 Qh4 | brancas | Qf3 ou Qe2 | 4.Qf3 d6 5.Nc3 Ne7 6.g3 | +0,1 |
 
 ## Gambito Irish
@@ -2133,7 +2127,7 @@ garante vantagem contra defesa certa.
 | Contragambito Central | 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O d5 | brancas | exd5 | 6.exd5 Nxd5 7.c4 | +2,5 |
 | Aberta | 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Nxe4 | brancas | d4 | 6.d4 b5 7.Bb3 d5 8.dxe5 Be6 9.Nbd2 Nc5 10.c3 d4 11.Bxe6 | +0,3 |
 | Defesa Berlim Aberta | 1.e4 e5 2.Nf3 Nc6 3.Bb5 Nf6 4.O-O Nxe4 5.d4 Nd6 6.Ba4 | pretas | exd4 ou e4 | 6...exd4 7.c3 Be7 | -0,1 |
-| das Trocas | 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Bxc6 dxc6 5.d4 exd4 6.Qxd4 Qxd4 7.Nxd4 Bd7 | brancas | Be3 ou Nc3 ou Bf4 ou f3 | 8.Be3 | -0,2 |
+| Variante das Trocas | 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Bxc6 dxc6 5.d4 exd4 6.Qxd4 Qxd4 7.Nxd4 Bd7 | brancas | Be3 ou Nc3 ou Bf4 ou f3 | 8.Be3 | -0,2 |
 | Defesa Steinitz Adiada | 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O d6 6.Bxc6+ bxc6 7.d4 Bg4 | brancas | dxe5 | 8.dxe5 | +0,7 |
 | Armadilha Noah Ark | 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 b5 5.Bb3 d6 6.d4 Nxd4 7.Nxd4 exd4 8.Qxd4 c5 | brancas | Qc3 | 9.Qc3 | -3,5 |
 | Ataque Wormald | 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.Qe2 b5 6.Bb3 Be7 7.d4 d6 8.c3 Bg4 | brancas | d5 ou Be3 | 9.d5 | +0,1 |
@@ -2191,3 +2185,9 @@ garante vantagem contra defesa certa.
 | Variante | Lances | Quem joga | Resposta do Mapinguari | Continuação no livro | Avaliação |
 |---|---|---|---|---|---|
 | posição inicial | 1.d4 Nf6 2.Nf3 e6 3.e3 | pretas | Be7 ou d5 ou c5 ou b6 | 3...Be7 4.Bd3 d5 5.Nbd2 O-O 6.b3 | +0,0 |
+
+## Variante do Peão da Dama, Ataque Mengarini
+
+| Variante | Lances | Quem joga | Resposta do Mapinguari | Continuação no livro | Avaliação |
+|---|---|---|---|---|---|
+| posição inicial | 1.d4 Nf6 2.c4 g6 3.Qc2 | pretas | Bg7 ou d6 ou d5 | 3...Bg7 4.e4 d6 5.Nf3 Bg4 6.Be3 | -0,1 |
