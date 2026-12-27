@@ -15,8 +15,13 @@ commit=$(git rev-parse --short HEAD)
 cmake --build build --target datagen -j 1 >&2
 mkdir -p "$out"
 for i in $(seq 0 $((procs - 1))); do
-  [ -e "$out/autojogo-$((seed + i)).txt" ] && { echo "$out/autojogo-$((seed + i)).txt já existe"; exit 1; }
+  # Semente repetida repete partidas: procura na pasta de saída e em todas as de build/dados.
+  usado=$(find build/dados "$out" -name "autojogo-$((seed + i)).txt" 2>/dev/null | head -n 1 || true)
+  [ -z "$usado" ] || { echo "semente $((seed + i)) já usada: $usado"; exit 1; }
 done
+cabecalho="mapinguari $commit"
+# A lista fica fora do git: o número de linhas e o sha256 dizem depois qual foi.
+[ -z "$starts" ] || cabecalho="$cabecalho linhas=$(grep -c . "$starts") sha256=$(sha256sum "$starts" | cut -c1-16)"
 # Roda uma cópia: no Windows, o programa em uso dentro de build/ impede a próxima compilação.
 ext=""
 [ -e build/datagen.exe ] && ext=".exe"
@@ -25,7 +30,7 @@ cp "build/datagen$ext" "$copia"
 pids=()
 for i in $(seq 0 $((procs - 1))); do
   s=$((seed + i))
-  "$copia" play "$out/autojogo-$s.txt" "$each" "$nodes" "$s" "mapinguari $commit" ${starts:+"$starts"} 2>"$out/autojogo-$s.log" &
+  "$copia" play "$out/autojogo-$s.txt" "$each" "$nodes" "$s" "$cabecalho" ${starts:+"$starts"} 2>"$out/autojogo-$s.log" &
   pids+=($!)
 done
 # No Windows, prioridade abaixo do normal: o computador continua usável.

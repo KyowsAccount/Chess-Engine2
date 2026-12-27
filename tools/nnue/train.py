@@ -79,8 +79,12 @@ def chunks(paths, size=100_000):
 
 def prepare(out_path, paths):
     start = time.time()
+    parts = []
     with Pool(6) as pool:
-        parts = list(pool.imap(parse_chunk, chunks(paths)))
+        for path in paths:  # a contagem por arquivo mostra geração interrompida ou mistura fora da cota
+            done = list(pool.imap(parse_chunk, chunks([path])))
+            print(f"{path}: {sum(len(p[1]) for p in done)} posicoes", flush=True)
+            parts += done
     feats, stm, score, result, key = (np.concatenate([p[i] for p in parts]) for i in range(5))
     _, first = np.unique(key, return_index=True)
     keep = np.sort(first)  # mantém a ordem original: a validação é um trecho contínuo de partidas

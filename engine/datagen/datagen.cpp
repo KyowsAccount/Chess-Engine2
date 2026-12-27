@@ -137,15 +137,26 @@ int cmd_play(const std::string& out_path, uint64_t target, uint64_t nodes, uint6
   if (!starts_path.empty()) {
     std::ifstream in(starts_path);
     std::string line;
+    uint64_t invalid = 0;
     while (std::getline(in, line)) {
+      if (line.empty() || line[0] == '#') continue;
       const std::string fen = line.substr(0, line.find(" | "));
       Position pos;
-      if (!line.empty() && line[0] != '#' && pos.set_fen(fen)) starts.push_back(fen);
+      if (pos.set_fen(fen))
+        starts.push_back(fen);
+      else
+        ++invalid;
     }
     if (starts.empty()) {
       std::fprintf(stderr, "nenhuma posicao inicial valida em %s\n", starts_path.c_str());
       return 1;
     }
+    if (invalid)
+      std::fprintf(stderr, "aviso: %llu linha(s) invalida(s) em %s\n", (unsigned long long)invalid, starts_path.c_str());
+  }
+  if (std::ifstream(out_path).good()) {  // horas de geração: nunca gravar por cima
+    std::fprintf(stderr, "%s ja existe: nao gravo por cima\n", out_path.c_str());
+    return 1;
   }
   std::FILE* out = std::fopen(out_path.c_str(), "wb");
   if (!out) {
@@ -156,20 +167,25 @@ int cmd_play(const std::string& out_path, uint64_t target, uint64_t nodes, uint6
   std::fprintf(out, "# %s | nos=%llu semente=%llu%s\n", header.c_str(), (unsigned long long)nodes, (unsigned long long)seed,
                origin.c_str());
   std::mt19937_64 rng(seed);
-  uint64_t positions = 0, games = 0, rejected = 0;
+  // Descartadas: abertura desequilibrada (ou sem lances) e partida que não deixou nenhuma posição.
+  uint64_t positions = 0, games = 0, rejected = 0, silent = 0, streak = 0;
   std::vector<std::string> records;
   const auto start = std::chrono::steady_clock::now();
   while (positions < target) {
     const char* result = "0.5";
-    if (!play_game(rng, nodes, starts, records, result)) {
-      if (!starts.empty() && ++rejected > 1000) {
-        std::fprintf(stderr, "as posicoes de %s sao todas descartadas (desequilibradas?)\n", starts_path.c_str());
+    const bool played = play_game(rng, nodes, starts, records, result);
+    if (!played || records.empty()) {
+      ++(played ? silent : rejected);
+      if (!starts.empty() && ++streak > 1000) {
+        std::fprintf(stderr, "as posicoes de %s sao todas descartadas (desequilibradas ou ja empatadas?)\n",
+                     starts_path.c_str());
         std::fclose(out);
+        if (positions == 0) std::remove(out_path.c_str());
         return 1;
       }
       continue;
     }
-    rejected = 0;
+    streak = 0;
     std::string block;
     for (const auto& r : records) block += r + " | " + result + "\n";
     // cada partida inteira no disco: dá para parar o processo a qualquer momento
@@ -188,7 +204,9 @@ int cmd_play(const std::string& out_path, uint64_t target, uint64_t nodes, uint6
     std::fprintf(stderr, "erro ao fechar %s\n", out_path.c_str());
     return 1;
   }
-  std::fprintf(stderr, "pronto: partidas=%llu posicoes=%llu\n", (unsigned long long)games, (unsigned long long)positions);
+  std::fprintf(stderr, "pronto: partidas=%llu posicoes=%llu descartadas=%llu (abertura=%llu sem_registro=%llu)\n",
+               (unsigned long long)games, (unsigned long long)positions, (unsigned long long)(rejected + silent),
+               (unsigned long long)rejected, (unsigned long long)silent);
   return 0;
 }
 
