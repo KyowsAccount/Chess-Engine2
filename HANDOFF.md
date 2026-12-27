@@ -13,14 +13,14 @@ Atualizado em 2026-12-27, 3h20. **Retomar pela seção 3.**
 
 ## 2. Estado atual
 
-- **27/12, madrugada (o usuário fechou tudo e liberou o PC).** Tudo local; nada publicado desde `cc52ac4`.
-  - **Livro completo:** 39.377 posições e 3.174 nomes (análise em `0 novas`, cache `.gz` com 40.244 análises). Página 998 KB comprimida (no ar: 768); carga local 254 → 275 ms. **Publicar pede aval.**
+- **27/12, madrugada (o usuário fechou tudo e liberou o PC).** **PUBLICADO em 27/12, ~3h25, com aval: `292d785`** (livro completo e nomes). Arquivo no ar igual ao commit; partida jogada no endereço publicado com Chrome simulando celular (Stockfish 2200, sem erros, sem rolar). Para voltar atrás: `cc52ac4`.
+  - **Livro completo:** 39.377 posições e 3.174 nomes (análise em `0 novas`, cache `.gz` com 40.244 análises). Página 998 KB comprimida (no ar: 768); carga local 254 → 275 ms.
   - **Conferido:** unitários sem falha (book 21, labels 76, levels 37, pgn 29, import 26, deepen 11, stockfish 2, traduzir 14, inicios 4), telas sem falha (102, 14, 42, 36, 19), `datagen_inicios` 10/10, `datagen_rede` OK, `tools/nnue/train_test.py` 12/12.
   - **Consertos (`fbf7777`, `8b2cb19`, `7b0d298`):** os itens 1 a 7 e 10 a 17 da revisão do treino e os da revisão de código. Ficaram de fora: o 8 (táticas, decisão do usuário); do 9, o `trap` para processos soltos se o `gerar.sh` for morto; e o alvo `sprt` do Makefile (item 17 só no `sprt_ideia.sh`). `sprt_ideia.sh` ganhou `EVAL_ANTIGO`, `LIVRO`, `RODADAS` e 3 partidas simultâneas neste PC: **só a sintaxe conferida, nunca rodado** (fazer 1 rodada curta antes do teste longo).
   - **Descartadas no ensaio:** livro 15%, UHO 20%, táticas 55%. O gerador novo, sem lista ou com as listas do ensaio, dá o mesmo corpo de antes.
   - **Validação pronta:** `build/dados/val.npz`, 498.902 posições únicas (sementes 501 a 504; `check` OK nas quatro). Listas de treino e validação separadas em `build/dados/inicios/*-treino.txt` e `*-val.txt` (livro refeito com o livro novo: 34.165 e 3.876).
   - **Geração principal:** `bash build/dados/gerar-g2.sh` (fora do git), ~9,4 h a 755 posições por segundo. Ver a seção 3.
-  - **Nomes:** 71 saíam pela metade (`do Fianchetto Dupla`, `Delayed Alapin`); consertados, com varredura de todos os nomes de origem em `traduzir.test.mjs` (28/28). Só os nomes mudaram (lances iguais). **Falta rodar as telas depois disso**, com o PC livre, antes de publicar.
+  - **Nomes:** 71 saíam pela metade (`do Fianchetto Dupla`, `Delayed Alapin`); consertados, com varredura de todos os nomes de origem em `traduzir.test.mjs` (28/28). Só os nomes mudaram (lances iguais). Telas rodadas depois disso: 102, 14, 42, 36 e 19 sem falha.
 
 - **26/12, em andamento, só no PC `Gamer`, nada publicado.** Pedidos: conferir o Brilhante, livro muito mais detalhado com contra-ataques e, à noite, novo seletor de modos e níveis, a pata na casa de origem e mais opções em Preferências, sempre com a skill unslop em mudança de tela.
   - **Commit `3444224`** (depois dos dois de 26/12): chave do livro com *en passant*; mate sem selo Livro; o selo não fica mais girando quando a linha termina em mate por captura; a análise funda não cria Brilhante que a base não aprova; o livro segue mais fundo fora da teoria (`walk`). Páginas remontadas.
@@ -112,7 +112,7 @@ Sem gradiente de enfeite, brilho colorido, emoji, caixa alta espaçada, itálico
 - **Para parar de propósito** (o usuário quer jogar): parar **primeiro** a tarefa em segundo plano (o bash do `gerar-g2.sh`) e **depois** os `datagen-*` que sobrarem (na ordem inversa o script passa para a fonte seguinte). Retomar com o mesmo arquivo.
 - **Completo** = total por fonte contra a cota (contando os 4,41 M antigos no "como antes") e `datagen check` OK em cada arquivo.
 
-Depois, nesta ordem:
+Depois, nesta ordem (antes de começar o treino, ver se o usuário não está jogando: `RobloxPlayerBeta`):
 1. `train.py prepare build/dados/treino.npz` com todos os `autojogo-*.txt` de `rede2`, `rede2-uho`, `rede2-livro` e `rede2-taticas` (nunca `ensaio` nem `val-*`), usando `C:/Users/Gamer/Tools/mapinguari-temp/venv/Scripts/python.exe` (pico de ~7 GB de memória: jogo fechado).
 2. `train.py fit build/dados/treino.npz build/g2-64.mnue --n 64 --wdl 0.4 --val build/dados/val.npz` e o mesmo com `--n 128` (aval já dado). Interrompeu: mesmo comando com `--retomar`. Ler o tempo da 1ª época antes de prever a duração.
 3. `portao.py build/chess_engine.exe <val.txt> engine/nets/mapinguari-g1.mnue build/g2-64.mnue build/g2-128.mnue`, por fonte e no total (o total: os quatro `.txt` de validação juntos).
