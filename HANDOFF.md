@@ -28,6 +28,7 @@ Atualizado em 2026-12-26, 20h30. **Retomar pela seção 3.**
   - **Ensaio do `datagen` com listas (26/12, 23h):** `check` OK nas três fontes (50 mil livro, 50 mil UHO, 20 mil táticas). |nota inicial| mediana / acima de 150: livro 42 / 7%, UHO 62 / 15%, táticas 105 / 34% (antes: 47 / 12%). Partidas idênticas 1, 0 e 6. Arquivos em `build/dados/ensaio/` (não usar no treino sem querer).
   - **Velocidade:** o `datagen` fez 31 a 59 posições por segundo (antes 229 a 298 por processo): o **Roblox** estava aberto, com cerca de 2 dos 4 núcleos. Fechar antes de rodadas longas (é do usuário: não encerrar por ele).
   - **PUBLICADO em 27/12, 0h25, com aval: `cc52ac4`** (livro de 22.751 posições, olho, Brilhante). Para voltar atrás: `b75fbb6`.
+  - **Decisão registrada:** `docs/adr/0007-dados-treino-e-teste-da-rede-g2.md`; pesquisa em `reports/Treino de NNUE pequena.md` (validação com partidas próprias; `portao.py` com a `g1` na mesma linha; SPRT com `8moves_v3` e teto maior).
   - **27/12, 0h: tudo que pesa está PAUSADO** (o usuário reabriu o Roblox: "deixa o teste pra depois"). Análise do livro parada com 38.781 posições; faltam no máximo ~1.600 (poucos minutos sem o jogo). Religar pelo comando da seção 3 quando ele liberar.
   - **Olho da página inicial (`2ef0815`):** não seguia o mouse porque os "efeitos de animação" do Windows dele estão desligados (`docs/heroi.js` saía antes com "menos movimento"). Corrigido, com teste no `e2e_site` (36/36).
   - **PUBLICADO em 26/12, 21h30, com aval: `b75fbb6`** em `claude/fervent-hawking-q60ryq` (avanço simples sobre `c7e67e4`, que serve para voltar atrás). Conferido no ar com Chrome simulando celular: arquivo igual ao commit, Stockfish com 7 níveis, partida respondendo, página sem pular, sem erros. Falta o usuário confirmar no aparelho dele. O livro publicado ainda é o incompleto: republicar (pedir antes) quando a análise acabar.
@@ -118,7 +119,7 @@ Depois, nesta ordem:
 - Níveis pensarem mais quando o melhor lance fica mudando (exige remedir o Elo).
 - Livro de aberturas maior, com posições analisadas a fundo.
 
-**Pendências técnicas antigas, nenhuma urgente:** segunda geração da rede (o `datagen` ainda rotula com a avaliação clássica); Fase 4, item "política humana" (não começada); busca de verificação no lance nulo (zugzwang); janelas de aspiração, baldes na tabela, históricos de continuação e de capturas, extensões singulares, ProbCut; Lazy SMP (**perguntar antes**); CI no GitHub; calibrar o buraco entre Avançado (1830) e Forte (2680).
+**Pendências técnicas antigas, nenhuma urgente:** segunda geração da rede (ADR 0007; o `datagen` já rotula com a `g1` embutida); Fase 4, item "política humana" (não começada); busca de verificação no lance nulo (zugzwang); janelas de aspiração, baldes na tabela, históricos de continuação e de capturas, extensões singulares, ProbCut; Lazy SMP (**perguntar antes**); CI no GitHub; calibrar o buraco entre Avançado (1830) e Forte (2680).
 
 **Truques que funcionaram em 25/12, sem instalar nada:** página sem wasi-sdk (extrair o motor do `id="wasm-b64"` de `docs/jogar.html` para `build-wasm/engine.wasm` e rodar `py app/build.py`); suítes de tela com o Playwright que já vem no cache do npx (`%LOCALAPPDATA%\npm-cache\_npx\*\node_modules`, via `NODE_PATH`) e `channel: 'chrome'`.
 
