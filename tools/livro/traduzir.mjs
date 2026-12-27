@@ -7,6 +7,7 @@ const TYPES = {
   Variation: ['Variante', 'f'], Defense: ['Defesa', 'f'], Attack: ['Ataque', 'm'], Gambit: ['Gambito', 'm'], Line: ['Linha', 'f'],
   System: ['Sistema', 'm'], Countergambit: ['Contragambito', 'm'], Opening: ['Abertura', 'f'], Game: ['Partida', 'f'],
   Formation: ['Formação', 'f'], Counterattack: ['Contra-ataque', 'm'], Trap: ['Armadilha', 'f'], Bind: ['Amarra', 'f'],
+  Invitation: ['Convite', 'm'],
 };
 
 // Adjetivos: [feminino, masculino]. Expressões fixas ficam iguais nos dois.
@@ -28,6 +29,9 @@ const WORDS = {
   'Semi-Slav': ['Semi-Eslava', 'Semi-Eslavo'], 'Nimzo-Indian': ['Nimzo-Índia', 'Nimzo-Índio'], 'Anglo-Indian': ['Anglo-Índia', 'Anglo-Índio'],
   'Bogo-Indian': ['Bogo-Índia', 'Bogo-Índio'], 'Anti-Modern': ['Anti-Moderna', 'Anti-Moderno'], Delayed: ['Adiada', 'Adiado'],
   Budapest: fixed('Budapeste'), Berlin: fixed('Berlim'), Moscow: fixed('Moscou'),
+  Declined: ['Recusada', 'Recusado'], Accepted: ['Aceita', 'Aceito'], Deferred: ['Adiada', 'Adiado'],
+  King: fixed('do Rei'), Queen: fixed('da Dama'), Bishop: fixed('do Bispo'), Knight: fixed('do Cavalo'),
+  Knights: fixed('dos Cavalos'), Pawn: fixed('do Peão'),
 };
 const PHRASES = {
   "King's Indian": ['Índia do Rei', 'Índio do Rei'], "Queen's Indian": ['Índia da Dama', 'Índio da Dama'],
@@ -35,11 +39,13 @@ const PHRASES = {
   "King's Knight": fixed('do Cavalo do Rei'), "Queen's Knight": fixed('do Cavalo da Dama'), 'Two Knights': fixed('dos Dois Cavalos'),
   'Three Knights': fixed('dos Três Cavalos'), 'Four Knights': fixed('dos Quatro Cavalos'), "Petrov's": fixed('Petrov'),
   'Old Indian': ['Índia Antiga', 'Índio Antigo'], 'Accelerated Dragon': fixed('Dragão Acelerado'),
+  'Old Benoni': fixed('Benoni Antiga'), 'Poisoned Pawn': fixed('do Peão Envenenado'),
 };
 const WHOLE = {
   "Queen's Gambit": 'Gambito da Dama', "King's Gambit": 'Gambito do Rei', "Queen's Gambit Accepted": 'Gambito da Dama Aceito',
   "Queen's Gambit Declined": 'Gambito da Dama Recusado', "King's Gambit Accepted": 'Gambito do Rei Aceito',
-  "King's Gambit Declined": 'Gambito do Rei Recusado', 'Main Line': 'Linha Principal', 'Closed': 'Fechada', 'Open': 'Aberta',
+  "King's Gambit Declined": 'Gambito do Rei Recusado', 'Main Line': 'Linha Principal', 'Closed': 'Fechada', 'Open': 'Aberta', 'Old Benoni': 'Benoni Antiga',
+  'Modern Variations': 'Variantes Modernas', 'Paulsen Attack Variation': 'Variante do Ataque Paulsen',
 };
 const SUFFIXES = { Accepted: ['Aceita', 'Aceito'], Declined: ['Recusada', 'Recusado'], Deferred: ['Adiada', 'Adiado'] };
 

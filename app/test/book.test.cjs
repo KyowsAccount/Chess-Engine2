@@ -15,18 +15,19 @@ check('a chave ignora os contadores', bookKey('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1
 const comEp = play('e2e4', 'e7e6', 'e4e5', 'd7d5'), semEp = comEp.replace(' d6 ', ' - ');
 check('a chave distingue a posição com captura en passant', comEp !== semEp && bookKey(comEp) !== bookKey(semEp), comEp);
 
-// Percorre o livro a partir do começo, pelos lances do motor e pelos de teoria.
+// Percorre toda posição do livro alcançável por qualquer lance legal e confere as duas listas de cada entrada.
 const seen = new Set([bookKey(START)]), queue = [START], illegal = [];
 while (queue.length) {
-  const fen = queue.shift(), legal = core.legal(fen).moves;
-  const replies = book.replies(fen);
-  for (const uci of replies) if (!legal.includes(uci)) illegal.push(`${fen} ${uci}`);
-  for (const uci of new Set([...replies, ...legal.filter((m) => book.isTheory(fen, m))])) {
-    const next = core.step(fen, uci);
-    if (next && !seen.has(bookKey(next.fen))) { seen.add(bookKey(next.fen)); queue.push(next.fen); }
+  const fen = queue.shift(), legal = core.legal(fen).moves, [, motor, teoria] = BOOK_DATA.pos[bookKey(fen)];
+  for (const uci of `${motor} ${teoria}`.split(' ')) if (uci && !legal.includes(uci)) illegal.push(`${fen} ${uci}`);
+  for (const uci of legal) {
+    const next = core.step(fen, uci), key = next && bookKey(next.fen);
+    if (next && !seen.has(key) && BOOK_DATA.pos[key]) { seen.add(key); queue.push(next.fen); }
   }
 }
+const entradas = Object.keys(BOOK_DATA.pos).length;
 check('nenhum lance do livro é ilegal', illegal.length === 0, illegal.slice(0, 5));
+check('a conferência alcança quase todas as entradas do livro', seen.size >= 0.95 * entradas, [seen.size, entradas]);
 check('o livro tem milhares de posições alcançáveis', seen.size > 5000, seen.size);
 
 for (const first of core.legal(START).moves) {
