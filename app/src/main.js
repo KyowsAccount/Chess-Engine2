@@ -1071,9 +1071,16 @@ for (const [nome, padrao] of Object.entries(BOARD_PREFS)) {
   try { $('board').dataset[nome] = localStorage.getItem(`mapinguari-${nome}`) || padrao; } catch (e) { /* sem localStorage */ }
 }
 let audio = null;
-function toc(captura) {
+// O Safari só libera o som dentro de um toque: o contexto é criado ou retomado no próprio toque, antes de o lance sair.
+function wakeAudio() {
   if ($('board').dataset.som !== 'sim') return;
   audio ||= new AudioContext();
+  if (audio.state === 'suspended') audio.resume();
+}
+for (const type of ['pointerup', 'keydown']) window.addEventListener(type, wakeAudio, true);
+function toc(captura) {
+  if ($('board').dataset.som !== 'sim') return;
+  wakeAudio();
   const t = audio.currentTime, osc = audio.createOscillator(), gain = audio.createGain();
   osc.type = 'triangle';
   osc.frequency.setValueAtTime(captura ? 160 : 240, t);

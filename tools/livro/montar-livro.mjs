@@ -286,7 +286,8 @@ if (command === 'analisar') {
   const t0 = Date.now();
   let fresh = 0;
   await walk(async (key, n, kind) => {
-    if (cache.has(key)) return cache.get(key);
+    const known = cache.get(key);  // sem a nota de algum lance de teoria, a análise guardada não basta: refaz
+    if (known && [...n.theory].every((u) => known.some(([x]) => x === u))) return known;
     const moves = await judge.analyze(n, kind);
     if (!moves.length) throw new Error(`o juiz não respondeu em ${n.fen}`);
     cache.set(key, moves);

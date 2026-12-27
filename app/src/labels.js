@@ -244,4 +244,4 @@ async function labelPly({ analyze, engine, fenBefore, fenAfter, uci, moverIsWhit
 }
 
 if (typeof module !== 'undefined' && typeof parseFen === 'undefined') { var { parseFen, sq, insufficientMaterial } = require('./util.js'); }
-if (typeof module !== 'undefined') module.exports = { LABELS, LIMITS, GREAT, MISS, BRILLIANT, scoreCp, winChance, lossOf, classify, explain, accuracy, labelPly };
+if (typeof module !== 'undefined') module.exports = { LABELS, LIMITS, GREAT, MISS, BRILLIANT, scoreCp, winChance, lossOf, classify, explain, accuracy, labelPly, settle };

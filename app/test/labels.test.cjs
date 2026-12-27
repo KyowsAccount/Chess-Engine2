@@ -1,6 +1,6 @@
 // Testes dos rótulos: parte pura (limites) e integração com o motor de verdade.
 const { loadCore, check, finish } = require('./helpers.cjs');
-const { winChance, classify, explain, labelPly, accuracy } = require('../src/labels.js');
+const { winChance, classify, explain, labelPly, accuracy, settle } = require('../src/labels.js');
 const { BOOK_DATA } = require('../src/book-data.js');
 const { makeBook } = require('../src/book.js');
 
@@ -168,14 +168,14 @@ async function labelAfter(movesBefore, uci, fen0 = START, fundo = {}) {
   check('torre em c2 com análise funda: continua sem Brilhante', r.id !== 'brilhante', r);
 
   // Posição de fim de jogo não tem análise: no app com o Stockfish o pedido falha e o lance ficaria sem selo para sempre.
-  const comLinhas = async (fen, uci, before, after) => {
+  const comLinhas = async (fen, uci, before, after, confirm = null) => {
     const s = core.step(fen, uci);
     const soEmJogo = async (f) => {
       if (core.legal(f).status >= 2) throw new Error('cancelado');
       return f === fen ? before : f === s.fen ? after : core.analyze(f, LABEL_DEPTH, 0, 2);
     };
     try {
-      return await labelPly({ analyze: soEmJogo, engine, fenBefore: fen, fenAfter: s.fen, uci, moverIsWhite: true, legalCount: core.legal(fen).moves.length, inBook: false, afterStatus: s.status });
+      return await labelPly({ analyze: soEmJogo, engine, fenBefore: fen, fenAfter: s.fen, uci, moverIsWhite: true, legalCount: core.legal(fen).moves.length, inBook: false, afterStatus: s.status, confirm });
     } catch (e) { return { id: e.message }; }
   };
   const nota = (score, ...pv) => ({ score, pv });
@@ -185,5 +185,19 @@ async function labelAfter(movesBefore, uci, fen0 = START, fundo = {}) {
   r = await comLinhas('4r1k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', 'd1e1',
     [nota(cp(100), 'd1e1', 'g7g6'), nota(cp(0), 'g2g3')], [nota(cp(-100), 'g7g6')]);
   check('aceitar a peça oferecida dá mate: o lance recebe o selo', !!r.id && r.id !== 'cancelado' && r.id !== 'brilhante', r);
+
+  // A análise de confirmação só pode vetar o Brilhante.
+  const dama = ['3r2k1/5ppp/8/8/8/8/4QPPP/4R1K1 w - - 0 1', 'e2e8',
+    [nota({ type: 'mate', value: 2 }, 'e2e8', 'd8e8', 'e1e8'), nota(cp(0), 'g2g3')], [nota({ type: 'mate', value: -1 }, 'd8e8', 'e1e8')]];
+  r = await comLinhas(...dama, async () => dama[2]);
+  check('confirmação que concorda mantém o Brilhante', r.id === 'brilhante', r);
+  r = await comLinhas(...dama, async () => [nota(cp(0), 'g2g3'), nota(cp(-50), 'h2h3')]);
+  check('confirmação que discorda tira o Brilhante', !!r.id && r.id !== 'cancelado' && r.id !== 'brilhante', r);
+
+  // Uma troca na mesma casa vai até o fim antes de o material ser contado; o lance quieto seguinte fica de fora.
+  const coluna = '3r2k1/3r4/8/3p4/8/8/3R4/3R2K1 w - - 0 1', troca = ['d2d5', 'd7d5', 'd1d5', 'd8d5'];
+  const fimDaTroca = troca.reduce((f, m) => core.step(f, m).fen, coluna);
+  const parou = await settle({ analyze: async () => [], engine }, coluna, [...troca, 'g1f2'], 1);
+  check('a retomada na mesma casa segue além do mínimo de lances', parou === fimDaTroca, [parou, fimDaTroca]);
   finish();
 })();
