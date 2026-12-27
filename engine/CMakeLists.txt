@@ -51,6 +51,8 @@ target_include_directories(chess_engine PRIVATE ${CMAKE_BINARY_DIR}/gerado)
 
 add_test(NAME datagen_rede
          COMMAND bash ${CMAKE_SOURCE_DIR}/tests/datagen_rede.sh $<TARGET_FILE:datagen> $<TARGET_FILE:chess_engine>)
+add_test(NAME datagen_inicios
+         COMMAND bash ${CMAKE_SOURCE_DIR}/tests/datagen_inicios.sh $<TARGET_FILE:datagen>)
 
 # Fuzzing em processo (Fase 5): partidas aleatórias, FENs corrompidos e buscas curtas, conferindo invariantes da Position.
 add_executable(fuzz
