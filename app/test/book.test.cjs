@@ -20,6 +20,7 @@ const seen = new Set([bookKey(START)]), queue = [START], illegal = [];
 while (queue.length) {
   const fen = queue.shift(), legal = core.legal(fen).moves, [, motor, teoria] = BOOK_DATA.pos[bookKey(fen)];
   for (const uci of `${motor} ${teoria}`.split(' ')) if (uci && !legal.includes(uci)) illegal.push(`${fen} ${uci}`);
+  for (const uci of book.replies(fen)) if (!legal.includes(uci)) illegal.push(`${fen} replies ${uci}`);  // o que o app joga
   for (const uci of legal) {
     const next = core.step(fen, uci), key = next && bookKey(next.fen);
     if (next && !seen.has(key) && BOOK_DATA.pos[key]) { seen.add(key); queue.push(next.fen); }

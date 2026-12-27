@@ -168,14 +168,14 @@ async function labelAfter(movesBefore, uci, fen0 = START, fundo = {}) {
   check('torre em c2 com análise funda: continua sem Brilhante', r.id !== 'brilhante', r);
 
   // Posição de fim de jogo não tem análise: no app com o Stockfish o pedido falha e o lance ficaria sem selo para sempre.
-  const comLinhas = async (fen, uci, before, after, confirm = null) => {
+  const comLinhas = async (fen, uci, before, after, confirm = null, deeper = null) => {
     const s = core.step(fen, uci);
     const soEmJogo = async (f) => {
       if (core.legal(f).status >= 2) throw new Error('cancelado');
       return f === fen ? before : f === s.fen ? after : core.analyze(f, LABEL_DEPTH, 0, 2);
     };
     try {
-      return await labelPly({ analyze: soEmJogo, engine, fenBefore: fen, fenAfter: s.fen, uci, moverIsWhite: true, legalCount: core.legal(fen).moves.length, inBook: false, afterStatus: s.status, confirm });
+      return await labelPly({ analyze: soEmJogo, engine, fenBefore: fen, fenAfter: s.fen, uci, moverIsWhite: true, legalCount: core.legal(fen).moves.length, inBook: false, afterStatus: s.status, confirm, deeper });
     } catch (e) { return { id: e.message }; }
   };
   const nota = (score, ...pv) => ({ score, pv });
@@ -202,6 +202,11 @@ async function labelAfter(movesBefore, uci, fen0 = START, fundo = {}) {
   check('confirmação que não passou da profundidade base: sem Brilhante', !!r.id && r.id !== 'cancelado' && r.id !== 'brilhante', r);
   r = await comLinhas(...rasa, async () => linhas(16));
   check('confirmação mais funda: Brilhante', r.id === 'brilhante', r);
+  // A análise do aprofundamento que já passou da base confirma: uma confirmação cortada pelo tempo não a desfaz.
+  r = await comLinhas(...rasa, async () => linhas(12), linhas(16));
+  check('análise já funda e confirmação cortada: Brilhante', r.id === 'brilhante', r);
+  r = await comLinhas(...rasa, async () => [na(18, 0, 'g2g3'), na(18, -50, 'h2h3')], linhas(16));
+  check('confirmação mais funda que discorda ainda tira o Brilhante', !!r.id && r.id !== 'cancelado' && r.id !== 'brilhante', r);
 
   // Uma troca na mesma casa vai até o fim antes de o material ser contado; o lance quieto seguinte fica de fora.
   const coluna = '3r2k1/3r4/8/3p4/8/8/3R4/3R2K1 w - - 0 1', troca = ['d2d5', 'd7d5', 'd1d5', 'd8d5'];

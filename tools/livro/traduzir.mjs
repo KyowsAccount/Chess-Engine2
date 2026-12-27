@@ -39,7 +39,7 @@ const PHRASES = {
   "King's Knight": fixed('do Cavalo do Rei'), "Queen's Knight": fixed('do Cavalo da Dama'), 'Two Knights': fixed('dos Dois Cavalos'),
   'Three Knights': fixed('dos Três Cavalos'), 'Four Knights': fixed('dos Quatro Cavalos'), "Petrov's": fixed('Petrov'),
   'Old Indian': ['Índia Antiga', 'Índio Antigo'], 'Accelerated Dragon': fixed('Dragão Acelerado'),
-  'Old Benoni': fixed('Benoni Antiga'), 'Poisoned Pawn': fixed('do Peão Envenenado'),
+  'Old Benoni': fixed('Benoni Antiga'), 'Poisoned Pawn': fixed('do Peão Envenenado'), 'Sicilian Knight': fixed('do Cavalo Siciliano'),
 };
 const WHOLE = {
   "Queen's Gambit": 'Gambito da Dama', "King's Gambit": 'Gambito do Rei', "Queen's Gambit Accepted": 'Gambito da Dama Aceito',

@@ -14,6 +14,7 @@ const casos = [
   ['Trompowsky Attack: Poisoned Pawn Variation', 'Ataque Trompowsky: Variante do Peão Envenenado'],
   ['French Defense: Knight Variation', 'Defesa Francesa: Variante do Cavalo'],
   ['Modern Defense: Bishop Attack', 'Defesa Moderna: Ataque do Bispo'],
+  ['Zukertort Defense: Sicilian Knight Variation', 'Defesa Zukertort: Variante do Cavalo Siciliano'],
   // nomes próprios continuam como estão
   ["King's Pawn Game: Wayward Queen Attack", 'Partida do Peão do Rei: Ataque Wayward Queen'],
   ['Sicilian Defense: Najdorf Variation, English Attack', 'Defesa Siciliana: Variante Najdorf, Ataque Inglês'],
