@@ -30,27 +30,30 @@ Nenhum achado crítico. O maior risco era do próprio trabalho de 26/12: o selo 
 | Alta | Parada no meio da busca fazia o gerador perder um lance bom: 18% das posições ficaram com 3 em vez de 4 (achado depois da revisão) | `montar-livro.mjs`, `makeJudge` | 0 posições curtas em 12 buscas; 2.479 refeitas |
 | Baixa | Texto do site dizia "6 em cada 10" sem as ressalvas | `docs/index.html` | texto |
 
-## Pendente
+## Resolvido depois da revisão (26/12, à noite)
 
-Ordenado por impacto, risco e esforço. P = poucas linhas, M = função ou teste novo, G = exige rodada longa.
+| Item | O que era | Como ficou |
+|---|---|---|
+| 1 | Livro incompleto, `book.test` falhando | 21.580 posições, 21/21; a análise continua estendendo |
+| 2 | Veto da confirmação e retomada sem teste | 3 casos novos, cada um falha com a regra desligada |
+| 6 | Confirmação podia não ser mais funda que a base | agora, sem profundidade maior (ou mate), não há Brilhante; teste falhou antes |
+| 8 | Teste de legalidade via 80% das entradas | percorre todas e confere as duas listas |
+| 10 | `brilhantes.mjs` sem `--juiz` travava | mostra o uso e sai |
+| 11 | `verify.sh` sem `deepen`, `stockfish` e tradução | incluídos (o `verify.sh` inteiro não foi rodado: pede Rust e wasi-sdk) |
+| 13 | Nomes de abertura pela metade em inglês | corrigidos, com `traduzir.test.mjs` |
+| 15 | Confirmação sem Worker travava a tela | usa a análise base, que não confirma |
+
+## Pendente
 
 | # | Gravidade | Item | Onde | Esforço |
 |---|---|---|---|---|
-| 1 | Alta | Análise do livro incompleta; `book.test` falha na mediana até terminar | `tools/livro/dados` | G |
-| 2 | Alta | Veto da análise de confirmação e retomada na mesma casa podem ser removidos sem nenhum teste falhar | `labels.js:93`, veto do Brilhante | M |
 | 3 | Alta | Sem CI (servidor que roda os testes a cada envio); já era assim antes | repositório | M |
-| 4 | Média | Juiz que morre no meio grava análise parcial no cache | `montar-livro.mjs`, `makeJudge` | M |
-| 5 | Média | O passo de compactar o cache pode sobrescrever o `.gz` completo com só as linhas novas em outro PC | `HANDOFF.md`, passo 3 | P |
-| 6 | Média | A confirmação do Brilhante não olha a profundidade alcançada; em aparelho lento pode não ser mais funda | `main.js:99-106` | P |
+| 4 | Média | Juiz que morre no meio pode gravar análise parcial (lance de teoria sem nota agora é refeito; o resto não) | `montar-livro.mjs` | M |
+| 5 | Média | Compactar só o `.jsonl` sobrescreve o `.gz` em outro PC: falta um comando que junte os dois | `montar-livro.mjs` | P |
 | 7 | Média | O cache não guarda versão do juiz nem número de nós | `montar-livro.mjs` | P |
-| 8 | Média | O teste de legalidade do livro alcança cerca de 80% das entradas | `book.test.cjs` | P |
-| 9 | Média | "10 de 17 confirmados" não mede o app como ele roda e usa o mesmo lote que escolheu o corte | `tools/medicoes/brilhantes.mjs` | G |
-| 10 | Média | `brilhantes.mjs` sem `--juiz` chama o próprio Node como juiz e trava | `brilhantes.mjs` | P |
-| 11 | Média | `scripts/verify.sh` para no `book.test` e não roda `deepen`, `stockfish` nem os testes de tela de falhas | `scripts/verify.sh` | P |
+| 9 | Média | "10 de 17 confirmados" não mede o app como ele roda e usa o lote que escolheu o corte | `brilhantes.mjs` | G |
 | 12 | Baixa | O gerador não confere se o lance do cache é legal antes de gravar | `montar-livro.mjs` | P |
-| 13 | Baixa | Quatro nomes de abertura mal traduzidos ("Variante Declined" e outros) | `docs/repertorio.md`, `traduzir.mjs` | P |
 | 14 | Baixa | `BRILLIANT.maxLoss` nunca decide nada; a regra está descrita em quatro lugares | `labels.js`, textos | P |
-| 15 | Baixa | `analyzeConfirm` sem a guarda de navegador sem Worker | `main.js` | P |
 
 ## Não reproduzido
 
@@ -64,18 +67,10 @@ Ordenado por impacto, risco e esforço. P = poucas linhas, M = função ou teste
 - O HTML publicado cresce junto com o livro (1,45 MB antes, 1,8 MB agora) e não há limite definido.
 - A medição do Brilhante depende de 80 partidas que não estão no git.
 
-## Ganhos rápidos
+## Próximos
 
-- **Menos de 1 dia:** itens 2, 5, 6, 10, 11 e 12.
-- **Menos de 1 semana:** CI com os testes de Node e a conferência do HTML gerado; teste do gerador com um juiz falso.
+Itens 4 e 5 antes de outra análise grande; depois o 3; o 9 pede um lote de partidas novo, com aval por causa do calor.
 
 ## Segurança
 
 Nada explorável. Os nomes de abertura entram na página como texto puro, o PGN importado é escapado e não há segredo nos arquivos novos.
-
-## Plano de correção
-
-1. **Antes de publicar:** item 1 (terminar a análise, gerar, montar, suítes de tela).
-2. **Em seguida:** itens 2, 4, 5 e 6. O 4 vem antes de qualquer análise nova.
-3. **Depois:** itens 3, 8, 10 e 11.
-4. **Quando tocar nos arquivos:** itens 7, 12 a 15. O item 9 pede um lote de partidas novo, com aval por causa do calor.

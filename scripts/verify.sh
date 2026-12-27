@@ -23,6 +23,9 @@ node --no-warnings app/test/labels.test.cjs | tail -2
 node --no-warnings app/test/levels.test.cjs | tail -2
 node --no-warnings app/test/pgn.test.cjs | tail -2
 node --no-warnings app/test/import.test.cjs | tail -2
+node --no-warnings app/test/deepen.test.cjs | tail -2
+node --no-warnings app/test/stockfish.test.cjs | tail -2
+node --no-warnings tools/livro/traduzir.test.mjs | tail -2
 
 echo "== app: montar o arquivo único e jogar nele num navegador de verdade =="
 python3 app/build.py

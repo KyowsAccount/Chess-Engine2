@@ -233,7 +233,9 @@ async function labelPly({ analyze, engine, fenBefore, fenAfter, uci, moverIsWhit
     }
     // A análise base (quando `before` são as linhas fundas) e a de confirmação podem vetar, nunca criar, o Brilhante.
     const vetoes = (lines) => { const c = lossOf(lines, after, uci, afterStatus); return !c.inLines || !worthIt(lines, uci, c.played, c.loss); };
-    if (result.id === 'brilhante' && ((deeper && vetoes(base)) || (confirm && vetoes(await confirm(fenBefore))))) {
+    // A confirmação só confirma se for mesmo mais funda: com teto de tempo, num aparelho lento ela pode não passar da base.
+    const confirms = (lines) => (lines[0].score.type === 'mate' || lines[0].depth > base[0].depth) && !vetoes(lines);
+    if (result.id === 'brilhante' && ((deeper && vetoes(base)) || (confirm && !confirms(await confirm(fenBefore))))) {
       result = classify(before, after, { ...ctx, noBrilliant: true });
     }
   }

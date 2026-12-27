@@ -138,5 +138,5 @@ async function games(file, count, judgePath) {
 
 const [mode, file, count] = process.argv.slice(2);
 if (mode === 'problemas') await puzzles();
-else if (mode === 'partidas') await games(file, +count, process.argv[process.argv.indexOf('--juiz') + 1]);
+else if (mode === 'partidas' && process.argv.includes('--juiz')) await games(file, +count, process.argv[process.argv.indexOf('--juiz') + 1]);
 else { console.error('uso: brilhantes.mjs problemas | partidas ARQUIVO.pgn QUANTAS --juiz STOCKFISH'); process.exit(2); }

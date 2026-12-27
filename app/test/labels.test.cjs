@@ -194,6 +194,15 @@ async function labelAfter(movesBefore, uci, fen0 = START, fundo = {}) {
   r = await comLinhas(...dama, async () => [nota(cp(0), 'g2g3'), nota(cp(-50), 'h2h3')]);
   check('confirmação que discorda tira o Brilhante', !!r.id && r.id !== 'cancelado' && r.id !== 'brilhante', r);
 
+  // Com teto de tempo, num aparelho lento a "confirmação" pode não passar da profundidade base: aí ela não confirma nada.
+  const na = (depth, value, ...pv) => ({ depth, score: cp(value), pv });
+  const linhas = (depth) => [na(depth, 500, 'e2e8', 'd8e8', 'e1e8'), na(depth, 0, 'g2g3')];
+  const rasa = [dama[0], dama[1], linhas(12), [na(12, -500, 'd8e8', 'e1e8')]];
+  r = await comLinhas(...rasa, async () => linhas(12));
+  check('confirmação que não passou da profundidade base: sem Brilhante', !!r.id && r.id !== 'cancelado' && r.id !== 'brilhante', r);
+  r = await comLinhas(...rasa, async () => linhas(16));
+  check('confirmação mais funda: Brilhante', r.id === 'brilhante', r);
+
   // Uma troca na mesma casa vai até o fim antes de o material ser contado; o lance quieto seguinte fica de fora.
   const coluna = '3r2k1/3r4/8/3p4/8/8/3R4/3R2K1 w - - 0 1', troca = ['d2d5', 'd7d5', 'd1d5', 'd8d5'];
   const fimDaTroca = troca.reduce((f, m) => core.step(f, m).fen, coluna);

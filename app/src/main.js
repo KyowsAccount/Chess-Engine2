@@ -103,7 +103,9 @@ function analyzeCached(fen, qual = primaryAnalyzer()) {
 // Análise mais funda, só para confirmar um Brilhante (raro): com teto de tempo, para não travar a fila dos lances.
 const CONFIRM_EXTRA = 4, CONFIRM_MS = 4000;
 async function analyzeConfirm(fen, qual) {
-  const lines = await (qual === 'stockfish' ? sfAnalysis.analyze(fen, SF_LABEL_DEPTH + CONFIRM_EXTRA, CONFIRM_MS, 2)
+  // Sem Worker a busca rodaria na própria página e travaria a tela: devolve a análise base, que não confirma nada.
+  const inline = qual !== 'stockfish' && !analysis.worker;
+  const lines = await (inline ? analyzeCached(fen, qual) : qual === 'stockfish' ? sfAnalysis.analyze(fen, SF_LABEL_DEPTH + CONFIRM_EXTRA, CONFIRM_MS, 2)
     : analysis.analyze(fen, LABEL_DEPTH + CONFIRM_EXTRA, CONFIRM_MS, 2, 0));
   if (!lines) throw new Error('cancelado');
   return lines;

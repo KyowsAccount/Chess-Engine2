@@ -109,6 +109,6 @@ A 20 mil, a defesa ganhou 48 posições e perdeu 11. Com 200 mil o ganho é meno
 | + 3 (xeques e garfos primeiro) | 3,83 milhões | 1,03 milhão | 3,7 s |
 | + 4 (rei sozinho) | 3,85 milhões | 0,97 milhão | 4,0 s |
 
-Lido junto com a tabela de ajuste acima: a mudança 1 ganha 3,3 pontos de defesa quase sem custo; a 2 quase dobra o trabalho e quase não mexe na tática; a 3 ganha cerca de 2 a 3 pontos e custa velocidade. **Hipótese a testar em partidas:** a mudança 1 sozinha, e depois 1 + 3 + 4 sem a 2. O tempo até a profundidade é só um indício; força se mede com SPRT.
+Lido junto com a tabela de ajuste acima: a mudança 1 ganha 3,3 pontos de defesa quase sem custo; a 2 aumenta muito a busca e quase não mexe na tática (mas, ao estender xeques, muda o que "profundidade 13" quer dizer, então o tempo dela não é comparável ao das outras linhas); a 3 ganha cerca de 2 a 3 pontos e é a que reduz posições por segundo. **Hipótese a testar em partidas:** a mudança 1 sozinha, e depois 1 + 3 + 4 sem a 2 (essa combinação ainda não está compilada). Força se mede com SPRT.
 
 **O que falta:** **nenhuma partida foi jogada.** Sem SPRT contra a referência não se sabe se o motor ficou mais forte. O motor do site não mudou: recompilá-lo pede o wasi-sdk, e até lá `test_wasm` acusará diferença contra `search_baseline_rede.txt`.
