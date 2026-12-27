@@ -1,7 +1,10 @@
 """Treina a rede (768 -> N)x2 -> 1 e grava no formato do ADR 0005.
 
     python train.py prepare dados.npz autojogo1.txt [mais.txt ...]
-    python train.py fit dados.npz rede.mnue [--n 128] [--epochs 30] [--wdl 0.4] [--seed 1] [--val fixo.npz] [--limit N]
+    python train.py fit dados.npz rede.mnue [--n 128] [--epochs 30] [--wdl 0.4] [--seed 1] [--val fixo.npz] [--limit N] [--retomar]
+
+A rede no disco é sempre a da melhor época de validação. Parado no meio, o mesmo comando com --retomar continua
+(o estado fica em rede.mnue.estado, apagado no fim).
 
 Entrada: linhas "FEN | centipeões | resultado" (ADR 0003), do ponto de vista das brancas; resultado "?" = desconhecido.
 """
@@ -9,6 +12,7 @@ Entrada: linhas "FEN | centipeões | resultado" (ADR 0003), do ponto de vista da
 import argparse
 import hashlib
 import math
+import os
 import struct
 import time
 from multiprocessing import Pool
@@ -122,17 +126,40 @@ def export(path, weights, bias, out_weights, out_bias, scale):
         f.write(body + struct.pack("<Q", fnv1a(body)))
 
 
-def fit(data_path, out_path, hidden, epochs, wdl, seed, batch, val_path=None, limit=None):
+def file_sha(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()[:16]
+
+
+def sample(total, limit, seed):
+    """Índices do --limit: amostra de todos os dados, em ordem (as fontes ficam na mesma proporção)."""
+    return np.sort(np.random.default_rng(seed).choice(total, min(limit, total), replace=False))
+
+
+def fit(data_path, out_path, hidden, epochs, wdl, seed, batch, val_path=None, limit=None, resume=False):
     import torch
+
+    state_path = out_path + ".estado"
+    if resume and not os.path.exists(state_path):
+        raise SystemExit(f"nada para retomar: {state_path} nao existe")
+    if not resume and (os.path.exists(out_path) or os.path.exists(state_path)):
+        raise SystemExit(f"{out_path} (ou o seu .estado) ja existe: use outro nome, ou --retomar para continuar")
+    config = dict(dados=file_sha(data_path), val=file_sha(val_path) if val_path else None, n=hidden, epochs=epochs,
+                  wdl=wdl, seed=seed, batch=batch, limit=limit)
+    print("treino:", " ".join(f"{k}={v}" for k, v in config.items()), flush=True)
 
     torch.manual_seed(seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     data = np.load(data_path)
     names = ("feats", "stm", "score", "result")
-    arrays = {name: data[name][:limit] for name in names}
+    pick = sample(len(data["key"]), limit, seed) if limit else slice(None)
+    arrays = {name: data[name][pick] for name in names}
     if val_path:  # validação fixa, a mesma nos treinos que se quer comparar
         val = np.load(val_path)
-        fresh = ~np.isin(data["key"][:limit], val["key"])  # posição de validação não entra no treino
+        fresh = ~np.isin(data["key"][pick], val["key"])  # posição de validação não entra no treino
         arrays = {name: arrays[name][fresh] for name in names}
         n_val = len(val["score"])
         arrays = {name: np.concatenate([arrays[name], val[name]]) for name in names}
@@ -185,7 +212,24 @@ def fit(data_path, out_path, hidden, epochs, wdl, seed, batch, val_path=None, li
         return ((torch.sigmoid(y) - target) ** 2).mean()
 
     val_idx = torch.arange(n_train, total, device=onde)
-    for epoch in range(epochs):
+    cuda = device == "cuda"
+    first, best, best_epoch = 0, math.inf, 0
+    if resume:
+        state = torch.load(state_path, map_location="cpu", weights_only=True)
+        if state["config"] != config:
+            raise SystemExit(f"{state_path} e de outro treino: {state['config']}")
+        with torch.no_grad():
+            table.weight.copy_(state["table"])
+            bias.copy_(state["bias"])
+        head.load_state_dict(state["head"])
+        opt.load_state_dict(state["opt"])
+        sched.load_state_dict(state["sched"])
+        torch.set_rng_state(state["rng"])
+        if cuda and state["cuda_rng"] is not None:
+            torch.cuda.set_rng_state(state["cuda_rng"])
+        first, best, best_epoch = state["epoch"], state["best"], state["best_epoch"]
+        print(f"retomando depois da epoca {first}/{epochs}", flush=True)
+    for epoch in range(first, epochs):
         start = time.time()
         order = torch.randperm(n_train, device=onde)
         running = torch.zeros((), device=device)
@@ -203,13 +247,23 @@ def fit(data_path, out_path, hidden, epochs, wdl, seed, batch, val_path=None, li
         sched.step()
         with torch.no_grad():
             val = sum(loss_of(part).item() * len(part) for part in val_idx.split(batch)) / n_val
+        # A rede e o estado vão para um arquivo ao lado e só então tomam o nome: parar no meio não deixa meio arquivo.
+        if val < best:
+            best, best_epoch = val, epoch + 1
+            with torch.no_grad():
+                export(out_path + ".tmp", table.weight[:768].cpu().numpy(), bias.cpu().numpy(),
+                       head.weight[0].cpu().numpy(), head.bias.item(), scale)
+            os.replace(out_path + ".tmp", out_path)
+        torch.save(dict(config=config, epoch=epoch + 1, best=best, best_epoch=best_epoch, table=table.weight.detach().cpu(),
+                        bias=bias.detach().cpu(), head=head.state_dict(), opt=opt.state_dict(), sched=sched.state_dict(),
+                        rng=torch.get_rng_state(), cuda_rng=torch.cuda.get_rng_state() if cuda else None),
+                   state_path + ".tmp")
+        os.replace(state_path + ".tmp", state_path)
         print(f"epoca {epoch + 1}/{epochs} treino={running.item() / steps:.6f} validacao={val:.6f} "
               f"{time.time() - start:.1f}s", flush=True)
 
-    with torch.no_grad():
-        export(out_path, table.weight[:768].cpu().numpy(), bias.cpu().numpy(), head.weight[0].cpu().numpy(),
-               head.bias.item(), scale)
-    print(f"rede gravada em {out_path}")
+    os.remove(state_path)
+    print(f"rede gravada em {out_path}: melhor epoca {best_epoch}/{epochs}, validacao={best:.6f}")
 
 
 if __name__ == "__main__":
@@ -227,9 +281,10 @@ if __name__ == "__main__":
     fp.add_argument("--seed", type=int, default=1)
     fp.add_argument("--batch", type=int, default=16384)
     fp.add_argument("--val", help="npz de validação fixa; sem ele, separa o fim dos dados")
-    fp.add_argument("--limit", type=int, help="treina só com as primeiras N posições")
+    fp.add_argument("--limit", type=int, help="treina com uma amostra de N posições, de todas as fontes")
+    fp.add_argument("--retomar", action="store_true", help="continua um treino interrompido")
     args = ap.parse_args()
     if args.cmd == "prepare":
         prepare(args.out, args.inputs)
     else:
-        fit(args.data, args.out, args.n, args.epochs, args.wdl, args.seed, args.batch, args.val, args.limit)
+        fit(args.data, args.out, args.n, args.epochs, args.wdl, args.seed, args.batch, args.val, args.limit, args.retomar)

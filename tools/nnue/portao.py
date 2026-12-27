@@ -59,6 +59,8 @@ def main():
     fens, score, result = read(args.data)
     # o alvo do treino: a busca (na escala ajustada a estas posições) misturada com o resultado da partida
     known = ~np.isnan(result)
+    if not known.any():
+        raise SystemExit(f"{args.data}: nenhuma posicao com resultado, nada para medir")
     _, scale = best_error(score[known], result[known])
     target = 1 / (1 + np.exp(-np.clip(score / scale, -40, 40)))
     target = np.where(known, (1 - args.wdl) * target + args.wdl * np.nan_to_num(result), target)
