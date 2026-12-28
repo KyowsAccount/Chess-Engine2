@@ -14,7 +14,7 @@ Atualizado em 2026-12-28. **Retomar pela seção 3.**
 ## 2. Estado atual
 
 - **28/12: rede `g2` de 128 neurônios é a padrão do motor nativo** (commit `32ab4d1`, enviado à branch) e a release [`dados-nnue-g2`](https://github.com/KyowsAccount/Chess-Engine2/releases/tag/dados-nnue-g2) está publicada (6 arquivos; baixados sem login, 4 pacotes e 84 arquivos conferidos). Geração e treino terminados (30.006.291 posições; 64 e 128 treinadas). Contra a g1: +208 ±27 em 580 partidas. Contra a g2 de 64: +10 ±15 em 1.100 partidas, inconclusivo. `ctest` 14/14, `verificar.py` 0 divergências em 506, `bench` 92973. 
-- **28/12, ~1h53: PUBLICADO o site com a `g2`: `b511260`** em `claude/fervent-hawking-q60ryq` (volta: `292d785`). No ar, conferido: o motor da página é o que venceu o anterior por **+269 ±53** (200 partidas, 100 ms), livro 39.377 posições / 3.174 nomes, sem erro de JavaScript, sem sobra em 360 px. Junto: motor mais rápido (nativo +34%, +50% com `scripts/build_pgo.sh`; mesmos nós), 7 consertos do site com teste, passo B no site. Rótulo no site ficou mais lento: 195 → 275 ms por posição. A `main` recebeu o PR #16 (g2 nativa), **sem** este trabalho.
+- **28/12, ~1h53: PUBLICADO o site com a `g2`: `b511260`** em `claude/fervent-hawking-q60ryq` (volta: `292d785`). No ar, conferido: o motor da página é o que venceu o anterior por **+269 ±53** (200 partidas, 100 ms), livro 39.377 posições / 3.174 nomes, sem erro de JavaScript, sem sobra em 360 px. Junto: motor mais rápido (nativo +34%, +50% com `scripts/build_pgo.sh`; mesmos nós), 7 consertos do site com teste, passo B no site. Rótulo no site ficou mais lento: 195 → 275 ms por posição. A `main` recebeu o PR #16 (g2 nativa) e, depois, este trabalho (28/12, com aval).
 - **27/12, madrugada (o usuário fechou tudo e liberou o PC).** **PUBLICADO em 27/12, ~3h19, com aval: `292d785`** (livro completo e nomes). Arquivo no ar igual ao commit; partida jogada no endereço publicado com Chrome simulando celular (Stockfish 2200, sem erros, sem rolar). Para voltar atrás: `cc52ac4`.
   - **Livro completo:** 39.377 posições e 3.174 nomes (análise em `0 novas`, cache `.gz` com 40.244 análises). Página 998 KB comprimida (no ar: 768); carga local 254 → 275 ms.
   - **Conferido:** unitários sem falha (book 21, labels 76, levels 37, pgn 29, import 26, deepen 11, stockfish 2, traduzir 14, inicios 4), telas sem falha (102, 14, 42, 36, 19), `datagen_inicios` 10/10, `datagen_rede` OK, `tools/nnue/train_test.py` 12/12.
@@ -51,7 +51,7 @@ Atualizado em 2026-12-28. **Retomar pela seção 3.**
 - **25/12, local e NÃO publicado:** (a) `cf25b5d`: o Stockfish sumia do site em rede lenta (prazo de 8 s; agora 90 s, com "Carregando" no diálogo). Reproduzido atrasando o `.wasm` em 12 s; **não confirmado que era o que o usuário viu** (perguntar aparelho e navegador). (b) `f35a572`: a pegada voltou e há um diálogo de Preferências (marca do último lance e tema). Conferido no Chrome: unitários 171/171 e suítes de tela 94, 42, 19, 34 e 14 sem falha; Safari, Firefox e celular real não testados.
 - **25/12, SPRT da fase 1 (passo B) terminou sem ganho:** H0 aceito, −10 ±14 Elo em 1294 partidas a 8+0,08. A nós fixos (5000 por lance, 3000 partidas) a busca nova ganha +67 ±11, mas calcula 22% menos posições por segundo (1,43 contra 1,83 milhão): é melhor por nó e perde a vantagem no relógio (a velocidade explica ao menos parte; o resto não foi medido). Logs: `tools/medicoes/logs/passo-b-*.log`. Uma partida interrompida se retoma com `fastchess -config file=config.json` na raiz.
 - **No ar:** `c7e67e4` (branch `claude/fervent-hawking-q60ryq`, pasta `/docs`), publicado e conferido em 24/12: os arquivos iguais aos do commit, uma partida Máximo × Super Grande Mestre no Chrome e as telas em 844×390 e 390×844 sem erro. Para voltar atrás: `37ad581`.
-- **Branch de trabalho:** `mapinguari-v2/fases-3-4-6`. A `main` (`319b7e6`, PR #16) não tem o trabalho do site de 28/12.
+- **Branch de trabalho:** `mapinguari-v2/fases-3-4-6`, juntada na `main` em 28/12 (com aval).
 - **Motor:** avaliação por rede NNUE `g2` embutida, no nativo e no site. O Elo ≈ 2730 ±43 (escala do Stockfish 19) é da `g1`; a `g2` não foi medida contra o Stockfish.
 - **Site:** 10 níveis do Mapinguari (490 a 2810) e, só no site, níveis do Stockfish 19 lite (2000 a 3070 e sem limite); análise que sobe de 12 a 18 com a posição parada; rótulos; importação de PGN, Lichess e Chess.com; explorador e armadilhas; tema claro e escuro.
 - **Elos de Forte (2680) e Máximo (2810) são de uma versão anterior** (o uso do tempo mudou, e agora eles também pensam na vez do adversário). A tela avisa. O usuário decidiu não remedir.
@@ -112,10 +112,9 @@ Sem gradiente de enfeite, brilho colorido, emoji, caixa alta espaçada, itálico
 Pendentes:
 
 1. **Medir de novo os Elos dos níveis** (adiado pelo usuário em 28/12: "não importa ainda"). Estão marcados "versão anterior" em `levels.js` e no texto do site. Precisa de ~45 min: `tools/medicoes/medir_nivel_fastchess.sh` (Casual e Avançado contra o Stockfish, cadeia para os de baixo). Os nomes de log da cadeia repetem os antigos: renomear.
-2. Levar o trabalho do site de 28/12 para a `main` (pedir aval; ela tem um commit de merge a mais).
-3. **50 milhões de posições:** ideia do usuário para mais tarde. O `datagen` agora rotula com a `g2`.
-4. Ideias de velocidade não feitas: segundo Worker para rotular partida importada; compilar o wasm uma vez só.
-5. Dados locais: `build/dados` (texto 1,8 GB e `treino.npz` 2,2 GB); disco quase cheio.
+2. **50 milhões de posições:** ideia do usuário para mais tarde. O `datagen` agora rotula com a `g2`.
+3. Ideias de velocidade não feitas: segundo Worker para rotular partida importada; compilar o wasm uma vez só.
+4. Dados locais: `build/dados` (texto 1,8 GB e `treino.npz` 2,2 GB); disco quase cheio.
 
 O wasi-sdk foi apagado de novo: para recompilar o site, baixar (`docs/ambiente.md`).
 
