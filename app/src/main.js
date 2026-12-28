@@ -79,8 +79,9 @@ function setLegal(list) {
 function endOf(ply) {
   if (ply.status === 2) return { winner: ply.white ? 'w' : 'b', text: 'Xeque-mate' };
   if (ply.status === 3) return { winner: null, text: 'Empate por afogamento' };
-  const key = keyOf(ply.fenAfter);
-  if (S.fens.filter((f) => keyOf(f) === key).length >= 3) return { winner: null, text: 'Empate por repetição' };
+  const rep = (f) => f.split(' ').slice(0, 4).join(' ');  // com o en passant: a posição em que ele é possível é outra
+  const key = rep(ply.fenAfter);
+  if (S.fens.filter((f) => rep(f) === key).length >= 3) return { winner: null, text: 'Empate por repetição' };
   if (+ply.fenAfter.split(' ')[4] >= 100) return { winner: null, text: 'Empate pela regra dos 50 lances' };
   if (insufficientMaterial(ply.fenAfter)) return { winner: null, text: 'Empate por falta de material' };
   return null;
@@ -266,7 +267,7 @@ async function renderPv(fen, pv) {
 async function applyMove(uci) {
   const gid = S.gid, fenBefore = curFen(), wasLive = live();
   const info = await rules.step(fenBefore, uci);
-  if (gid !== S.gid || !info) return false;
+  if (gid !== S.gid || !info || curFen() !== fenBefore) return false;  // o mesmo lance pedido duas vezes
   const ply = {
     uci, san: info.san, white: turnOf(fenBefore) === 'w', fenBefore, fenAfter: info.fen, status: info.status,
     legalCount: S.legalList.length, inBook: BOOK.isTheory(fenBefore, uci), label: null, loss: null,
@@ -320,7 +321,7 @@ async function engineTurn() {
 // dois lados; sem opts, você joga contra o motor do nível `level`.
 async function newGame(color, level, opts = {}) {
   stopPlay();
-  S.gid++; S.mode = opts.mode || 'jogo'; S.paused = false; S.game = null;
+  const gid = ++S.gid; S.mode = opts.mode || 'jogo'; S.paused = false; S.game = null;
   if (S.mode === 'motores') {
     S.level = null; S.human = null; S.engines = { w: opts.w, b: opts.b }; S.speed = opts.speed || 1000; S.orientation = 'w';
   } else if (S.mode === 'livre') {
@@ -337,6 +338,7 @@ async function newGame(color, level, opts = {}) {
   $('promo').hidden = true;
   if (LEVELS[level]) try { localStorage.setItem('xadrez', JSON.stringify({ level })); } catch (e) { /* sem localStorage */ }
   const info = await rules.legal(START_FEN);
+  if (gid !== S.gid) return;  // outra partida foi pedida enquanto o motor respondia
   setLegal(info.moves);
   render(); updateEval(); ponder();
   if (S.mode === 'motores' || turnOf(START_FEN) !== S.human) engineTurn();  // no modo livre não há motor: não faz nada
@@ -345,14 +347,18 @@ async function newGame(color, level, opts = {}) {
 async function undo() {
   if (!S.plies.length || (S.mode !== 'jogo' && S.mode !== 'livre')) return;
   stopPlay();
-  S.gid++; S.thinking = false; S.stuck = false; S.over = null; S.selected = null; clearDraw();
+  const gid = ++S.gid; S.thinking = false; S.stuck = false; S.over = null; S.selected = null; clearDraw();
+  $('promo').hidden = true;
   do { S.plies.pop(); S.fens.pop(); } while (S.mode === 'jogo' && S.plies.length && turnOf(curFen()) !== S.human);
   S.view = S.plies.length;
-  restartAnalysis();
+  // As análises prontas continuam valendo (dependem só da posição): só é reiniciado quem está no meio de uma busca.
+  if (analysis.busy) analysis.restart();
+  if (S.sf && sfAnalysis.onLine) sfAnalysis.restart();
+  closePlayers();
   const info = await rules.legal(curFen());
+  if (gid !== S.gid) return;  // outro desfazer ou uma partida nova chegou primeiro
   setLegal(info.moves);
   S.opening = ''; for (const f of S.fens) { const n = BOOK.name(f); if (n) S.opening = n; }
-  const gid = S.gid;
   for (const ply of S.plies) if (!ply.label) labelLater(ply, gid);
   render(); updateEval(); ponder();
   if (S.mode === 'jogo' && turnOf(curFen()) !== S.human) engineTurn();
@@ -397,6 +403,7 @@ function footprint(from, to, flip) {
 }
 
 function renderBoard() {
+  if (S.drag && S.drag.moved) return;  // redesenhar agora tiraria a peça da mão; soltar redesenha
   const fen = S.fens[S.view], p = parseFen(fen);
   const flip = S.orientation === 'b';
   const ply = S.view > 0 ? S.plies[S.view - 1] : null;
@@ -753,7 +760,10 @@ window.addEventListener('pointerup', (e) => {
   else if (to) { const i = d.arrows.findIndex(([a, b]) => a === from && b === to); if (i >= 0) d.arrows.splice(i, 1); else d.arrows.push([from, to]); }
   renderArrows();
 });
-window.addEventListener('pointercancel', () => { if (rightFrom) { rightFrom = null; S.draw.preview = null; renderArrows(); } });
+window.addEventListener('pointercancel', () => {
+  if (rightFrom) { rightFrom = null; S.draw.preview = null; renderArrows(); }
+  if (S.drag) { S.drag = null; renderBoard(); }  // o sistema tomou o toque: a peça volta
+});
 $('show-best').onchange = () => { S.showBest = $('show-best').checked; renderArrows(); renderWhy(); };
 
 // Escolher uma casa (clique ou Enter): joga se for destino da peça escolhida, senão escolhe a peça. Devolve true se escolheu.
@@ -834,7 +844,7 @@ $('nav-next').onclick = () => navigate(S.view + 1);
 $('nav-last').onclick = () => navigate(S.plies.length);
 $('nav-play').onclick = togglePlay;
 window.addEventListener('keydown', (e) => {
-  if ($('dlg').open || $('dlg-import').open || $('dlg-prefs').open || /input|textarea/i.test(e.target.tagName)) return;
+  if ($('dlg').open || $('dlg-import').open || $('dlg-prefs').open || /input|textarea|select/i.test(e.target.tagName)) return;
   if (e.key === 'ArrowLeft') { navigate(S.view - 1); e.preventDefault(); }
   else if (e.key === 'ArrowRight') { navigate(S.view + 1); e.preventDefault(); }
   else if (e.key === 'Home') { navigate(0); e.preventDefault(); }
@@ -990,6 +1000,7 @@ async function loadGame(sum, orientation = 'w') {
     S.plies.push(ply); S.fens.push(ply.fenAfter);
     const name = BOOK.name(ply.fenAfter); if (name) S.opening = name;
   }
+  if (r.badStart) S.fens = [START_FEN];  // o Stockfish não aguenta uma posição inválida
   if (r.error) S.game.erro = `Parei porque ${r.error.text}.`;
   else if (!r.plies.length) S.game.erro = 'Essa partida não tem lances.';
   const last = S.plies[S.plies.length - 1];

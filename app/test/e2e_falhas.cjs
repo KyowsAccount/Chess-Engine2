@@ -121,6 +121,44 @@ const server = http.createServer((req, res) => {
   await free(); await move('b1a3');
   check('Worker fundo que não sobe: a posição seguinte tenta de novo', await deeper(20000));
 
+  // 6b) corridas e entradas do tabuleiro
+  await fresh('mapinguari'); await free();
+  const duplo = await page.evaluate(async () => { await Promise.all([applyMove('e2e4'), applyMove('e2e4')]); return S.plies.length; });
+  check('o mesmo lance pedido duas vezes entra uma vez só', duplo === 1, duplo);
+
+  const tres = await page.evaluate(() => {
+    const a = 'rnbqkbnr/pppp1ppp/8/8/3pP3/8/PPP2PPP/RNBQKBNR b KQkq ';
+    const guardado = S.fens;
+    S.fens = [`${a}e3 0 3`, `${a}- 4 5`, `${a}- 8 7`];
+    const r = endOf({ status: 0, white: true, fenAfter: `${a}- 8 7` });
+    S.fens = guardado;
+    return r && r.text;
+  });
+  check('posição com en passant possível não conta como repetição da sem', tres === null, tres);
+
+  await page.evaluate(async () => { await newGame('w', null, { mode: 'livre' }); }); await pause(300);
+  const casa = async (s) => { const b = await page.locator(`#board [data-sq="${s}"]`).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  const [x0, y0] = await casa('g1'), [x1, y1] = await casa('f3');
+  await page.mouse.move(x0, y0); await page.mouse.down(); await page.mouse.move(x1, y1, { steps: 4 });
+  await page.evaluate(() => render());  // um rótulo que chega no meio do arraste redesenha a tela
+  const arrastando = await page.evaluate(() => !!document.querySelector('#board .piece.dragging'));
+  check('a peça continua na mão quando a tela é redesenhada no meio do arraste', arrastando);
+  await page.mouse.up(); await pause(300);
+  check('e o lance arrastado entra', await page.evaluate(() => S.plies.length === 1 && S.plies[0].uci === 'g1f3'));
+
+  await move('e7e5'); await pause(300);
+  const volta = await page.evaluate(async () => {
+    $('promo').hidden = false;  // como se a escolha da promoção estivesse aberta
+    await Promise.all([undo(), undo()]);
+    return { lances: S.plies.length, legais: S.legalList.length, promo: $('promo').hidden };
+  });
+  check('desfazer duas vezes seguidas: posição certa e a escolha de promoção fecha', volta.lances === 0 && volta.legais === 20 && volta.promo, volta);
+
+  await move('e2e4'); await move('e7e5'); await pause(300);
+  await page.focus('#analysis-by'); await page.keyboard.press('ArrowLeft');
+  const noSelect = await page.evaluate(() => S.view);
+  check('seta numa lista suspensa não anda pela partida', noSelect === 2, noSelect);
+
   // 7) na página inicial, só o tabuleiro tem contorno (não os ícones dos selos abaixo dele)
   await page.goto(`${base}/index.html`);
   const outline = await page.evaluate(() => [getComputedStyle(document.querySelector('#quadro')).outlineStyle, getComputedStyle(document.querySelector('.tabuleiro .selo svg')).outlineStyle]);

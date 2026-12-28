@@ -565,7 +565,7 @@ TESTS = [rede_embutida_e_o_padrao, rede_do_evalfile_entra_na_avaliacao, fen_com_
 
 
 # Calibrados (lances e contagens de nós) na avaliação clássica. Os outros, inclusive os de regras de empate e de mate, rodam com a
-# rede embutida, como o motor sai. Com a rede o mate em 2 de Morphy some: é zugzwang, e o lance nulo corta a linha.
+# rede embutida, como o motor sai. Com a rede g1 o mate em 2 de Morphy sumia (zugzwang cortado pelo lance nulo), por isso ele está nesta lista.
 CALIBRADOS_NA_CLASSICA = {
     regra_lance_nulo_poda_nos, regra_ordenacao_dos_quietos_poda_nos, regra_reducao_dos_lances_tardios,
     regra_mate_com_primeiro_lance_quieto, regra_poda_dos_quietos_do_fim_da_fila, regra_corte_pela_avaliacao_parada,

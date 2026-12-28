@@ -48,7 +48,7 @@ Pastas esperadas pelo `Makefile` (Windows): `Tools/fastchess/fastchess-windows-x
 ## 4. Conferir que o PC novo está igual
 
 ```bash
-mingw32-make bench        # tem que imprimir 74119 nodes desde `c40343a`, com a rede embutida (era 3324716 no HEAD da `fase-2` e 7620255 na Fase 0, `66cbe2f`; o número independe da máquina, os nós por segundo não, e **muda a cada ideia de busca aceita**: o valor vigente está no `HANDOFF.md`)
+mingw32-make bench        # tem que imprimir 92973 nodes desde `32ab4d1`, com a rede embutida (era 3324716 no HEAD da `fase-2` e 7620255 na Fase 0, `66cbe2f`; o número independe da máquina, os nós por segundo não, e **muda a cada ideia de busca aceita**: o valor vigente está no `HANDOFF.md`)
 mingw32-make test         # 11 de 11 testes
 mingw32-make perft-deep   # 5 de 5, cerca de 2 minutos
 ```

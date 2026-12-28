@@ -19,6 +19,7 @@ node --no-warnings engine/wasm/test_wasm.mjs | tail -3
 
 echo "== app: livro de aberturas e rótulos dos lances (motor em WebAssembly) =="
 node --no-warnings app/test/book.test.cjs | tail -2
+node --no-warnings app/test/robustez.test.cjs | tail -2
 node --no-warnings app/test/labels.test.cjs | tail -2
 node --no-warnings app/test/levels.test.cjs | tail -2
 node --no-warnings app/test/pgn.test.cjs | tail -2

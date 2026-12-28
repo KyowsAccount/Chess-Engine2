@@ -82,7 +82,9 @@ class EngineClient {
     if (this.worker) {
       this.worker.postMessage({ id: 1, fn, args });
     } else {
+      const task = this.current;
       setTimeout(() => {
+        if (this.current !== task) return;  // o motor foi reiniciado enquanto o pedido esperava
         try {
           if (fn === 'init') this.inline = makeCore(args[0]);
           this.done({ id: 1, r: fn === 'init' ? true : this.inline[fn](...args) });

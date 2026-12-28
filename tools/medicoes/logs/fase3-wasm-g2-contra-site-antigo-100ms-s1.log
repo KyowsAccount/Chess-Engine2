@@ -1,0 +1,8 @@
+motor do site novo (g2 + passo B, wasm) contra o publicado (g1), movetime 100 ms, sem livro do app, 8moves_v3, semente 1, 200 partidas, concorrencia 3
+estouros de tempo, lances ilegais ou quedas: 0
+Results of site-novo vs site-antigo (120+1, NULL, NULL, 8moves_v3.pgn):
+Elo: 269.37 +/- 53.34, nElo: 359.33 +/- 48.15
+LOS: 100.00 %, DrawRatio: 14.00 %, PairsRatio: 16.20
+Games: 200, Wins: 146, Losses: 16, Draws: 38, Points: 165.0 (82.50 %)
+Ptnml(0-2): [0, 5, 14, 27, 54], WL/DD Ratio: 3.67
+--------------------------------------------------

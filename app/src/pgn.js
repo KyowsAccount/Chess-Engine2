@@ -111,7 +111,9 @@ function gameSetup(game) {
 // error = { index, san, text } no primeiro lance que não vira lance legal (os lances anteriores continuam em plies).
 async function replayGame({ fen, sans, legalFn, stepFn }) {
   const plies = [];
-  let legal = (await legalFn(fen)).moves;
+  const start = await legalFn(fen);
+  if (!start) return { plies, badStart: true, error: { index: 0, san: sans[0], text: 'a posição inicial (FEN) não é válida' } };
+  let legal = start.moves;
   for (let k = 0; k < sans.length; k++) {
     const san = sans[k];
     const uci = sanToUci(fen, legal, san);

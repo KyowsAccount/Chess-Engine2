@@ -45,7 +45,8 @@ function makeCore(b64) {
     while (mem[end]) end++;
     return dec.decode(mem.subarray(start, end));
   };
-  const load = (fen) => put(w.w_in_ptr(), fen);
+  // O buffer do motor é fixo: um FEN maior que ele (a tag de um PGN colado) escreveria por cima da memória; vira um inválido.
+  const load = (fen) => put(w.w_in_ptr(), enc.encode(fen).length < w.w_in_size() ? fen : '-');
 
   function legal(fen) {
     load(fen);

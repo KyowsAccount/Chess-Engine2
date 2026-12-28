@@ -51,7 +51,7 @@ Em partidas, com o mesmo motor (`296dab4`) dos dois lados, 4+0,04, livro `8moves
 
 São partidas entre versões do próprio motor, que costumam exagerar a diferença contra outros adversários. Partidas com mais tempo por lance não foram medidas.
 
-O motor do site e do app ainda usa a g1: trocar lá pede recompilar o WebAssembly e medir de novo os níveis.
+O motor do site e do app (WebAssembly) usa esta rede desde 28/12. Contra o motor do site anterior (g1, sem as mudanças táticas na busca): +269 ±53 em 200 partidas a 100 ms por lance (`tools/medicoes/logs/fase3-wasm-g2-contra-site-antigo-100ms-s1.log`). Os Elos dos níveis ainda não foram medidos de novo.
 
 ## mapinguari-g1.mnue (primeira geração)
 
@@ -87,6 +87,6 @@ python tools/nnue/train.py fit treino.npz mapinguari-g1.mnue --val val.npz --n 6
 
 SPRT `[0, 5]`, 8+0,08, contra a avaliação clássica no mesmo commit (`052c275`): **+246 ±35 Elo** em 426 partidas (305 V, 45 D, 76 E), aceito. Log: `tools/medicoes/logs/fase3-sprt-nnue-n64-052c275-contra-052c275-c4-tc8+0.08-s1.log`. O número é de partidas contra o próprio motor, que costumam exagerar a diferença contra outros adversários.
 
-O motor do site e do app (WebAssembly) usa esta mesma rede, embutida pelo `engine/wasm/build.sh`. Lá a conta usa as instruções vetoriais de 128 bits em vez das AVX2, e o ganho medido é menor: **+149 ±41** contra o mesmo motor sem a rede, 100 ms por lance, 200 partidas (`tools/medicoes/logs/fase3-wasm-simd-rede-contra-classica-100ms-s1.log`). Sem instruções vetoriais eram +58 ±37.
+O motor do site e do app (WebAssembly) usou esta rede até 28/12, embutida pelo `engine/wasm/build.sh`. Lá a conta usa as instruções vetoriais de 128 bits em vez das AVX2, e o ganho medido é menor: **+149 ±41** contra o mesmo motor sem a rede, 100 ms por lance, 200 partidas (`tools/medicoes/logs/fase3-wasm-simd-rede-contra-classica-100ms-s1.log`). Sem instruções vetoriais eram +58 ±37.
 
 Uma rede de 128 neurônios, com os mesmos dados, passou a decorar o treino depois da 5ª época e ficou atrás da de 64 no erro de validação.

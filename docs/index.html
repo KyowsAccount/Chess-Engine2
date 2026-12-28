@@ -268,7 +268,7 @@
         </tbody>
       </table>
     </div>
-    <p>Os limites são nossos, não copiados de nenhum site. Brilhante, Ótimo e Melhor só valem para lances que a própria análise do motor considerou, e retomar na casa do lance anterior nunca vale Ótimo. O rótulo é a opinião deste motor, que é bem mais fraco que o Stockfish. O Brilhante foi medido: nos problemas de sacrifício do Lichess o motor acha 168 de 184; em 80 partidas entre motores, o Stockfish confirmou 10 de 17 selos (antes da correção, 11 de 35), e o limite foi escolhido nessas mesmas partidas.</p>
+    <p>Os limites são nossos, não copiados de nenhum site. Brilhante, Ótimo e Melhor só valem para lances que a própria análise do motor considerou, e retomar na casa do lance anterior nunca vale Ótimo. O rótulo é a opinião deste motor, que é bem mais fraco que o Stockfish. O Brilhante foi medido: nos problemas de sacrifício do Lichess o motor acha 168 de 184; em 80 partidas entre motores, o Stockfish confirmou 10 de 17 selos (antes da correção, 11 de 35), e o limite foi escolhido nessas mesmas partidas. Essas contagens são do motor anterior à rede atual e não foram refeitas.</p>
 
     <h3>Os níveis do motor</h3>
     <p>São dezessete níveis, do Iniciante I (cerca de 490 de Elo) ao Stockfish sem limite, mais o Personalizado. Os do Mapinguari funcionam sem internet. Os do Stockfish só existem aqui no site.</p>
@@ -290,6 +290,7 @@
         </tbody>
       </table>
     </div>
+      <p>Esses Elos foram medidos com o motor anterior. O motor atual venceu o anterior em partidas diretas, então os níveis provavelmente jogam acima do que a tabela mostra; falta medir de novo.</p>
     <div class="tabela" tabindex="0">
       <table>
         <caption class="vh">Níveis do Stockfish (só no site) e o Elo de cada um</caption>
@@ -429,7 +430,7 @@ tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --
           <tr><td>Análise contínua, <code>stop</code> e MultiPV</td><td class="estado-feita">feita</td></tr>
           <tr><td>Ferramenta em Rust: partidas entre versões e contra o Stockfish</td><td class="estado-feita">feita</td></tr>
           <tr><td>Melhorias de força, mantidas só se ganharem partidas</td><td>entraram: tabela de transposição, variação principal e repetição (+164 Elo), poda por lance nulo (+101), lances matadores e histórico (+107) e redução e poda de lances (+391); janelas de aspiração não foram tentadas. <a href="forca.html">Os intervalos</a></td></tr>
-          <tr><td>Rede neural própria para avaliar posições (NNUE)</td><td class="estado-feita">feita: +246 Elo contra a avaliação anterior no motor nativo. No navegador, com a mesma busca e 100 ms por lance, +149 (±41). O motor deste site já a usa</td></tr>
+          <tr><td>Rede neural própria para avaliar posições (NNUE)</td><td class="estado-feita">feita: +246 Elo contra a avaliação anterior no motor nativo. No navegador, com a mesma busca e 100 ms por lance, +149 (±41). A segunda rede (128 neurônios, 30 milhões de posições) venceu a primeira por +208 (±27) no motor nativo, e o motor deste site, com ela, venceu o anterior por +269 (±53) com 100 ms por lance. São partidas entre versões do próprio motor, que costumam exagerar a diferença</td></tr>
           <tr><td>App para jogar contra o motor, com rótulos nos lances</td><td class="estado-feita">feito</td></tr>
           <tr><td>Exportar a partida em PGN, setas e marcas no tabuleiro, setas do melhor lance na revisão</td><td class="estado-feita">feito</td></tr>
           <tr><td>Aprender com partidas reais (livro de aberturas feito de partidas do Lichess)</td><td>testado e <strong>não entrou</strong>: sete livros, nenhum ganhou de forma clara (os de Elo mais alto apontam para uns +15 Elo, mas são os melhores de seis, com o intervalo ainda incluindo o zero); as contagens ficam guardadas fora do motor, para usar se um dia a medida for clara</td></tr>
@@ -445,7 +446,7 @@ tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --
       <li>O binário estático em outra máquina.</li>
     </ul>
     <h3>Limites conhecidos do motor</h3>
-    <p>A base ainda é simples de propósito, para ter o que melhorar e medir. Com a tabela de transposição e a detecção de repetição, as partidas do motor contra si mesmo, com 1 s mais 20 ms por lance, terminaram em tripla repetição 13 vezes em 100 (semente 200); a versão anterior, nas mesmas condições, terminou 39 em 100 (as duas rodadas estão em <code>tools/medicoes/logs/</code>). O motor nativo ainda não tem janelas de aspiração. Com a rede neural, ele não vê o mate em 2 de Morphy, um zugzwang: passar a vez não perderia, então o atalho do lance nulo corta a linha. O motor deste site usa a mesma busca e a mesma rede, compiladas para WebAssembly; para carregá-lo é preciso Chrome 91, Firefox 89, Safari 16.4 ou um navegador mais novo. E o motor em WebAssembly, que o app e a análise usam, recebe só a posição (um FEN), não o histórico da partida: ele só enxerga repetição dentro da própria busca. O motor nativo recebe o histórico pelo comando <code>position … moves</code>.</p>
+    <p>A base ainda é simples de propósito, para ter o que melhorar e medir. Com a tabela de transposição e a detecção de repetição, as partidas do motor contra si mesmo, com 1 s mais 20 ms por lance, terminaram em tripla repetição 13 vezes em 100 (semente 200); a versão anterior, nas mesmas condições, terminou 39 em 100 (as duas rodadas estão em <code>tools/medicoes/logs/</code>). O motor nativo ainda não tem janelas de aspiração. O motor deste site usa a mesma busca e a mesma rede, compiladas para WebAssembly; para carregá-lo é preciso Chrome 91, Firefox 89, Safari 16.4 ou um navegador mais novo. E o motor em WebAssembly, que o app e a análise usam, recebe só a posição (um FEN), não o histórico da partida: ele só enxerga repetição dentro da própria busca. O motor nativo recebe o histórico pelo comando <code>position … moves</code>.</p>
   </section>
 
   <section id="repositorio">
