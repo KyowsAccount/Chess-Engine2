@@ -100,10 +100,11 @@
   load(0);
 }());
 
-// O olho do bicho da abertura segue o ponteiro (parado, ele espia sozinho: site.css).
+// O olho do bicho da abertura segue o ponteiro (parado, ele espia sozinho: site.css). Vale também com "menos movimento"
+// (no Windows, "efeitos de animação" desligados): é a própria pessoa que o move; o que roda sozinho fica parado no CSS.
 (() => {
   const gravura = document.querySelector('.gravura');
-  if (!gravura || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!gravura) return;
   const olho = gravura.querySelector('.olho'), branco = gravura.querySelector('.palpebra');
   addEventListener('pointermove', (e) => {
     const r = branco.getBoundingClientRect();

@@ -28,13 +28,15 @@ const GREAT = { minGap: 0.15 };
 // de verdade e seu lance devolve parte dela (mais que Bom, mas ainda não uma Capivarada).
 const MISS = { prevLoss: LIMITS.imprecisao, minAdvantage: 0.60 };
 
-// Brilhante: lance quase ótimo que SACRIFICA material sem a posição já estar ganha. Vale o sacrifício aceito na melhor
-// linha e o OFERECIDO (o adversário pode tomar uma peça e não lhe convém).
+// Brilhante: lance quase ótimo que SACRIFICA material, claramente melhor que qualquer outro lance e sem a posição já estar
+// ganha. Vale o sacrifício aceito na melhor linha e o OFERECIDO (o adversário pode tomar uma peça e não lhe convém).
 const BRILLIANT = {
   maxLoss: 0.02,        // quase o melhor lance
+  minGap: 0.03,         // e melhor que o melhor OUTRO lance: se um lance calmo dá o mesmo, não há brilho. Escolhido pelos
+                        // dados (tools/medicoes/brilhantes.md): este motor vê folgas bem menores que um motor forte
   minSacrifice: 2,      // perda líquida de material (unidades de peão) depois da troca se resolver: peça por peão ou qualidade
   minPiece: 3,          // no sacrifício oferecido, o que o adversário pode tomar é ao menos uma peça menor
-  maxAlreadyWon: 0.80,  // se o 2º melhor lance já ganha com folga, não há mérito no sacrifício
+  maxAlreadyWon: 0.80,  // se outro lance já ganha com folga, não há mérito no sacrifício
   minPosition: 0.45,    // depois do lance o lado ainda tem de estar pelo menos equilibrado
 };
 
@@ -65,10 +67,37 @@ function lossOf(before, after, uci, afterStatus) {
   return { played, inLines, loss: Math.max(0, winChance(before[0].score) - winChance(played)) };
 }
 
-// Os filtros do Brilhante que não olham material: lance quase ótimo, sem a posição já ganha sem ele nem ficar pior.
-function worthIt(before, played, loss) {
-  const second = before[1];
-  return loss <= BRILLIANT.maxLoss && !!second && winChance(second.score) <= BRILLIANT.maxAlreadyWon && winChance(played) >= BRILLIANT.minPosition;
+// O melhor lance da análise que NÃO é o jogado.
+const otherThan = (before, uci) => before.find((l) => l.pv[0] !== uci);
+
+// Os filtros do Brilhante que não olham material: lance quase ótimo que está entre as linhas da análise (fora delas a nota
+// vem da posição seguinte e não se compara), melhor que o melhor outro lance, sem a posição já ganha sem ele e sem ficar pior.
+function worthIt(before, uci, played, loss) {
+  const other = otherThan(before, uci);
+  return loss <= BRILLIANT.maxLoss && before.some((l) => l.pv[0] === uci) && !!other && winChance(other.score) <= BRILLIANT.maxAlreadyWon
+    && winChance(played) >= BRILLIANT.minPosition && winChance(played) - winChance(other.score) >= BRILLIANT.minGap;
+}
+
+// Joga os `min` primeiros lances da linha e, depois, só as retomadas na mesma casa: assim uma troca longa não parece
+// sacrifício, sem seguir a combinação até o material voltar. Se a linha acaba numa captura, pede à análise a retomada.
+async function settle({ analyze, engine }, fen, pv, min) {
+  let line = pv, taken = null;  // casa da captura no lance anterior
+  for (let i = 0; i < 10; i++) {
+    if (i >= line.length) {
+      const more = taken ? (await analyze(fen))[0] : null;
+      if (!more || !more.pv.length) break;
+      line = line.concat(more.pv[0]);
+    }
+    const { board } = parseFen(fen), from = sq(line[i].slice(0, 2)), to = sq(line[i].slice(2, 4));
+    const capture = !!board[to] || ((board[from] || '').toLowerCase() === 'p' && (from & 7) !== (to & 7));
+    if (i >= min && !(capture && to === taken)) break;
+    const next = await engine.step(fen, line[i]);
+    if (!next) break;
+    fen = next.fen;
+    if (next.status >= 2) break;  // jogo encerrado: não há análise a pedir
+    taken = capture ? to : null;
+  }
+  return fen;
 }
 
 // Quanto material o lance oferece: para cada captura de peça que ele pôs ou deixou ao alcance do adversário, aceita, joga
@@ -85,14 +114,9 @@ async function offeredSacrifice({ analyze, engine, fenBefore, fenAfter, uci, sig
     if (!victim || PIECE_VALUE[victim.toLowerCase()] < BRILLIANT.minPiece) continue;
     if (to !== uci.slice(2, 4) && (!already || already.has(to))) continue;
     const taken = await engine.step(fenAfter, capture);
-    const reply = taken && (await analyze(taken.fen))[0];
+    const reply = taken && taken.status < 2 && (await analyze(taken.fen))[0];
     if (!reply || winChance(reply.score) < BRILLIANT.minPosition) continue;
-    let fen = taken.fen;
-    for (const move of reply.pv.slice(0, 3)) {  // minha resposta, a dele e a minha: a troca se resolve
-      const next = await engine.step(fen, move);
-      if (!next) break;
-      fen = next.fen;
-    }
+    const fen = await settle({ analyze, engine }, taken.fen, reply.pv, 3);  // minha resposta, a dele e a minha, e o resto da troca
     most = Math.max(most, materialBefore - sign * (await engine.material(fen)));
   }
   return most;
@@ -100,7 +124,8 @@ async function offeredSacrifice({ analyze, engine, fenBefore, fenAfter, uci, sig
 
 // before: linhas da análise da posição ANTES do lance (do ponto de vista de quem joga), ordenadas;
 // after:  linhas da análise da posição DEPOIS do lance (do ponto de vista do adversário);
-// ctx: { uci, legalCount, inBook, afterStatus, materialBefore, materialAfterLine, pieceLost, offered, prevLoss, prevUci }
+// ctx: { uci, legalCount, inBook, afterStatus, materialBefore, materialAfterLine, pieceLost, offered, noBrilliant,
+//        prevLoss, prevUci }
 // (material do ponto de vista de quem jogou; prevLoss/prevUci são do lance anterior do adversário, ou null).
 function classify(before, after, ctx) {
   if (ctx.legalCount <= 1) return { id: null, loss: 0 };            // lance forçado: sem selo
@@ -109,13 +134,13 @@ function classify(before, after, ctx) {
   const gap = second ? winChance(best.score) - winChance(second.score) : null;
   const detail = { loss, gap, bestScore: best.score, playedScore: played, prevLoss: ctx.prevLoss ?? null };
 
-  if (ctx.inBook) return { id: 'livro', ...detail };
+  if (ctx.inBook && ctx.afterStatus !== 2) return { id: 'livro', ...detail };  // mate não é "lance de abertura"
 
   // Só peão não é sacrifício: no aceito pela melhor linha, ao menos uma peça minha (menor, torre ou dama) tem de ter saído.
   const gavePiece = ctx.pieceLost === undefined || ctx.pieceLost >= BRILLIANT.minPiece;
   const accepted = gavePiece ? ctx.materialBefore - ctx.materialAfterLine : 0;
   const sacrifice = Math.max(accepted, ctx.offered || 0);
-  if (sacrifice >= BRILLIANT.minSacrifice && worthIt(before, played, loss)) {
+  if (!ctx.noBrilliant && sacrifice >= BRILLIANT.minSacrifice && worthIt(before, ctx.uci, played, loss)) {
     return { id: 'brilhante', ...detail, sacrifice, declined: accepted < BRILLIANT.minSacrifice };
   }
   if (loss > LIMITS.bom && loss <= LIMITS.erro && ctx.prevLoss > MISS.prevLoss && winChance(best.score) >= MISS.minAdvantage) {
@@ -175,11 +200,11 @@ function accuracy(losses) {
 }
 
 // Rotula um lance já jogado. `analyze(fen)` devolve as linhas (cacheadas por quem chama) e `engine`
-// oferece material() e step(). O sacrifício é medido na melhor linha do adversário, DEPOIS do meu
-// segundo lance, quando uma troca simples (ele captura, eu recapturo) já se resolveu.
+// oferece material() e step(). O sacrifício é medido na melhor linha do adversário, depois que a troca se resolve.
+// `confirm(fen)` (opcional) devolve linhas mais fundas: o Brilhante só sai se elas concordarem.
 // `prev` é o lance anterior (do adversário): { fenBefore, uci, status, legalCount, inBook } ou null.
 // A perda dele sai de lossOf() com as MESMAS análises do rótulo dele (todas em cache), então nunca discorda.
-async function labelPly({ analyze, engine, fenBefore, fenAfter, uci, moverIsWhite, legalCount, inBook, afterStatus, prev = null, opening = '', deeper = null }) {
+async function labelPly({ analyze, engine, fenBefore, fenAfter, uci, moverIsWhite, legalCount, inBook, afterStatus, prev = null, opening = '', deeper = null, confirm = null }) {
   const sign = moverIsWhite ? 1 : -1;
   const ended = afterStatus >= 2;
   // deeper (e prev.deeper): linhas mais fundas da posição anterior ao lance, só quando o lance jogado está entre elas, de
@@ -188,24 +213,37 @@ async function labelPly({ analyze, engine, fenBefore, fenAfter, uci, moverIsWhit
   const before = deeper || base;
   const countsPrev = prev && prev.legalCount > 1 && !prev.inBook;
   const prevLoss = countsPrev ? lossOf(prev.deeper || await analyze(prev.fenBefore), base, prev.uci, prev.status).loss : null;
-  const materialBefore = sign * (await engine.material(fenBefore));
-  let fen = fenAfter;
-  const line = after[0] ? after[0].pv.slice(0, 2) : [];  // resposta do adversário e meu segundo lance
-  for (const move of line) {
-    const next = await engine.step(fen, move);
-    if (!next) break;
-    fen = next.fen;
-  }
-  const materialAfterLine = sign * (await engine.material(fen));
-  // Quanto em peças (sem peões) quem jogou perdeu na linha.
-  const pieces = (f) => [...f.split(' ')[0]].reduce((sum, ch) => sum + (/[nbrq]/i.test(ch) && (ch === ch.toUpperCase()) === moverIsWhite ? PIECE_VALUE[ch.toLowerCase()] : 0), 0);
-  const pieceLost = pieces(fenBefore) - pieces(fen);
-  const ctx = { uci, legalCount, inBook, afterStatus, materialBefore, materialAfterLine, pieceLost, prevLoss, prevUci: prev ? prev.uci : null };
+  const ctx = { uci, legalCount, inBook, afterStatus, materialBefore: 0, materialAfterLine: 0, prevLoss, prevUci: prev ? prev.uci : null };
   let result = classify(before, after, ctx);
-  // A conta do oferecido custa análises a mais: só quando o lance já passou nos outros filtros.
-  if (!ended && result.id && result.id !== 'brilhante' && result.id !== 'livro' && worthIt(before, result.playedScore, result.loss)) {
-    const offered = await offeredSacrifice({ analyze, engine, fenBefore, fenAfter, uci, sign, materialBefore, inCheckBefore: !!prev && prev.status === 1 });
-    result = classify(before, after, { ...ctx, offered });
+  // A conta de material custa mais análises: só quando o lance já passou nos outros filtros.
+  if (!ended && result.id && result.id !== 'livro' && worthIt(before, uci, result.playedScore, result.loss)) {
+    const material = async (f) => sign * (await engine.material(f));
+    const fen = await settle({ analyze, engine }, fenAfter, after[0] ? after[0].pv : [], 2);  // resposta dele e meu segundo lance
+    // Quanto em peças (sem peões) quem jogou perdeu na linha.
+    const pieces = (f) => [...f.split(' ')[0]].reduce((sum, ch) => sum + (/[nbrq]/i.test(ch) && (ch === ch.toUpperCase()) === moverIsWhite ? PIECE_VALUE[ch.toLowerCase()] : 0), 0);
+    ctx.materialBefore = await material(fenBefore);
+    ctx.materialAfterLine = await material(fen);
+    ctx.pieceLost = pieces(fenBefore) - pieces(fen);
+    // Trocar até ninguém poder dar mate não é brilho: é liquidar para o empate.
+    ctx.noBrilliant = insufficientMaterial(fen);
+    result = classify(before, after, ctx);
+    if (result.id !== 'brilhante') {
+      const offered = await offeredSacrifice({ analyze, engine, fenBefore, fenAfter, uci, sign, materialBefore: ctx.materialBefore, inCheckBefore: !!prev && prev.status === 1 });
+      result = classify(before, after, { ...ctx, offered });
+    }
+    // A análise base (quando `before` são as linhas fundas) e a de confirmação podem vetar, nunca criar, o Brilhante.
+    const vetoes = (lines) => { const c = lossOf(lines, after, uci, afterStatus); return !c.inLines || !worthIt(lines, uci, c.played, c.loss); };
+    // Uma análise só confirma se for mesmo mais funda que a base: com teto de tempo, num aparelho lento ela pode não passar.
+    const funda = (lines) => lines[0].score.type === 'mate' || lines[0].depth > base[0].depth;
+    if (result.id === 'brilhante') {
+      let veto = !!deeper && vetoes(base);
+      if (!veto && confirm) {
+        const lines = await confirm(fenBefore);
+        // Confirmação cortada pelo tempo não desfaz o que a análise funda (`deeper`) já confirmou.
+        veto = funda(lines) ? vetoes(lines) : !(deeper && funda(deeper));
+      }
+      if (veto) result = classify(before, after, { ...ctx, noBrilliant: true });
+    }
   }
   const best = before[0] ? before[0].pv[0] : null;
   const bestStep = best && best !== uci ? await engine.step(fenBefore, best) : null;
@@ -213,5 +251,5 @@ async function labelPly({ analyze, engine, fenBefore, fenAfter, uci, moverIsWhit
   return { ...result, best, bestSan, reason: explain(result, { bestSan, opening, afterStatus }) };
 }
 
-if (typeof module !== 'undefined' && typeof parseFen === 'undefined') { var { parseFen, sq } = require('./util.js'); }
-if (typeof module !== 'undefined') module.exports = { LABELS, LIMITS, GREAT, MISS, BRILLIANT, scoreCp, winChance, lossOf, classify, explain, accuracy, labelPly };
+if (typeof module !== 'undefined' && typeof parseFen === 'undefined') { var { parseFen, sq, insufficientMaterial } = require('./util.js'); }
+if (typeof module !== 'undefined') module.exports = { LABELS, LIMITS, GREAT, MISS, BRILLIANT, scoreCp, winChance, lossOf, classify, explain, accuracy, labelPly, settle };

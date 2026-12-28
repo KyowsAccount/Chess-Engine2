@@ -1,6 +1,6 @@
 # Plano das próximas fases do Mapinguari
 
-Nada daqui foi começado.
+Feito até agora (2026-12-24): os passos A e B da fase 1 no programa do PC; falta o teste de partidas e levar ao site. O resto não foi começado.
 
 Antes de começar, preciso de você:
 
@@ -26,6 +26,12 @@ em separado.
 - Medir nos níveis de verdade (Casual, Avançado, Forte e Máximo).
 - Um conjunto de problemas para ajustar e outro, separado, para conferir no fim.
 - Tática sem tema no Lichess ganha posições próprias.
+
+**Resultado do passo A** (`tools/medicoes/taticas.md`): o Forte já acerta 99% no ataque e 97% na defesa; o que sobra aparece
+em partidas (4 entregas em 407 lances). Por isso o passo B começa pelas posições em que ele falhou, não por temas em geral.
+**Resultado do passo B** (mesmo arquivo): entraram as fugas de xeque, o lance a mais em xeque, xeques e garfos primeiro na
+fila e a técnica de mate contra o rei sozinho. Falta o SPRT. Ficaram para depois a guarda de mate na futilidade e o prazo
+extra quando a nota cai.
 
 **Passo B: melhorar a busca**, uma mudança por vez. Primeiro passa pelos problemas; o que ajudar vai para o teste
 estatístico de partidas (SPRT).

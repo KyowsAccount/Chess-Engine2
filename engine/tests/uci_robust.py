@@ -488,13 +488,13 @@ def regra_corte_pela_avaliacao_parada(e):
 
 
 def regra_trocas_ruins_fora_da_quiescencia(e):
-    # SEE: no Kiwipete em profundidade 9 o motor gastava 82.929 nós olhando toda captura na quiescência. Pular as que
-    # perdem material na troca tem que poupar pelo menos 15%.
+    # SEE: no Kiwipete em profundidade 9, sem pular as capturas que perdem material na quiescência o motor gasta 141.775 nós
+    # (medido desligando o filtro, com as extensões de xeque). Pulando-as tem que poupar pelo menos 15%.
     e.send("position fen r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1")
     e.send("go depth 9")
     e.bestmove(60)
     nos = nodes_of(e.last_info())
-    ok(0 < nos < 0.85 * 82929, "a SEE deveria poupar nós (obtido %d, limite %d)" % (nos, 0.85 * 82929))
+    ok(0 < nos < 0.85 * 141775, "a SEE deveria poupar nós (obtido %d, limite %d)" % (nos, 0.85 * 141775))
 
 
 def rede_do_evalfile_entra_na_avaliacao(e):
@@ -528,7 +528,7 @@ def rede_do_evalfile_entra_na_avaliacao(e):
 def rede_embutida_e_o_padrao(e):
     # Sem nenhum setoption, o motor avalia com a rede que vai dentro do executável: a mesma de engine/nets/.
     fen = "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"
-    arquivo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "nets", "mapinguari-g1.mnue")
+    arquivo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "nets", "mapinguari-g2.mnue")
 
     def nota(*comandos):
         for comando in comandos:

@@ -160,6 +160,18 @@ const check = (name, ok, detail) => { total++; if (ok) console.log(`OK    ${name
     check('mostrar o castigo dá a resposta', /O castigo é/.test(await page.locator('#castigo-r').textContent()));
   }
 
+  // Quem desligou as animações do sistema ainda tem o olho seguindo o próprio mouse; o que se mexe sozinho fica parado.
+  const calmo = await browser.newContext({ viewport: { width: 1360, height: 900 }, reducedMotion: 'reduce' });
+  const p3 = await calmo.newPage();
+  await p3.goto(file('docs/index.html'));
+  // Antes de mexer o mouse: depois disso o próprio script desliga a animação e a conferência não provaria nada.
+  check('com menos movimento, o olho não espia sozinho', await p3.evaluate(() => getComputedStyle(document.querySelector('.gravura .olho')).animationName === 'none'));
+  const pupila = () => p3.evaluate(() => document.querySelector('.gravura .olho').style.transform);
+  await p3.mouse.move(40, 40); const esquerda = await pupila();
+  await p3.mouse.move(1300, 700); const direita = await pupila();
+  check('com menos movimento, o olho da abertura ainda segue o mouse', !!esquerda && esquerda !== direita, [esquerda, direita]);
+  await calmo.close();
+
   // ---------- força ----------
   await page.goto(file('docs/forca.html'));
   const marks = await page.evaluate(() => [...document.querySelectorAll('.ic b')].every((b) => { const a = b.getBoundingClientRect(), c = b.parentElement.getBoundingClientRect(); return a.width > 0 && a.left >= c.left - 8 && a.right <= c.right + 8; }));

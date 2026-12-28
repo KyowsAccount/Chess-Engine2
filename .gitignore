@@ -20,3 +20,5 @@ config.json
 *.npz
 autojogo-*.txt
 !engine/nets/*.mnue
+# cache solto da analise do livro (vai no repositorio compactado, .gz)
+tools/livro/dados/analises.jsonl

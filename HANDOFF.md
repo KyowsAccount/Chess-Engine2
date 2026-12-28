@@ -2,7 +2,7 @@
 
 Passagem de bastão entre sessões e entre computadores. **A parte de cima (até "Histórico") é o estado atual e vale mais que qualquer coisa escrita abaixo dela.** O histórico fica guardado porque registra medições, tentativas e motivos; trechos dele estão vencidos.
 
-Atualizado em 2026-12-24.
+Atualizado em 2026-12-28. **Retomar pela seção 3.**
 
 ## 1. Objetivo
 
@@ -13,14 +13,53 @@ Atualizado em 2026-12-24.
 
 ## 2. Estado atual
 
+- **28/12: rede `g2` de 128 neurônios é a padrão do motor nativo** (commit `32ab4d1`, enviado à branch) e a release [`dados-nnue-g2`](https://github.com/KyowsAccount/Chess-Engine2/releases/tag/dados-nnue-g2) está publicada (6 arquivos; baixados sem login, 4 pacotes e 84 arquivos conferidos). Geração e treino terminados (30.006.291 posições; 64 e 128 treinadas). Contra a g1: +208 ±27 em 580 partidas. Contra a g2 de 64: +10 ±15 em 1.100 partidas, inconclusivo. `ctest` 14/14, `verificar.py` 0 divergências em 506, `bench` 92973. **O site segue com a g1.**
+- **27/12, madrugada (o usuário fechou tudo e liberou o PC).** **PUBLICADO em 27/12, ~3h19, com aval: `292d785`** (livro completo e nomes). Arquivo no ar igual ao commit; partida jogada no endereço publicado com Chrome simulando celular (Stockfish 2200, sem erros, sem rolar). Para voltar atrás: `cc52ac4`.
+  - **Livro completo:** 39.377 posições e 3.174 nomes (análise em `0 novas`, cache `.gz` com 40.244 análises). Página 998 KB comprimida (no ar: 768); carga local 254 → 275 ms.
+  - **Conferido:** unitários sem falha (book 21, labels 76, levels 37, pgn 29, import 26, deepen 11, stockfish 2, traduzir 14, inicios 4), telas sem falha (102, 14, 42, 36, 19), `datagen_inicios` 10/10, `datagen_rede` OK, `tools/nnue/train_test.py` 12/12.
+  - **Consertos (`fbf7777`, `8b2cb19`, `7b0d298`):** os itens 1 a 7 e 10 a 17 da revisão do treino e os da revisão de código. Ficaram de fora: o 8 (táticas, decisão do usuário); do 9, o `trap` para processos soltos se o `gerar.sh` for morto; e o alvo `sprt` do Makefile (item 17 só no `sprt_ideia.sh`). `sprt_ideia.sh` ganhou `EVAL_ANTIGO`, `LIVRO`, `RODADAS` e 3 partidas simultâneas neste PC: **só a sintaxe conferida, nunca rodado** (fazer 1 rodada curta antes do teste longo).
+  - **Descartadas no ensaio:** livro 15%, UHO 20%, táticas 55%. O gerador novo, sem lista ou com as listas do ensaio, dá o mesmo corpo de antes.
+  - **Validação pronta:** `build/dados/val.npz`, 498.902 posições únicas (sementes 501 a 504; `check` OK nas quatro). Listas de treino e validação separadas em `build/dados/inicios/*-treino.txt` e `*-val.txt` (livro refeito com o livro novo: 34.165 e 3.876).
+  - **Geração principal:** desde 3h24 com **4 processos** (`PROCS=4 bash build/dados/retomar-g2.sh`, aval do usuário para usar mais CPU vigiando temperatura e uso; meta: terminar entre 8h e 9h). Retomou com 3,42 M de UHO no disco, sementes 204 a 207. Vigia: `build/dados/vigia.ps1` (anota em `vigia.csv`; reduz para 3 núcleos se esquentar). **Temperatura só com o AIDA64 aberto e a memória compartilhada ligada**; a zona térmica do Windows marca 28 °C fixos e não serve. Parar a tarefa em segundo plano encerra também os `datagen` (conferido: nada sobrou).
+  - **Nomes:** 71 saíam pela metade (`do Fianchetto Dupla`, `Delayed Alapin`); consertados, com varredura de todos os nomes de origem em `traduzir.test.mjs` (28/28). Só os nomes mudaram (lances iguais). Telas rodadas depois disso: 102, 14, 42, 36 e 19 sem falha.
+
+- **26/12, em andamento, só no PC `Gamer`, nada publicado.** Pedidos: conferir o Brilhante, livro muito mais detalhado com contra-ataques e, à noite, novo seletor de modos e níveis, a pata na casa de origem e mais opções em Preferências, sempre com a skill unslop em mudança de tela.
+  - **Commit `3444224`** (depois dos dois de 26/12): chave do livro com *en passant*; mate sem selo Livro; o selo não fica mais girando quando a linha termina em mate por captura; a análise funda não cria Brilhante que a base não aprova; o livro segue mais fundo fora da teoria (`walk`). Páginas remontadas.
+  - **Aprovado e aplicado (`19b38aa`):** tela de Nova partida nova (abas Mapinguari, Stockfish e Livre; grade de níveis; ficha em que o olho abre com a força) e Preferências com cor do tabuleiro, coordenadas, destinos e som. O som não foi ouvido por ninguém.
+  - **Celular (`6bc49dd`):** a página descia a cada lance (`scrollIntoView` na lista de lances, em `renderMoves`). Agora só a lista rola. Falha relatada pelo usuário no celular dele, com o que está no ar.
+  - **Testes (antes de publicar):** telas no Chrome sem falha e unitários sem falha, menos o `book`, que passou a passar depois (ver abaixo). `e2e_falhas` é instável neste PC (diagnóstico abaixo).
+  - **Som:** no Chrome fica ativo depois de recarregar (`audio.state` = `running`); ninguém ouviu e o iPhone não foi testado.
+  - **Livro no site:** 15.551 posições (o local já tem 21.580).
+  - **Suítes neste PC:** `NODE_PATH` no cache do npx e um preload que troca `chromium.launch` para `channel: 'chrome'`; parar a análise antes (religar não perde nada).
+  - **Depois de publicar (26/12, ~22h30, local, NÃO publicado):** livro com 21.580 posições e 1.853 nomes, `book.test` 21/21 (mediana 10), quatro suítes de tela sem falha (102, 34, 14, 42), página 735 KB comprimida (no ar: 669). Nomes de abertura traduzidos (`traduzir.test.mjs`, 13/13). Análise do livro continua rodando; republicar pede aval.
+  - **Teste instável, resolvido como diagnóstico:** bloco 5 do `e2e_falhas`, 4 rodadas alternadas: antes de hoje nunca aprofundou (0/8) e somou três buscas 1 vez; hoje aprofundou em 6 de 8 e nunca somou. Não é regressão; é sensível à velocidade deste PC.
+  - **Táticas (hipótese, sem partidas):** medição em `tools/medicoes/taticas.md`. A mudança 3 (xeques e garfos primeiro) é a que reduz posições por segundo (1,18 → 1,03 milhão); a 2 (xeque mais fundo) aumenta o tamanho da busca (2,4 → 3,7 milhões até a profundidade 13), mas como ela estende xeques, a mesma "profundidade" deixa de ser a mesma busca. A `v1` (só a mudança 1) já está compilada em `build/taticas/`; a combinação 1+3+4 não existe ainda.
+  - **NNUE:** nos 4,4 milhões gerados, só 7 de ~53,7 mil partidas passam pelo livro; finais (até 12 peças) 39%. `datagen play` aceita lista de inícios (`4e0a7c8`); `gerar.sh` é o 6º argumento; `node tools/nnue/inicios.mjs livro|taticas <saida>`; listas em `build/dados/inicios/` (livro 21.054, táticas de ajuste 495, `uho.txt` 2,6 milhões). **Não gerar os 25,6 milhões antes de o usuário decidir a mistura** (proposta depois do ensaio: 10 M UHO, 5 M livro, 10,5 M como antes, 0,1 M táticas; uma PASTA e sementes próprias por fonte). Táticas com `label` direto não servem (o filtro de posição quieta descarta). A base de problemas do Lichess não está no PC (baixar pede aval). No treino, usar `--val` com um pedaço de cada fonte.
+  - **Ensaio do `datagen` com listas (26/12, 23h):** `check` OK nas três fontes (50 mil livro, 50 mil UHO, 20 mil táticas). |nota inicial| mediana / acima de 150: livro 42 / 7%, UHO 62 / 15%, táticas 105 / 34% (antes: 47 / 12%). Partidas idênticas 1, 0 e 6. Arquivos em `build/dados/ensaio/` (não usar no treino sem querer).
+  - **Velocidade:** o `datagen` fez 31 a 59 posições por segundo (antes 229 a 298 por processo): o **Roblox** estava aberto, com cerca de 2 dos 4 núcleos. Fechar antes de rodadas longas (é do usuário: não encerrar por ele).
+  - **PUBLICADO em 27/12, 0h25, com aval: `cc52ac4`** (livro de 22.751 posições, olho, Brilhante). Para voltar atrás: `b75fbb6`.
+  - **Decisão registrada:** `docs/adr/0007-dados-treino-e-teste-da-rede-g2.md`; pesquisa em `reports/Treino de NNUE pequena.md` (validação com partidas próprias; `portao.py` com a `g1` na mesma linha; SPRT com `8moves_v3` e teto maior).
+  - **Revisão do processo de treino:** `docs/grill-report-2026-12-27.md` (17 itens por momento; 1 a 7 antes de gerar; o 3, separar inícios de validação, não dá para fazer depois). Pergunta aberta ao usuário: tirar as táticas da mistura.
+  - **27/12, 0h: tudo que pesa está PAUSADO** (o usuário reabriu o Roblox: "deixa o teste pra depois"). Análise do livro parada com 38.781 posições; faltam no máximo ~1.600 (poucos minutos sem o jogo). Religar pelo comando da seção 3 quando ele liberar.
+  - **Olho da página inicial (`2ef0815`):** não seguia o mouse porque os "efeitos de animação" do Windows dele estão desligados (`docs/heroi.js` saía antes com "menos movimento"). Corrigido, com teste no `e2e_site` (36/36).
+  - **PUBLICADO em 26/12, 21h30, com aval: `b75fbb6`** em `claude/fervent-hawking-q60ryq` (avanço simples sobre `c7e67e4`, que serve para voltar atrás). Conferido no ar com Chrome simulando celular: arquivo igual ao commit, Stockfish com 7 níveis, partida respondendo, página sem pular, sem erros. Falta o usuário confirmar no aparelho dele. O livro publicado ainda é o incompleto: republicar (pedir antes) quando a análise acabar.
+  - **Revisão:** `docs/grill-report-2026-12-26.md` (pendências ordenadas). **Pesquisa** sobre Brilhante em finais: `reports/Lance brilhante em finais.md`; só hipóteses, nenhum limiar mudado.
+- **Geração de dados parada em 26/12 às 03h** (parada por mim, arquivos 4 a 8 conferidos com `check`: OK): **4,41 milhões de 30 milhões** em `build/dados/rede2/autojogo-1..8.txt` (fora do git).
+- Os processos soltos fora do Claude Code (WMI) morreram todos entre 01:05 e 01:06 de 26/12, sem causa encontrada; rodando dentro do Claude Code não caíram, mas fecham junto com ele.
+
+- **25/12, local e NÃO publicado:** (a) `cf25b5d`: o Stockfish sumia do site em rede lenta (prazo de 8 s; agora 90 s, com "Carregando" no diálogo). Reproduzido atrasando o `.wasm` em 12 s; **não confirmado que era o que o usuário viu** (perguntar aparelho e navegador). (b) `f35a572`: a pegada voltou e há um diálogo de Preferências (marca do último lance e tema). Conferido no Chrome: unitários 171/171 e suítes de tela 94, 42, 19, 34 e 14 sem falha; Safari, Firefox e celular real não testados.
+- **25/12, SPRT da fase 1 (passo B) terminou sem ganho:** H0 aceito, −10 ±14 Elo em 1294 partidas a 8+0,08. A nós fixos (5000 por lance, 3000 partidas) a busca nova ganha +67 ±11, mas calcula 22% menos posições por segundo (1,43 contra 1,83 milhão): é melhor por nó e perde a vantagem no relógio (a velocidade explica ao menos parte; o resto não foi medido). Logs: `tools/medicoes/logs/passo-b-*.log`. Uma partida interrompida se retoma com `fastchess -config file=config.json` na raiz.
 - **No ar:** `c7e67e4` (branch `claude/fervent-hawking-q60ryq`, pasta `/docs`), publicado e conferido em 24/12: os arquivos iguais aos do commit, uma partida Máximo × Super Grande Mestre no Chrome e as telas em 844×390 e 390×844 sem erro. Para voltar atrás: `37ad581`.
-- **Branch de trabalho:** `mapinguari-v2/fases-3-4-6`, já junta na `main`.
-- **Motor:** avaliação por rede NNUE `g1` embutida no executável (≈ 2730 ±43 na escala `UCI_Elo` do Stockfish 19, medida com a busca daquela data).
+- **Branch de trabalho:** `mapinguari-v2/fases-3-4-6`, à frente da `main` (que está em `093d9c1`, sem a g2).
+- **Motor:** avaliação por rede NNUE embutida no executável: `g2` no nativo, `g1` no site. O Elo ≈ 2730 ±43 (escala `UCI_Elo` do Stockfish 19) é da `g1`, com a busca daquela data; a `g2` não foi medida contra o Stockfish.
 - **Site:** 10 níveis do Mapinguari (490 a 2810) e, só no site, níveis do Stockfish 19 lite (2000 a 3070 e sem limite); análise que sobe de 12 a 18 com a posição parada; rótulos; importação de PGN, Lichess e Chess.com; explorador e armadilhas; tema claro e escuro.
 - **Elos de Forte (2680) e Máximo (2810) são de uma versão anterior** (o uso do tempo mudou, e agora eles também pensam na vez do adversário). A tela avisa. O usuário decidiu não remedir.
 - **Publicado em 24/12 (parte 3):** (a) rótulos sem fila atrás do lance do motor; (b) Forte, Máximo e Stockfish sem limite pensam na vez do adversário; (c) o olho não se sobrepõe mais ao texto nem pula entre um lance e outro; (d) itens 1 a 6 da auditoria de Safari e celular.
-- **Plano das próximas fases:** [PLANO.md](PLANO.md) (1: o motor fazer as táticas e se defender delas; 2: livro de aberturas com contra-ataques e variedade; 3: Brilhante; 4: níveis). Nada começado; espera o usuário.
-- **Máquina:** Ryzen 5 5600X (6 núcleos, 12 threads), 16 GB, Windows 11.
+- **Plano das próximas fases:** [PLANO.md](PLANO.md) (1: o motor fazer as táticas e se defender delas; 2: livro de aberturas com contra-ataques e variedade; 3: Brilhante; 4: níveis). **Fase 1:** passos A (medir) e B (mudar o motor) feitos no programa do PC; **falta o teste de partidas** e levar ao site.
+- **Passo A, resultado** (`tools/medicoes/taticas.md`, motor do site): Forte 99% no ataque e 97% na defesa em 479 problemas do Lichess; Avançado 90/79; Casual 60/61. Em 9 partidas contra o Stockfish 2700: 5 vitórias, 0 derrotas, 4 entregas em 407 lances (uma perdeu um cavalo). O usuário joga **no Forte ou no Máximo**; o caso dele não foi reproduzido com certeza (sem PGN).
+- **Passo B, resultado** (`tools/medicoes/taticas.md`; exemplos por tática em `docs/taticas-exemplos.md`): xeque na quiescência, extensão de xeque, xeques e garfos primeiro na ordem, e nota que empurra o rei solitário para o canto. Nas posições guardadas (20 mil posições por lance): defesa 82,4 → 89,2%, sequência inteira 91,2 → 93,2%; mates básicos de 6, 10 e 0 em 20 para 20 em 20. **SPRT feito em 25/12, sem ganho (ver acima); o site não mudou.** `bench` 97909.
+- **Candidatas no código** (lidas, não reproduzidas; `docs/grill-report-2026-12-24-taticas.md`): (quiescência sem fugas de xeque: **corrigida** no passo B); site corta o tempo sem folga quando a nota cai; futility sem a guarda de mate que a LMP tem; timer velho em `engine-client.js`.
+- **Máquinas:** Ryzen 5 5600X (6 núcleos, 12 threads), 16 GB; e o PC `Gamer` (i3-9100, 4 núcleos, 16 GB, 17 GB livres em 24/12), ambos Windows 11. **No `Gamer`:** g++ 15.2, cmake, ninja, Node 26, Python 3.14, `gh`, Stockfish 19, fastchess e os dois livros em `%USERPROFILE%\Tools`; **sem** wasi-sdk, `wac.epd`, cargo nem Playwright para Node.
 - **Faxina de 2026-12-24:** apagados os 4 zips de instalação em `%USERPROFILE%\Tools\_dl` (conteúdo idêntico, por CRC, ao já extraído). `build/verifica` (47 MB, fora do git) foi **mantida**: o `ex.tsv` dela é a entrada de `tools/lichess/armadilhas.mjs` e `montar.mjs`, e os dados de origem não estão mais neste PC.
 
 ### Safari, Firefox e celular (auditoria de 2026-12-24)
@@ -67,13 +106,58 @@ Sem gradiente de enfeite, brilho colorido, emoji, caixa alta espaçada, itálico
 
 ## 3. Próximo passo e pendências
 
-**Próximo:** o usuário (1) dizer em qual nível joga e em qual viu o cavalo sacrificado à toa, com o PGN se tiver, (2) decidir se do Intermediário I para cima o motor deve parar de entregar peça de graça, e (3) aprovar ou mudar o [PLANO.md](PLANO.md). Depois: fase 1 do plano, passo A (medir ataque e defesa por tema com os problemas do Lichess). O usuário quer as táticas **no motor**, não um aviso na tela.
+**Próximo (28/12):** esperar o usuário. Nada rodando.
+
+Pendentes, **todos pedem aval**:
+
+1. Juntar a branch na `main` (avanço direto).
+2. Levar a `g2` ao site: instalar o wasi-sdk, trocar a rede em `engine/wasm/build.sh`, apontar `test_wasm.mjs` de volta para `search_baseline_rede.txt`, medir de novo os níveis, `py app/build.py`, publicar.
+3. **50 milhões de posições:** ideia do usuário para mais tarde, só com boa razão para crer que vale a pena. Atenção: o `datagen` agora rotula com a `g2`; os 30 milhões atuais foram rotulados com a `g1`.
+4. Dados locais: `build/dados` ainda tem o texto (1,8 GB) e `treino.npz` (2,2 GB); disco quase cheio. O texto está na release e o `.npz` se refaz com `train.py prepare`.
+
+`test_wasm` falha 6 de 46 (contagem de nós) desde o passo B: o wasm não foi recompilado. Não é da troca de rede.
+
+**Decidido (27/12):** as táticas ficam na mistura.
+
+**Revisão antes de gerar (feita em 25/12):** formato conferido (posição completa; nota e resultado do ponto de vista das brancas; só posições quietas; aberturas com 8 ou 9 lances sorteados, uma semente por processo; rede embutida). `datagen_rede` passa, e o ensaio de 60 mil posições validou (correlação nota e resultado de 0,70; 845 posições por segundo nos 3 processos; 4,2 GB estimados para 30 milhões, com 13,4 GB livres). As escolhas de desenho (4b e 4c) são todas do treino: o texto guarda o FEN completo.
+
+**Depois do SPRT sem ganho:** falta medir cada uma das quatro mudanças sozinha (**pedir antes**: são rodadas longas e competem com a geração; há versões acumuladas `v1` a `v4` em `build/taticas/`). O código do passo B continua no motor do PC: antes de recompilar o motor do site, decidir se ele sai ou se fica mais rápido. Para levar qualquer mudança do motor ao site: instalar o wasi-sdk (**pedir antes**), recompilar, `test_wasm`, `py app/build.py` e publicar só com aval. **Ainda pedir:** o PGN da partida do cavalo; e se do Intermediário I para cima o motor deve parar de entregar peça de graça.
+
+**Depois:** folga de tempo quando a nota cai (só no site), guarda de mate na futility, rede nova treinada com posições táticas (horas).
+
+**Respondido em 24/12:** joga no Forte ou no Máximo (nesses níveis não há lance sorteado; o livro não entrega cavalo).
+
+**Não medido no passo A:** a sequência inteira da solução (só o 1º lance); o pensar na vez do adversário; as 492 posições de conferência; a temperatura do processador. Para mudar o motor do site é preciso um PC com wasi-sdk.
 
 **Anotado a pedido do usuário, sem fazer:**
 - Níveis pensarem mais quando o melhor lance fica mudando (exige remedir o Elo).
 - Livro de aberturas maior, com posições analisadas a fundo.
 
-**Pendências técnicas antigas, nenhuma urgente:** segunda geração da rede (o `datagen` ainda rotula com a avaliação clássica); Fase 4, item "política humana" (não começada); busca de verificação no lance nulo (zugzwang); janelas de aspiração, baldes na tabela, históricos de continuação e de capturas, extensões singulares, ProbCut; Lazy SMP (**perguntar antes**); CI no GitHub; calibrar o buraco entre Avançado (1830) e Forte (2680).
+**Pendências técnicas antigas, nenhuma urgente:** segunda geração da rede (ADR 0007; o `datagen` já rotula com a `g1` embutida); Fase 4, item "política humana" (não começada); busca de verificação no lance nulo (zugzwang); janelas de aspiração, baldes na tabela, históricos de continuação e de capturas, extensões singulares, ProbCut; Lazy SMP (**perguntar antes**); CI no GitHub; calibrar o buraco entre Avançado (1830) e Forte (2680).
+
+**Truques que funcionaram em 25/12, sem instalar nada:** página sem wasi-sdk (extrair o motor do `id="wasm-b64"` de `docs/jogar.html` para `build-wasm/engine.wasm` e rodar `py app/build.py`); suítes de tela com o Playwright que já vem no cache do npx (`%LOCALAPPDATA%\npm-cache\_npx\*\node_modules`, via `NODE_PATH`) e `channel: 'chrome'`.
+
+### Revisão de código antes de publicar (27/12, `b75fbb6..2ef0815`): **consertados em 27/12**, com teste, menos o 3 (táticas: o usuário decidiu manter como está)
+
+1. `datagen.cpp`: lista só com posições já empatadas (material insuficiente ou 50 lances) faz o laço nunca acabar. Com lista, partida sem registro conta como descartada. Junto: contar e imprimir as **descartadas** (o plano pede) e apagar o arquivo que só tem cabeçalho.
+2. `labels.js`: com `deeper` mais funda que a base, a confirmação cortada pelo tempo não deve vetar o Brilhante (só se ela for mais funda e discordar).
+3. `inicios.mjs taticas`: a partida sorteia lances por cima do erro do adversário e quase nunca chega à tática. **Perguntar ao usuário:** tirar os 0,1 M de táticas da mistura (0,4%) e dar para "como antes".
+4. `gerar.sh`: recusar semente já usada em **qualquer** pasta de `build/dados/`.
+5. `e2e_site.cjs`: a verificação "não espia sozinho" tem de vir antes de mexer o mouse.
+6. `book.test.cjs`: voltar a conferir também `book.replies()`.
+- Menor: "Variante do Cavalo Siciliana" em `traduzir.mjs`.
+- O HANDOFF passa de 80 linhas de propósito (preferência do usuário).
+
+### Plano da NNUE pedido pelo usuário (26/12, à noite)
+
+1. **Feito (27/12):** análise do livro e ensaio, com as descartadas contadas. Uma tarefa longa de cada vez por causa do calor.
+2. Mostrar a mistura e esperar o OK: **aprovada** ("essa mistura": 10 M UHO, 5 M livro, 10,5 M como antes, 0,1 M táticas).
+3. Completar 30 milhões aproveitando os 4,41 milhões: árvore commitada, uma pasta e sementes novas por fonte (nunca reusar), `datagen check` em cada arquivo.
+4. Validação fixa com um pedaço de cada fonte; duas redes com os mesmos dados (64 e 128 neurônios); comparar cada uma com a `g1` pelo `portao.py` e por SPRT com livro diferente do treino (os scripts usam UHO, que agora é fonte de treino: usar `8moves_v3.pgn`). **Perguntar antes das rodadas longas.**
+5. Fica a que vencer; se nenhuma, mantém a `g1`. Só propor 50 milhões se a maior vencer e ainda parecer faltar dado.
+6. Sem push, publicação ou download sem aval (a republicação com o livro novo foi aprovada em 26/12). Ao fim de cada etapa, dizer em português, em poucas linhas: feito, conferido, o que falta.
+
+Aprovado também: começar o treino quando a geração terminar.
 
 ## 4. Preferências e permissões do usuário
 
@@ -85,6 +169,7 @@ Sem gradiente de enfeite, brilho colorido, emoji, caixa alta espaçada, itálico
 - **Calor:** a CPU já chegou a 90 °C. Perguntar antes de rodada longa de partidas e rodar suítes uma de cada vez.
 - **Elo:** não quer análise de Elo ("demora demais").
 - **Visual:** quer identidade própria, sem cara de IA; peças e selos inspirados no chess.com sem copiar; nada do folclore do mapinguari neles. Mudança visual grande: mostrar prévia e **esperar aprovação**.
+- **A pegada:** o usuário gosta dela (25/12) e **não é para tirar**; é o padrão em Preferências. A nota "pegada removida" mais abaixo é histórico vencido.
 - **Advisor (Opus):** revisar decisões de arquitetura e o trabalho antes de declarar pronto. Subagentes só quando ele pedir.
 - **Código** (`CLAUDE.md`): dizer as suposições antes, o mínimo que resolve, mexer só no necessário, fechar com o que foi feito, o que foi conferido e o que falta.
 - `AGENTS.md` (não rastreado, não criado nestas sessões) não entra em commit sem pedido.
@@ -257,6 +342,8 @@ for t in e2e e2e_analise e2e_site e2e_stockfish e2e_falhas; do node app/test/$t.
 | 12-24 | Layout, olho vivo, repetição, brilhantes | sacrifício recusado conta |
 | 12-24 | Profundidade 12 → 18, peças e selos novos, revisão, publicação | `37ad581` |
 | 12-24 | Rótulos sem fila, pensar na vez do adversário, celular e Safari, plano novo | publicado em `c7e67e4` |
+| 12-24 | PLANO fase 1, passo A: medidor de táticas e partidas com juiz | Forte 99/97%; 4 entregas em 407 lances; motor igual |
+| 12-24 | PLANO fase 1, passo B: xeques, garfos e mates básicos no motor do PC | defesa 82 → 89% a 20 mil posições; sem SPRT; site igual |
 
 ## 11. Erros e correções
 

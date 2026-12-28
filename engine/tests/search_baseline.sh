@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Uso: search_baseline.sh <motor> [check|--record] [rede]
-# Sem "rede", a avaliação clássica (search_baseline.txt). Com "rede", a rede embutida (search_baseline_rede.txt), que é também
-# a referência do motor do site. Rede nova: regrave com "--record rede".
+# Sem "rede", a avaliação clássica (search_baseline.txt). Com "rede", a rede embutida (search_baseline_rede.txt), Rede nova: regrave com
+# "--record rede". O motor do site ainda usa a g1 e compara com search_baseline_site.txt (engine/wasm/test_wasm.mjs).
 # A busca é determinística: com profundidade fixa, o lance escolhido e o número
 # de nós são sempre os mesmos. Este teste compara com os valores gravados em
 # search_baseline.txt e pega qualquer mudança ACIDENTAL na busca (por exemplo,

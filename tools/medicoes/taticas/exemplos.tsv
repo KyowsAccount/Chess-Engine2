@@ -1,0 +1,278 @@
+conjunto	tema_amostra	id	rating	fen	lances	temas
+ajuste	moinho	0QacW	1768	r2q1rk1/1pp3p1/p1bpn2p/3N4/3PB3/1Q3P2/PP4PP/R4RK1 b - - 0 19	e6d4 d5e7 g8h8 e7g6 h8h7 g6f8	crushing|discoveredCheck|doubleCheck|fork|long|middlegame|moinho
+conferencia	moinho	1F4Gg	1320	r1q1k2r/pp1n2pp/2p1B3/2bn4/5B2/5P2/PP1Q1P1P/4R1K1 b kq - 2 19	d5f4 e6d7 e8d8 d7c8 d8c8 d2f4	advantage|discoveredAttack|discoveredCheck|doubleCheck|exposedKing|fork|long|middlegame|moinho
+ajuste	moinho	1ezAA	2119	4r3/ppb5/2p2Bpk/2Pp1b1p/Pr3P2/4P1R1/4BKP1/7R b - - 3 29	e8e6 e2h5 e6f6 h5g6 h6g7 g6f5	advantage|discoveredAttack|discoveredCheck|long|middlegame|moinho
+conferencia	moinho	21hQ6	2165	r4r2/pp4pp/1qpkb3/3pp1BQ/3n4/1BNP2N1/PPP3PP/R5KR w - - 3 15	h2h3 d4f3 g1f1 f3g5 f1e2 b6f2 e2d1 f2g3	advantage|discoveredAttack|discoveredCheck|doubleCheck|fork|middlegame|veryLong|moinho
+ajuste	moinho	2Av7W	2340	r2q3k/1p2b1p1/p1b4p/3Q4/3Pp2P/P1N3B1/1P5P/5R1K w - - 1 29	d5f7 d8d4 f7e7 e4e3 h1g1 e3e2	advancedPawn|crushing|discoveredAttack|discoveredCheck|kingsideAttack|long|middlegame|sacrifice|moinho
+conferencia	moinho	2nIXR	2361	2r1k2r/3p1p2/p3p3/1pq1n1Np/5Qn1/PB3PP1/1P4P1/R2R3K w k - 5 23	f3g4 h5g4 g5h3 g4h3 d1d5 h3g2 h1g2 e5g6	advancedPawn|advantage|discoveredAttack|discoveredCheck|doubleCheck|kingsideAttack|middlegame|veryLong|moinho
+ajuste	moinho	38YBN	1928	r1b4r/p3b1p1/5pBp/2p2P2/4k3/2pR2RP/PPP3P1/6K1 b - - 1 23	c3b2 g3e3 e4f4 g2g3 f4g5 h3h4 g5g4 e3e4 g4h3 g3g4 h3h4 g4g5 h4g5 d3g3	attraction|discoveredAttack|discoveredCheck|fork|mate|mateIn5|middlegame|pillsburysMate|sacrifice|veryLong|mate coordenado|moinho
+ajuste	sacrifício de dama	001h8	1683	2r3k1/2r4p/4p1p1/1p1q1pP1/p1bP1P1Q/P6R/5B2/2R3K1 b - - 5 34	c4e2 h4h7 c7h7 c1c8 g8g7 c8c7	crushing|deflection|kingsideAttack|long|middlegame|sacrifice|sacrifício de dama
+conferencia	sacrifício de dama	00IUW	1708	8/Q1p1r1kp/5pp1/3P3r/4P3/2N2bPq/PPP2R1P/5RK1 w - - 3 23	a7e3 h3g3 h2g3 h5h1	clearance|kingsideAttack|mate|mateIn2|middlegame|operaMate|sacrifice|short|mate coordenado|sacrifício de dama
+ajuste	sacrifício de dama	00MQl	1843	r1b2k1r/pp3ppp/2p5/2bp4/3N1Pnq/1B2B3/PPP3PP/RN1QR2K w - - 4 15	d4f3 c5e3 f3h4 g4f2 h1g1 f2d1	advantage|discoveredAttack|fork|long|opening|sacrifice|sacrifício de dama
+conferencia	sacrifício de dama	00O9Z	1581	5QR1/5p1p/1b3qp1/p6k/P2P4/8/1P2rPPP/5RK1 w - - 7 32	g8h8 f6f2 f1f2 e2e1 f2f1 b6d4 g1h1 e1f1	backRankMate|deflection|endgame|fork|master|mate|mateIn4|pin|sacrifice|veryLong|mate coordenado|sacrifício de dama
+ajuste	sacrifício de dama	00O9a	877	1k3r2/q5r1/2Qp3p/N2Bp3/4P1p1/P7/1PP2PPP/R5K1 w - - 12 35	a5c4 a7f2 g1h1 f2f1 a1f1 f8f1	backRankMate|long|mate|mateIn3|middlegame|sacrifice|sacrifício de dama
+conferencia	sacrifício de dama	00Oim	1220	1r3rk1/q5pp/2R5/3P4/8/1p2NpPb/1P3P1P/2QR2K1 w - - 0 32	c1c4 a7e3 f2e3 f3f2	advancedPawn|advantage|middlegame|sacrifice|short|sacrifício de dama
+ajuste	sacrifício de dama	00Pr6	1394	r1b2rk1/p4ppp/2p5/6q1/2p3P1/3P1Q1P/PPP5/1K2RR2 b - - 0 17	c4d3 f3f7 f8f7 e1e8 f7f8 f1f8	kingsideAttack|long|mate|mateIn3|middlegame|sacrifice|mate coordenado|sacrifício de dama
+conferencia	sacrifício de dama	00TJN	1850	r3r1k1/pp3pB1/2q3pp/3R1b2/8/P4Q2/BP3PPP/1R4K1 b - - 0 23	f5b1 f3f7 g8f7 d5d7	attraction|doubleCheck|kingsideAttack|mate|mateIn2|middlegame|sacrifice|short|mate coordenado|sacrifício de dama
+ajuste	sacrifício de dama	00Tya	1095	r4rk1/6pp/1p1Bp3/p7/P1PP4/4nqP1/2QR3P/4R1K1 w - - 1 25	c2a2 f3f1 e1f1 f8f1	kingsideAttack|mate|mateIn2|middlegame|sacrifice|short|mate coordenado|sacrifício de dama
+conferencia	sacrifício de dama	00WUu	1493	r3k1nr/pp3ppp/1q2b3/8/1n1p4/6P1/PB1QPPBP/R3K1NR w KQkq - 0 13	b2d4 b6d4 d2d4 b4c2 e1f1 c2d4	attraction|crushing|fork|long|opening|sacrifice|sacrifício de dama|desesperado
+ajuste	sacrifício de dama	00YYk	2074	2kr2r1/1p1q3p/p1nb4/2p1p3/2N1R3/3P1QP1/PPP5/R1B3K1 b - - 4 22	d8f8 f3f8 g8f8 c4b6 c8c7 b6d7	advantage|fork|long|middlegame|sacrifice|sacrifício de dama|desesperado
+conferencia	sacrifício de dama	00aDl	1359	r5k1/1p3p2/2p1ppp1/3p4/2nP4/1QB2B1P/rPP2PP1/qNKR3R w - - 3 22	f3e2 a1b1 c1b1 a2a1	attraction|mate|mateIn2|middlegame|queensideAttack|sacrifice|short|mate coordenado|sacrifício de dama
+ajuste	sacrifício de dama	00he6	1740	2k5/pp3p2/5q2/2b1p1p1/4P1Pr/1nN2BK1/PPP3P1/R2Q4 w - - 3 23	c3d5 f6f4 d5f4 e5f4	mate|mateIn2|middlegame|sacrifice|short|mate coordenado|sacrifício de dama
+conferencia	sacrifício de dama	00j3i	1456	5rk1/R5p1/5q1p/8/3p4/1P4Q1/P3rPPP/5RK1 w - - 2 38	g3g4 f6f2 f1f2 e2e1 f2f1 e1f1	endgame|long|mate|mateIn3|sacrifice|mate coordenado|sacrifício de dama
+ajuste	sacrifício de dama	00ouE	1403	2r5/2r3k1/1p2pp1p/p2pQ1p1/3P4/4P1P1/PPq2P1R/KR6 w - - 0 30	e5e6 c2b1 a1b1 c7c1	attraction|endgame|mate|mateIn2|sacrifice|short|mate coordenado|sacrifício de dama
+conferencia	sacrifício de dama	00pER	1498	r2q1rk1/4N1bp/p2p2p1/2p3N1/Pp4P1/1Q5P/1P1n1P2/5RK1 b - - 0 21	g8h8 b3g8 f8g8 g5f7	kingsideAttack|mate|mateIn2|middlegame|sacrifice|short|smotheredMate|sacrifício de dama
+ajuste	sacrifício de dama	00rqm	1850	2r2r1k/3b3n/p6q/1p1nN3/7P/3P2Q1/PPP2P2/1K4RR b - - 0 30	d7f5 g3g8 f8g8 e5f7	cornerMate|kingsideAttack|mate|mateIn2|middlegame|sacrifice|short|mate coordenado|sacrifício de dama
+conferencia	sacrifício de dama	00rw0	1767	r2q3k/5Pb1/2n3Bp/3p2pP/pp1P2Q1/6B1/1PP5/6K1 b - - 0 39	g7d4 g4d4 c6d4 g3e5 d8f6 e5f6	exposedKing|fork|long|mate|mateIn3|middlegame|sacrifice|mate coordenado|sacrifício de dama
+ajuste	sacrifício de dama	00sKo	1627	5rk1/pR4bp/q2p4/3Ppn1p/4Q3/4B2P/5PP1/5RK1 w - - 1 24	b7a7 a6f1 g1f1 f5g3 f1e1 g3e4	advantage|attraction|long|middlegame|pin|sacrifice|sacrifício de dama|desesperado
+conferencia	sacrifício de dama	00vl5	961	5r2/p1k2qpp/2n5/2N1p3/2b5/2P1B3/PP1Q2PP/4R1K1 w - - 5 24	b2b3 f7f1 e1f1 f8f1	mate|mateIn2|middlegame|operaMate|sacrifice|short|mate coordenado|sacrifício de dama
+ajuste	sacrifício de dama	00wUm	1510	5rk1/pR1Q1ppp/4N3/3p1n2/8/7P/q1r2PP1/4R1K1 b - - 0 28	c2f2 d7f7 f8f7 b7b8 f7f8 b8f8	long|mate|mateIn3|middlegame|sacrifice|mate coordenado|sacrifício de dama
+conferencia	sacrifício de dama	018eM	2059	r3kb1r/1p1b1pp1/pq3p1p/3p4/3P4/2N2N2/PPP1QPPP/R3K2R b KQkq - 1 11	f8e7 e2e7 e8e7 c3d5 e7d6 d5b6	advantage|attraction|fork|long|middlegame|sacrifice|sacrifício de dama
+ajuste	sacrifício de dama	019uR	1885	8/4r2k/6p1/8/4qP1p/1P2pR1P/P3Q1PK/8 w - - 0 49	g2g4 e4f3 e2f3 e3e2 f3c3 e2e1q c3e1 e7e1	advancedPawn|crushing|endgame|promotion|sacrifice|veryLong|sacrifício de dama|simplificação
+conferencia	sacrifício de dama	01B5q	2171	r4rk1/1pp1np1p/p4Qp1/3P3P/P2Nq3/8/1B4R1/5B1K b - - 0 36	e7d5 f6g7 g8g7 d4f5 g7g8 f5h6	attraction|discoveredCheck|doubleCheck|long|mate|mateIn3|middlegame|pin|sacrifice|mate coordenado|sacrifício de dama
+ajuste	sacrifício de dama	01BeL	1680	8/5Q1R/pr5p/6p1/5p1k/q6P/2P2PPK/8 w - - 6 39	f7g7 a3g3 f2g3 f4g3 h2g1 b6b1	endgame|long|mate|mateIn3|sacrifice|mate coordenado|sacrifício de dama
+conferencia	sacrifício de dama	01EMd	1350	r6k/4q1pp/1n1pBp2/2p1nP2/1p2R2Q/1P5P/r5P1/2B1R1K1 b - - 6 31	b6d7 h4h7 h8h7 e4h4	attraction|kingsideAttack|mate|mateIn2|middlegame|pillsburysMate|sacrifice|short|mate coordenado|sacrifício de dama
+ajuste	sacrifício de dama	01FmQ	1718	3r2k1/2B3pp/1Q2Pp2/2b5/P3n3/5N2/2q2PPP/5RK1 w - - 4 32	e6e7 c2f2 f1f2 d8d1 f3e1 d1e1	long|mate|mateIn3|middlegame|pin|sacrifice|sacrifício de dama
+conferencia	sacrifício de dama	01Kz0	1165	4rr2/RQ4pk/2p2q1p/8/8/1P1P4/2P2PPP/5RK1 w - - 3 29	a7a6 f6f2 f1f2 e8e1 f2f1 e1f1	endgame|long|mate|mateIn3|sacrifice|mate coordenado|sacrifício de dama
+ajuste	sacrifício de dama	01Qdr	1583	6k1/pp4p1/7p/1PPp4/P2b2rq/5rN1/6PP/3QR2K w - - 0 30	d1f3 h4h2 h1h2 g4h4	attraction|endgame|mate|mateIn2|pillsburysMate|sacrifice|short|mate coordenado|sacrifício de dama
+conferencia	sacrifício de dama	01S2P	945	r4rk1/5qpp/p1p1p3/3pB3/6Q1/8/PPP2PPP/R3R1K1 w - - 4 18	e1e3 f7f2 g1h1 f2f1 a1f1 f8f1	backRankMate|fork|long|mate|mateIn3|middlegame|sacrifice|sacrifício de dama
+ajuste	sacrifício de dama	01TmZ	1314	r1b2rk1/1p2bppp/pqnp4/3Np3/2B1PP2/PN6/1PP2nPP/R1BQ1R1K w - - 5 13	h1g1 f2h3 g1h1 b6g1 f1g1 h3f2	discoveredCheck|doubleCheck|kingsideAttack|long|mate|mateIn3|opening|sacrifice|smotheredMate|sacrifício de dama
+conferencia	sacrifício de dama	01Y67	1628	3rr3/1p1q2pk/5b1p/p1pB1b1Q/2P5/KP1n4/P4P2/2B3RR b - - 9 33	b7b5 h5h6 g7h6 h1h6	mate|mateIn2|middlegame|operaMate|sacrifice|short|mate coordenado|sacrifício de dama
+ajuste	sacrifício de troca	001XA	1774	1qr2rk1/pb2bppp/8/8/2p1N3/P1Bn2P1/2Q2PBP/1R3RK1 b - - 3 23	b8c7 b1b7 c7b7 e4f6 e7f6 g2b7	crushing|discoveredAttack|long|master|middlegame|sacrifice|sacrifício de troca
+conferencia	sacrifício de troca	001xO	1806	k1r1b3/p1r1nppp/1p1qpn2/2Np4/1P1P4/PQRBPN2/5PPP/2R3K1 w - - 0 19	d3a6 b6c5 a6c8 c5c4	crushing|master|masterVsMaster|middlegame|sacrifice|short|sacrifício de troca
+ajuste	sacrifício de troca	00761	1343	3r2k1/1b3pbR/p2P2P1/3p2N1/2p5/2P2N2/PP6/2K5 b - - 0 28	f7g6 h7g7 g8g7 g5e6 g7g8 e6d8	attraction|crushing|endgame|exposedKing|fork|long|sacrifice|sacrifício de troca|simplificação
+conferencia	sacrifício de troca	00CXr	1931	r2k2nr/pp2qBb1/3p3p/Q5p1/3n1B2/2N2R2/PPP3P1/R5K1 b - - 1 18	b7b6 a5d5 d4f3 g2f3 a8c8 f4d6	advantage|long|middlegame|sacrifice|sacrifício de troca
+ajuste	sacrifício de troca	00OLF	1890	k1r5/n1p3p1/Q2pN3/P2Pp2p/q3Pp1P/2RK4/5PP1/8 w - - 4 36	e6c7 c8c7 c3c7 a4d1 d3c3 d1c1 c3b3 c1c7	crushing|endgame|sacrifice|skewer|veryLong|sacrifício de troca|simplificação
+conferencia	sacrifício de troca	00PUc	1460	3r3k/pp4bp/3Bn1p1/7n/8/8/PP3P1K/R4RN1 w - - 1 27	a1d1 d8d6 d1d6 g7e5 h2h1 e5d6	advantage|attraction|exposedKing|fork|long|middlegame|sacrifice|sacrifício de troca
+ajuste	sacrifício de troca	00eWz	1613	4r1k1/p5bp/1q4p1/2pPrp2/1pP2N2/6PP/P4QB1/1R3RK1 w - - 2 25	f4e6 e5e6 d5e6 g7d4	advantage|clearance|master|middlegame|pin|sacrifice|short|sacrifício de troca
+conferencia	sacrifício de troca	00sKJ	2330	8/1P2pk2/R7/N1b2pp1/8/3K2P1/1r4P1/8 b - - 2 40	c5d6 a6d6 e7d6 a5c6 b2b7 c6d8 f7f6 d8b7	crushing|endgame|fork|quietMove|sacrifice|veryLong|sacrifício de troca|simplificação
+ajuste	sacrifício de troca	00uDH	1302	2r5/3k1p2/5Pp1/PP1pP1P1/1K1B3P/5p2/8/8 w - - 1 45	d4c5 c8c5 b4c5 f3f2	advancedPawn|crushing|endgame|sacrifice|short|sacrifício de troca
+conferencia	sacrifício de troca	013U2	2199	r1b2k2/p2pbP2/1pn3pr/1P5p/2B5/P1B3N1/2P3PP/1K2R3 b - - 0 23	c6d8 e1e7 f8e7 c3b4 d7d6 b4d6	attraction|crushing|exposedKing|long|middlegame|sacrifice|sacrifício de troca
+ajuste	sacrifício de troca	0156a	1556	2k4r/ppp1q1p1/3b2p1/3Q4/1P2NPn1/P1P3N1/6P1/R1B2RKr w - - 5 21	g3h1 h8h1 g1h1 e7h4 h1g1 h4h2	attraction|kingsideAttack|long|mate|mateIn3|middlegame|sacrifice|mate apoiado|sacrifício de troca
+conferencia	sacrifício de troca	019PB	2177	5rk1/5p1p/1qp2p2/p2pb2Q/Pr6/1P5P/4R1P1/4RN1K b - - 2 32	b4b3 e2e5 f6e5 h5g5 g8h8 g5f6	advantage|long|middlegame|sacrifice|sacrifício de troca
+ajuste	sacrifício de troca	01Brx	2189	5rk1/p1r3b1/1p1pR3/3b1n1q/3PNp2/2P2N2/PP2BPQP/R6K w - - 5 23	e4f6 f8f6 e6f6 f5h4 f3h4 d5g2 h4g2 h5e2	advantage|kingsideAttack|middlegame|sacrifice|veryLong|sacrifício de troca
+conferencia	sacrifício de troca	01xVK	1499	2b2rk1/3pbppp/3r4/q7/2p5/6P1/PPQ1PPBP/R1B1K2R w KQ - 2 16	c1d2 d6d2 c2d2 e7b4 d2b4 a5b4	crushing|long|master|middlegame|pin|sacrifice|sacrifício de troca
+ajuste	sacrifício de troca	01xkD	1739	r3r3/2R2pkp/4p1p1/pR4P1/5P2/B1b5/P6P/5K2 b - - 4 28	a8c8 c7c3 c8c3 a3b2 g7f8 b2c3	attraction|crushing|endgame|long|pin|sacrifice|sacrifício de troca|desesperado|simplificação
+conferencia	sacrifício de troca	02HYo	1574	2rr2k1/pp3ppp/2n5/3p4/QP6/P3P3/1q2NPPP/2R2RK1 w - - 1 20	e2d4 c6d4 c1c8 d4e2 g1h1 d8c8	crushing|intermezzo|long|middlegame|sacrifice|sacrifício de troca
+ajuste	sacrifício de troca	02IwQ	1765	r1q2r1k/pppb2p1/2nb1n1p/4ppN1/4P3/1QP3P1/PP1N1PBP/R1B2RK1 w - - 2 13	g5f7 f8f7 b3f7 d7e6 f7f6 g7f6	advantage|long|middlegame|sacrifice|sacrifício de troca
+conferencia	sacrifício de troca	02JVU	1389	3k4/R7/8/1P2K1p1/1r2B3/2p3PP/8/8 w - - 2 45	a7b7 b4e4 e5e4 c3c2	advancedPawn|advantage|endgame|sacrifice|short|sacrifício de troca
+ajuste	sacrifício de troca	02Lda	2366	2k1r3/pp3p1p/2p5/q1b1B3/3nP3/2N3QP/PP3PP1/5K1R w - - 4 20	f1g1 e8e5 g3e5 d4f3 g2f3 c5f2 g1f2 a5e5	advantage|discoveredAttack|kingsideAttack|middlegame|sacrifice|veryLong|sacrifício de troca
+conferencia	sacrifício de troca	02MgP	1989	3r1rk1/p1q3pb/1p1b4/8/3B2PQ/2P2p1P/PP3P2/R3RNK1 w - - 1 28	f1g3 d6g3 h4g3 c7g3 f2g3 d8d4 c3d4 f3f2	advancedPawn|advantage|kingsideAttack|middlegame|sacrifice|veryLong|sacrifício de troca
+ajuste	sacrifício de troca	02Yfe	1457	2r5/1p4pp/p3p1k1/n1N5/P7/4P3/1P2K1PP/2R5 w - - 7 26	e2d2 c8c5 c1c5 a5b3 d2c3 b3c5	attraction|crushing|endgame|fork|long|sacrifice|sacrifício de troca|simplificação
+conferencia	sacrifício de troca	02iyq	1604	4r1k1/pp3p1p/q1p2Np1/3nP1Q1/8/1P1P3P/P3R1P1/7K b - - 1 28	d5f6 e5f6 e8e2 g5h6 e2e1 h1h2 e1h1 h2h1 c6c5 h6g7	endgame|mate|mateIn5|sacrifice|veryLong|mate apoiado|sacrifício de troca
+ajuste	sacrifício de troca	033Z0	1826	2rbBR2/pk6/bp2p3/3pP3/8/2P1B3/PP4PP/6K1 w - - 8 28	e8f7 d8g5 f8c8 g5e3 g1h1 b7c8	advantage|endgame|long|master|sacrifice|sacrifício de troca
+conferencia	sacrifício de troca	03McI	1856	rn2k1qr/p3b1p1/2p1bnQp/1p2N3/3P4/1P6/P1P2PPP/R1B1R1K1 b kq - 5 15	e6f7 e5f7 g8f7 e1e7 e8e7 c1a3 e7d8 g6f7	attackingF2F7|attraction|crushing|deflection|discoveredAttack|exposedKing|middlegame|pin|sacrifice|veryLong|sacrifício de troca
+ajuste	sacrifício de troca	03Qdr	1277	r6r/1p1kbpp1/6p1/p1pp4/6P1/P2P3P/1PP2PK1/R1B1R3 b - - 3 19	h8h4 e1e7 d7e7 c1g5 e7d7 g5h4	attraction|crushing|endgame|exposedKing|fork|long|sacrifice|sacrifício de troca|simplificação
+conferencia	sacrifício de troca	03YFB	1680	1k1r3r/p1p1q3/QPn1p3/4P1pp/3Ppp2/2P5/2PK1PPP/RR6 b - - 0 22	c7b6 b1b6 a7b6 a6a8 b8c7 a1a7 c6a7 a8a7 c7c6 a7e7	crushing|fork|middlegame|sacrifice|skewer|veryLong|sacrifício de troca
+ajuste	sacrifício de troca	03ctM	1570	6r1/pp2bk1p/4bp2/2p5/5p2/2P2N2/PPB2P1P/1K2R3 b - - 3 28	h7h6 e1e6 f7e6 c2b3 c5c4 b3c4	advantage|attraction|endgame|long|sacrifice|sacrifício de troca
+conferencia	sacrifício de troca	03fz5	1925	8/p1bqr1kp/3N1pp1/2PB4/3Q1P1P/6Pb/P1R4K/8 w - - 0 40	d6e4 e7e4 d4e4 h3f5 e4c4 f5c2 c4c2 d7d5	advantage|middlegame|sacrifice|skewer|veryLong|sacrifício de troca|simplificação
+ajuste	sacrifício de troca	03lLX	1006	r3k2r/pp3pp1/2ppq3/4p3/3bP3/P1NP1QP1/1PP3PN/2R2R1K w kq - 0 22	c3e2 h8h2 h1h2 e6h6 f3h5 h6h5	attraction|kingsideAttack|long|mate|mateIn3|middlegame|sacrifice|mate coordenado|sacrifício de troca
+conferencia	sacrifício de troca	03lc6	1623	2r2rk1/p3p2p/1pq3pP/8/1P3P2/2bPQP2/2R1P1K1/4R3 b - - 0 30	c6d7 c2c3 c8c3 e3e5 f8f6 e5c3	advantage|attraction|long|master|middlegame|sacrifice|sacrifício de troca
+ajuste	sacrifício de troca	042sX	2299	2rr1k2/6pp/1p2Qn2/p1b2Rq1/P7/2P3B1/1P3PPP/4R1K1 b - - 2 27	g5g6 f5c5 b6c5 g3d6 d8d6 e6d6 f8g8 d6e6 g6f7 e6c8	crushing|fork|middlegame|sacrifice|veryLong|sacrifício de troca
+conferencia	sacrifício de troca	04Rat	1586	3q2k1/5Rp1/pn2pbQp/1p1p4/3P4/7P/2r2PP1/4R1K1 b - - 0 28	c2c6 f7f6 d8f6 g6e8 g8h7 e8c6	advantage|clearance|fork|long|middlegame|pin|sacrifice|sacrifício de troca
+ajuste	desesperado	0054a	1459	r1b2rk1/ppq2ppp/8/4b2Q/4R3/3B4/PP3PPP/R1B3K1 b - - 1 15	g7g6 h5e5 c7e5 e4e5	advantage|middlegame|short|desesperado
+conferencia	desesperado	00BCa	1372	1r6/p2kp1P1/3p4/2pP4/2P2B2/pN6/5PK1/8 b - - 1 41	a3a2 b3c5 d6c5 f4b8 a2a1q g7g8q	advancedPawn|crushing|endgame|long|master|promotion|desesperado
+ajuste	desesperado	00FAe	1657	5Rbk/6pp/8/p3P3/Pp1pq3/8/1P4PP/3Q2K1 w - - 1 35	d1b3 e4e1 f8f1 e1f1 g1f1 g8b3	crushing|endgame|long|desesperado|simplificação
+conferencia	desesperado	00Nqd	1755	8/p7/5P2/PP1bp3/4N3/K2p4/2k5/8 b - - 0 48	d3d2 e4d2 c2d2 b5b6 a7b6 a5b6	crushing|endgame|long|sacrifice|desesperado
+ajuste	desesperado	00VoA	1409	r3r1k1/2pqbppp/ppn2n2/3p4/NP1P2b1/P3P1P1/1BQ1NPBP/2R1K2R b K - 1 14	g4f5 c2c6 d7c6 c1c6	advantage|middlegame|short|desesperado
+conferencia	desesperado	00gsT	1454	1r3rk1/p4pp1/4p2p/1Q2Pn2/1b1P4/4BN2/q4PPP/2R2RK1 w - - 1 19	c1a1 a2a1 f1a1 b8b5	crushing|middlegame|short|desesperado
+ajuste	desesperado	00rwh	1581	5k2/2p5/r1PpQp2/1pN1p1b1/1P2P1p1/r5Pq/5P2/R2R2K1 w - - 2 37	c5a6 a3g3 f2g3 g5e3	balestraMate|kingsideAttack|mate|mateIn2|middlegame|sacrifice|short|mate coordenado|desesperado
+conferencia	desesperado	00uzT	1471	5rk1/3nppbp/1rpp2p1/p1q5/P3PP2/1PNQ4/2PB2PP/3R1RK1 w - - 1 20	d2e3 c5c3 d3c3 g7c3 e3b6 d7b6	advantage|long|middlegame|desesperado
+ajuste	desesperado	00yjj	1443	4r1rk/2pq3p/R7/1p3p2/5P2/1PP4P/1P2pQN1/4R1K1 w - - 5 33	e1e2 d7d1 f2f1 d1e2 f1e2 e8e2	crushing|long|middlegame|desesperado
+conferencia	desesperado	013zx	1753	1r1q1rk1/1b2bppp/p7/1p1ppP2/3pP1Q1/P2P2P1/BPP4P/R1B2RK1 b - - 1 16	d5e4 c1h6 e7f6 h6g7 f6g7 f5f6 d8f6 f1f6	crushing|middlegame|pin|sacrifice|veryLong|desesperado
+ajuste	desesperado	014eN	2092	r5k1/1pp3pp/2np3q/p3p3/6n1/1P2PNN1/PBP2PBr/R2Q2K1 w - - 4 19	f3h2 h6h2 g1f1 g4e3 f2e3 a8f8	advantage|kingsideAttack|long|middlegame|desesperado
+conferencia	desesperado	0155R	1376	4r1k1/pp2qp2/3p2pB/2nP4/P1P5/2P2R2/5QPP/4rRK1 w - - 7 24	f3f7 e1f1 g1f1 e7f7 f2f7 g8f7	crushing|intermezzo|long|middlegame|desesperado|simplificação
+ajuste	desesperado	017zX	1418	5rqk/1p4p1/B1n3Qp/3p4/8/2P2P2/P6P/6RK b - - 0 29	f8f6 g6f6 g7f6 g1g8 h8g8 a6b7	crushing|discoveredAttack|endgame|long|master|desesperado
+conferencia	desesperado	01FHB	1481	4k2r/r2p1pp1/p3p2p/1P2q3/Q2bP3/5B2/P2R1PPP/3R2K1 b k - 0 20	a6b5 a4d4 e5d4 d2d4	advantage|master|middlegame|short|desesperado
+ajuste	desesperado	01Jto	1180	r1bqr1k1/1p3ppp/p5n1/8/4Q3/4N3/PP2BPPP/R4RK1 w - - 2 18	f1d1 d8d1 a1d1 e8e4 d1d8 g6f8	advantage|long|master|middlegame|desesperado
+conferencia	desesperado	01KDp	1155	r2qk2r/pp1n1ppp/3bp3/1bppN3/4PP2/1P1P4/PBPN2PP/R2QK2R b KQkq - 0 11	f7f6 d1h5 g7g6 e5g6 h7g6 h5h8	crushing|long|middlegame|desesperado
+ajuste	desesperado	01MQ3	913	2r5/1Rb1k3/p3p2p/B5p1/2r1p3/6PP/3R1P2/6K1 b - - 0 37	c8b8 b7c7 c4c7 a5c7	advantage|endgame|short|desesperado
+conferencia	desesperado	01SJ3	1506	r3k2r/ppq2ppp/2p1pn2/4b1B1/7P/3Q2N1/PPP2PP1/2KRR3 b kq - 1 14	a8d8 d3d8 c7d8 d1d8 e8d8 e1e5	advantage|long|middlegame|desesperado
+ajuste	desesperado	01UsT	1969	r3r1k1/pp2qp1p/3b2p1/3p4/3P2n1/1PN5/PBP1BPPP/R2QK2R w KQ - 6 15	h2h3 g4f2 e1f2 e7e3 f2f1 d6g3	advantage|attackingF2F7|attraction|defensiveMove|long|middlegame|sacrifice|desesperado
+conferencia	desesperado	01Ykx	1400	2r5/1b3pk1/2qBp1pp/4P3/1P3P2/P7/3Q2PP/4R1K1 w - - 2 43	e1c1 c6c1 d2c1 c8c1	crushing|endgame|master|masterVsMaster|short|desesperado|simplificação
+ajuste	desesperado	01Z4Y	1900	2r2rk1/3b1p1p/3p3P/p2Np1q1/1p2Q3/8/PPP5/1K1R3R b - - 1 23	d7f5 e4f5 g5f5 d5e7 g8h8 e7f5	attraction|crushing|fork|long|middlegame|sacrifice|sacrifício de dama|desesperado
+conferencia	desesperado	01dLk	1525	r2qr1k1/pbp2ppp/1pn2n2/8/3PN3/5NP1/PP2QPBP/R3R1K1 b - - 2 13	c6d4 e4f6 g7f6 e2e8 d8e8 e1e8 a8e8 f3d4	crushing|discoveredAttack|kingsideAttack|middlegame|veryLong|desesperado
+ajuste	desesperado	01iU9	1364	5q1k/pbb5/1p2BnQ1/2p1p3/4P3/8/PPPN1P2/6RK w - - 3 40	g6g8 f6g8 g1g8 f8g8 e6g8 h8g8	crushing|long|middlegame|sacrifício de dama|desesperado|simplificação
+conferencia	desesperado	01l8L	1008	3r2rk/1pq2pp1/p2pbR1p/8/8/3B4/PPPQ1PPP/3R2K1 b - - 1 24	c7e7 f6h6 g7h6 d2h6	kingsideAttack|mate|mateIn2|middlegame|sacrifice|short|mate coordenado|desesperado
+ajuste	desesperado	01m5k	1334	4r1k1/pp2rp1p/5Rp1/1q6/8/1P4Q1/P4PPP/5RK1 w - - 1 22	a2a4 b5f1 g1f1 e7e1	attraction|endgame|mate|mateIn2|sacrifice|short|mate coordenado|sacrifício de dama|desesperado
+conferencia	desesperado	0253Z	1617	r2q1rk1/4p1bp/1p4p1/pB1pn3/P3n3/2P1N3/1PQ2PPP/R1BR2K1 b - - 3 17	f8f2 c2e4 d5e4 d1d8 a8d8 g1f2	advantage|long|middlegame|desesperado
+ajuste	desesperado	025Zb	1622	4r1k1/6p1/4Rp2/Pp1P1q2/8/4BKQ1/6PP/8 w - - 7 36	g3f4 f5d5 f4e4 d5e6 e4e6 e8e6	advantage|endgame|fork|long|desesperado|simplificação
+conferencia	desesperado	027oG	1592	2r5/4Qrkp/2p3p1/5p2/P1RP1q2/7P/6P1/2R3K1 w - - 2 32	d4d5 f4c1 c4c1 f7e7	crushing|endgame|short|desesperado|simplificação
+ajuste	simplificação	0050w	1104	5rk1/1p2p1rp/p2p4/2pPb2R/2P1P3/1P1BKP1R/8/8 b - - 4 30	g7g3 h3g3 e5g3 h5g5 g8f7 g5g3	crushing|endgame|fork|long|simplificação
+conferencia	simplificação	008EC	2387	6k1/4rpp1/p6p/7P/q1pP1R2/2Pb2Q1/P4RP1/6K1 w - - 9 31	f4f7 e7f7 g3b8 g8h7 f2f7 a4d1 g1f2 d1f1 f2g3 f1f7	advantage|endgame|skewer|veryLong|simplificação
+ajuste	simplificação	00DII	1637	2rr2k1/p5p1/1p5p/2pP1p1P/2q5/P4QR1/5PP1/4R1K1 b - - 3 31	c4d5 e1e8 g8f7 f3d5 d8d5 e8c8	advantage|endgame|intermezzo|long|simplificação
+conferencia	simplificação	00LH7	1564	6k1/6Bp/6pP/3q1p2/p2PnQ2/2r5/P5PK/4R3 b - - 1 39	d5d6 e1e4 d6f4 e4f4	crushing|endgame|short|simplificação
+ajuste	simplificação	00LUV	1504	5r2/6k1/p3p2p/1p2P3/1P1p2R1/3Q3P/3r1qPK/8 b - - 1 31	g7h8 d3g6 f2g2 g4g2 d2g2 g6g2	crushing|endgame|long|simplificação
+conferencia	simplificação	00Lt1	1688	r4k2/pp3p2/2pNR2p/5Qp1/1P3n2/3P4/P1PK1qPP/8 w - - 6 31	d2c3 f4d5 c3b3 f2f5 d6f5 f7e6	advantage|discoveredAttack|endgame|long|simplificação
+ajuste	simplificação	00Rmm	1415	2rr2k1/5ppp/p7/1p1nP3/1B1P1PP1/PK5P/4R3/3R4 w - - 4 30	e2c2 c8c2 b3c2 d5e3 c2d3 e3d1	advantage|attraction|endgame|fork|long|simplificação
+conferencia	simplificação	00ZDZ	1702	8/pp4k1/2p3p1/3nRr2/3P1Pp1/2P3K1/PP6/5R2 w - - 3 36	g3g4 f5e5 d4e5 d5e3 g4f3 e3f1	advantage|endgame|fork|long|simplificação
+ajuste	simplificação	00d4c	1622	3r3k/p1p3p1/1p3q1p/4b3/2P1p3/1P2B1P1/P3QPKP/1R6 w - - 0 29	b1d1 f6f3 e2f3 e4f3 g2f3 d8d1	advantage|endgame|long|master|simplificação
+conferencia	simplificação	00fky	1896	5rk1/ppqb1p1p/2p2Bp1/3p4/8/2P2Q2/PP3PPP/4R1K1 b - - 0 19	f8e8 e1e8 d7e8 f3e3 c7d6 e3e8	advantage|endgame|kingsideAttack|long|simplificação
+ajuste	simplificação	00hbV	1043	8/pk1r1bR1/1p6/8/2P2N2/1P6/1K6/8 b - - 21 60	f7e6 f4e6 d7g7 e6g7	crushing|endgame|hangingPiece|master|short|simplificação
+conferencia	simplificação	00ldC	1821	3r1r2/pp3pk1/2p1pRp1/6Qp/2P5/P7/1q4PP/5R1K b - - 1 31	d8d2 f6g6 f7g6 g5e7 g7h6 e7f8 b2g7 f8f4 h6h7 f4d2	advantage|clearance|deflection|endgame|fork|sacrifice|veryLong|simplificação
+ajuste	simplificação	00ogc	872	1r4k1/5p2/4p1pp/3p4/3P4/q1P3P1/PrRQRP1P/6K1 b - - 11 27	a3a2 c2b2 b8b2 d2b2	crushing|endgame|short|simplificação
+conferencia	simplificação	00sTO	1332	4rk2/pp3pRp/3p1P2/2pP3q/2P4r/6Q1/PP3P1P/7K b - - 2 28	h5d1 h1g2 d1g4 g7g4 h4g4 g3g4	crushing|endgame|long|simplificação
+ajuste	simplificação	00urx	1751	8/4r1k1/2P2R1p/4qQp1/3p4/7P/6PK/8 w - - 5 43	h2g1 e5f6 f5f6 g7f6	crushing|endgame|master|short|simplificação
+conferencia	simplificação	012kM	1660	5r2/1pp4k/p1n1p2p/3p2p1/3P2P1/2P2q2/PP1Q1P2/1K3R1R w - - 5 31	d2g5 f3d3 b1c1 d3f1 h1f1 h6g5	crushing|endgame|long|simplificação
+ajuste	simplificação	016b0	1994	r5k1/p2Q1pp1/1p2P1rp/2p5/P1Pp4/5q2/1P3P1P/3RRK2 b - - 0 31	g6g2 d7f7 f3f7 e6f7 g8f7 f1g2	advancedPawn|advantage|endgame|kingsideAttack|long|simplificação
+conferencia	simplificação	016vg	1968	4r1k1/2R3p1/p3r2p/1p2p3/1q3P2/1P4P1/P3Q2P/4R1K1 w - - 0 31	f4e5 e6e5 e2e5 e8e5 e1e5 b4d4 g1f1 d4e5	attraction|crushing|endgame|fork|veryLong|simplificação
+ajuste	simplificação	01A3W	1048	4r3/pp5p/5k2/2p1r3/3p4/PP1P4/3KR2P/5R2 b - - 1 31	f6e6 e2e5 e6e5 f1e1 e5d6 e1e8	attraction|crushing|endgame|exposedKing|long|rookEndgame|skewer|simplificação
+conferencia	simplificação	01Amq	1720	4r1k1/4Pp2/pQ3b1p/6pP/2p5/P4P2/5BPK/3q4 b - - 2 31	d1a4 b6f6 c4c3 f2d4 a4d4 f6d4	crushing|endgame|hangingPiece|long|simplificação
+ajuste	simplificação	01Cq8	1199	r2r1k2/5p1p/p4p2/1pP1p3/3Nb3/P3P3/1P3PPP/2RR2K1 w - - 0 20	d4b3 d8d1 c1d1 e4c2 d1d6 c2b3	advantage|endgame|fork|long|master|simplificação
+conferencia	simplificação	01DJq	1161	4R3/6p1/5bk1/N6p/8/1P6/6PP/3r1K2 w - - 1 45	e8e1 d1e1 f1e1 f6c3 e1d1 c3a5	attraction|crushing|endgame|fork|long|simplificação
+ajuste	simplificação	01Dsr	1225	7k/rB2n1pp/5q2/1Q6/p6P/6P1/6PK/8 b - - 1 38	a4a3 b5e8 e7g8 b7d5 f6f7 d5f7 a7f7 e8f7	crushing|endgame|veryLong|simplificação
+conferencia	simplificação	01GwB	1178	1r1b1r2/3P2pk/7p/4R3/P6P/4RpP1/5P2/6K1 b - - 3 44	b8b7 e5e8 f8g8 e8g8 h7g8 e3e8 g8f7 e8d8	advantage|attraction|endgame|fork|veryLong|simplificação
+ajuste	simplificação	01MpA	1730	6k1/5p1p/1r3p2/8/3P4/6P1/p4P1P/RrR1N1K1 w - - 3 31	e1d3 b1a1 c1a1 b6b1 g1g2 b1a1	attraction|clearance|crushing|endgame|long|simplificação
+conferencia	simplificação	01TRg	1489	4k3/6R1/4B1K1/1r4p1/6P1/8/3b4/8 b - - 15 45	d2c3 e6d7 e8d8 d7b5 c3g7 g6g7	crushing|endgame|fork|long|simplificação
+ajuste	simplificação	01Vmt	1931	6k1/3p1p1p/2n1p1p1/3q4/4N3/r3PP2/2Q1K1PP/1R6 b - - 2 22	g8g7 c2b2 c6d4 b2d4 d5d4 e3d4	advantage|endgame|fork|long|simplificação
+ajuste	mate apoiado	000hf	1386	r1bqk2r/pp1nbNp1/2p1p2p/8/2BP4/1PN3P1/P3QP1P/3R1RK1 b kq - 0 19	e8f7 e2e6 f7f8 e6f7	mate|mateIn2|middlegame|short|mate apoiado
+conferencia	mate apoiado	000rZ	697	2kr1b1r/p1p2pp1/2pqb3/7p/3N2n1/2NPB3/PPP2PPP/R2Q1RK1 w - - 2 13	d4e6 d6h2	kingsideAttack|mate|mateIn1|oneMove|opening|mate apoiado
+ajuste	mate apoiado	002HE	1134	1qr2rk1/1p1p1ppp/pB2p1n1/7n/2P1P3/1Q2NP1P/PP2B1Pb/3R1RK1 w - - 1 20	g1f2 b8g3	master|mate|mateIn1|middlegame|oneMove|mate apoiado
+conferencia	mate apoiado	003AX	1033	2r2rk1/5ppp/bq2p3/p1ppP1N1/Pb1P2P1/1P2P2P/2QN4/2R1K2R b K - 1 18	c5d4 c2h7	kingsideAttack|mate|mateIn1|middlegame|oneMove|mate apoiado
+ajuste	mate apoiado	0048x	1521	6k1/7p/4p1p1/QP2Pp2/P1pq4/5bRK/7r/6R1 w - - 0 39	h3h2 d4h4 g3h3 h4f2 g1g2 f2g2	endgame|exposedKing|long|mate|mateIn3|mate apoiado
+conferencia	mate apoiado	005Bm	1284	4rk2/p1q5/1p3Q1b/8/1p5N/2P1p3/P3P3/2K5 b - - 0 43	c7f7 h4g6 f8g8 f6h8	endgame|mate|mateIn2|pin|short|mate apoiado
+ajuste	mate apoiado	005nD	1089	3rk2r/2qn1pp1/p1Q1R3/3n3p/8/8/PP4PP/5R1K b k - 0 23	f7e6 c6e6 d5e7 e6f7	fork|mate|mateIn2|middlegame|short|mate apoiado
+conferencia	mate apoiado	006pe	1612	r4r2/2q1NN2/4bQpk/2n4p/pp5P/8/1PP2PP1/2KR3R b - - 0 28	e6f7 e7f5 h6h7 f6g7	master|mate|mateIn2|middlegame|pin|short|mate apoiado
+ajuste	mate apoiado	007en	1862	rn3rk1/4pp1p/3p2pB/2q4P/3bP1b1/Pp2Q3/1P2B3/1K1R2NR w - - 0 20	e3d4 c5c2 b1a1 a8a3 b2a3 c2a2	long|mate|mateIn3|middlegame|queensideAttack|sacrifice|mate apoiado
+conferencia	mate apoiado	0082f	900	r4rk1/2q2ppp/3pp3/4Pb1N/pp6/1B4Q1/PPP3PP/1K1RR3 b - - 0 21	a4b3 g3g7	kingsideAttack|mate|mateIn1|middlegame|oneMove|mate apoiado
+ajuste	mate apoiado	008cl	773	r3k2r/ppp2p1p/2n1pp2/7q/2PN2b1/2BP1Pb1/PP2B1P1/R2Q1RK1 w kq - 1 16	f3g4 h5h2	mate|mateIn1|middlegame|oneMove|mate apoiado
+conferencia	mate apoiado	009BH	1400	3r2k1/6p1/4Q3/4B3/1p3P2/4PKP1/3q4/8 b - - 17 51	g8h8 e6h6 h8g8 h6g7	endgame|mate|mateIn2|pin|short|mate apoiado
+ajuste	mate apoiado	009oc	1167	5Q2/pbp3np/1p1pB1pk/1P6/P3q2P/6K1/8/8 b - - 1 32	e4e6 f8f4 g6g5 f4g5	endgame|mate|mateIn2|short|mate apoiado
+conferencia	mate apoiado	00AfZ	1076	2r3kR/Q7/5q2/1brpN3/5Pp1/4P1P1/6K1/1B6 b - - 2 43	f6h8 a7f7	master|mate|mateIn1|middlegame|oneMove|mate apoiado
+ajuste	mate apoiado	00CtS	993	Q5k1/5q2/p2p4/b1p1pr2/P7/6P1/4KP1R/8 b - - 3 38	g8g7 a8h8 g7g6 h8h6	endgame|mate|mateIn2|short|swallowstailMate|mate apoiado
+conferencia	mate apoiado	00EDa	765	r1bk3r/ppp1np1p/3p2pP/1N2P1q1/2BP1n2/8/PPP3P1/R1BQ2KR w - - 1 14	e5d6 g5g2	kingsideAttack|mate|mateIn1|oneMove|opening|mate apoiado
+ajuste	mate apoiado	00GuD	1109	1n5k/4r1p1/p2q1rPp/1ppB4/8/3P4/PPP1RPQ1/2K4R b - - 4 25	e7e2 h1h6 g7h6 g6g7 h8h7 g7g8q	advancedPawn|kingsideAttack|long|mate|mateIn3|middlegame|promotion|sacrifice|mate apoiado
+conferencia	mate apoiado	00H1C	1258	r3r3/1kpRnqpp/p4p2/Qp2P2P/1N6/4Pb2/PPP3P1/2K2R2 b - - 0 22	e7c6 a5c7	mate|mateIn1|middlegame|oneMove|swallowstailMate|mate apoiado
+ajuste	mate apoiado	00HnR	836	q5kr/p4p2/3Bb1p1/4p2p/5n2/2P5/P1Q2PPP/3R1RK1 w - - 4 21	d6e5 a8g2	master|mate|mateIn1|middlegame|oneMove|mate apoiado
+conferencia	mate apoiado	00HoG	1465	5r1k/5r2/2b2RQp/1p1p2p1/1q4P1/8/8/1B3R1K b - - 0 36	f7f6 g6h7	mate|mateIn1|middlegame|oneMove|mate apoiado
+ajuste	mate apoiado	00Hut	1179	r4rk1/4p1bp/3p2p1/q1pP1P2/4QP2/4B3/1p5P/1BKR3R w - - 0 22	c1c2 a5c3	mate|mateIn1|middlegame|oneMove|mate apoiado
+conferencia	mate apoiado	00KYU	1289	3r4/p2n2kp/1p2Bpp1/2r2N2/4q3/6QP/P5P1/5R1K b - - 1 40	g7f8 g3d6 f8e8 d6e7	mate|mateIn2|middlegame|short|mate apoiado
+ajuste	mate apoiado	00KgR	819	5r1k/1pq3p1/2p2P1p/3pPQ2/1p1P4/7P/1rB4K/5R2 b - - 1 35	f8f6 f5h7	endgame|mate|mateIn1|oneMove|mate apoiado
+conferencia	mate apoiado	00LPw	1202	1rb4r/pp1nb1pp/5nk1/3Np3/2q1P3/2N2Q2/PPP2PPP/R1B1K2R b KQ - 4 12	f6d5 f3f5	mate|mateIn1|middlegame|oneMove|mate apoiado
+ajuste	mate apoiado	00MYL	1103	1R6/3k1Q2/p2b1p2/2r1p3/3n4/P6P/5PP1/4qBK1 b - - 1 40	d7c6 f7b7	mate|mateIn1|middlegame|oneMove|mate apoiado
+conferencia	mate apoiado	00NEO	2029	4qr2/pR1b2pk/5p1p/4pPP1/3bB3/3P3Q/P1r4P/4BR1K b - - 0 24	d7c6 h3h6 h7g8 h6g7	mate|mateIn2|middlegame|pin|short|mate apoiado
+ajuste	mate apoiado	00NHK	1675	r1b2rk1/1p2b1p1/pqn1p1P1/3pP3/1P1P4/P1N1P3/6P1/R2QK2R b KQ - 0 17	c6e5 h1h8 g8h8 d1h5 h8g8 h5h7	attraction|fork|long|mate|mateIn3|middlegame|sacrifice|mate apoiado
+conferencia	mate apoiado	00NUS	1244	4rk2/pbp2pp1/1p1b4/3P1q2/QPBPN3/1KP2P2/P5r1/R3R3 w - - 0 25	e4d6 f5c2 b3a3 c2b2	mate|mateIn2|middlegame|short|mate apoiado
+ajuste	mate apoiado	00QZ3	1241	r1bq3r/ppppnkpp/2n5/b5N1/4P3/B1P5/P4PPP/RN1QK2R b KQ - 1 9	f7f8 d1f3 f8e8 f3f7	mate|mateIn2|opening|short|mate apoiado
+conferencia	mate apoiado	00SfT	1118	r4rk1/pb2ppb1/1q6/6PQ/8/2NP1N2/PPnK1PP1/R6R b - - 1 16	c2a1 h5h7	mate|mateIn1|middlegame|oneMove|mate apoiado
+ajuste	mate apoiado	00Sz9	1005	1r4k1/p4ppp/4p3/p5n1/4P3/1P1N1PPq/QB3b1P/R5K1 w - - 0 30	d3f2 g5f3 g1h1 h3h2	kingsideAttack|mate|mateIn2|middlegame|short|mate apoiado
+conferencia	mate apoiado	00Ueq	1778	r1b2rk1/pp4b1/n1pqp1Q1/4p3/2P2PP1/P2B4/1P6/R1B1K2R b KQ - 1 19	f8f6 h1h8 g8h8 g6h7	attraction|kingsideAttack|master|mate|mateIn2|middlegame|pin|sacrifice|short|mate apoiado
+ajuste	mate coordenado	000Zo	1350	4r3/1k6/pp3r2/1b2P2p/3R1p2/P1R2P2/1P4PP/6K1 w - - 0 35	e5f6 e8e1 g1f2 e1f1	endgame|mate|mateIn2|operaMate|short|mate coordenado
+conferencia	mate coordenado	001cr	1559	8/3B2pp/p5k1/2p3P1/1p1p1K2/8/1P6/8 b - - 0 38	c5c4 d7e8	bishopEndgame|endgame|mate|mateIn1|oneMove|mate coordenado
+ajuste	mate coordenado	001wR	1163	6nr/pp3p1p/k1p5/8/1QN5/2P1P3/4KPqP/8 b - - 5 26	b7b5 b4a5 a6b7 c4d6 b7b8 a5d8	endgame|long|mate|mateIn3|mate coordenado
+conferencia	mate coordenado	002Q2	868	7k/p4R1p/3p3r/2pN1n2/2PbBBb1/3P2P1/P3r3/5R1K w - - 1 28	f4h6 f5g3	cornerMate|mate|mateIn1|middlegame|oneMove|mate coordenado
+ajuste	mate coordenado	002vV	548	8/6k1/2R4p/5p1P/5P1K/6P1/8/r7 w - - 2 58	c6b6 a1h1	endgame|master|mate|mateIn1|oneMove|rookEndgame|mate coordenado
+conferencia	mate coordenado	003IX	1706	8/3pk3/R7/1R2Pp1p/2PPnKr1/8/8/8 w - - 4 43	f4f5 e4g3	endgame|mate|mateIn1|oneMove|mate coordenado
+ajuste	mate coordenado	004JD	1306	3r4/R7/2p5/p1P2p2/1p4k1/nP6/P2KNP2/8 w - - 3 41	d2e3 a3c2	cornerMate|endgame|mate|mateIn1|oneMove|mate coordenado
+conferencia	mate coordenado	005wy	1983	1r6/pp2kpp1/2n1p1n1/3p2PQ/5P2/2PqP3/PP1N4/2KR3R w - - 3 27	h5h7 c6b4 c3b4 b8c8 d2c4 c8c4	long|mate|mateIn3|middlegame|queensideAttack|sacrifice|mate coordenado
+ajuste	mate coordenado	006HV	1132	1r6/5k2/2p1pNp1/p5Pp/1pQ1P2P/2P4R/KP3P2/3q4 w - - 4 31	c4c6 b4b3 a2a3 d1a1	endgame|mate|mateIn2|short|mate coordenado
+conferencia	mate coordenado	007ku	1681	r1bq3Q/1np2kp1/p5B1/1p1Pp3/1Pn2BP1/2b2P2/P3K3/R4N2 b - - 5 35	f7g6 h8h5 g6f6 f4g5	mate|mateIn2|middlegame|short|mate coordenado
+ajuste	mate coordenado	009IO	1134	3rk3/5p1r/p2Np1p1/3bP3/P2n4/8/1P3RPP/5RK1 b - - 4 25	e8e7 f2f7 h7f7 f1f7	hookMate|mate|mateIn2|middlegame|short|mate coordenado
+conferencia	mate coordenado	009J1	1216	rn2k2r/pp2bp1p/2p1pNp1/6B1/5P2/7P/PPP4P/2K1RR2 b - - 3 17	e8f8 g5h6	mate|mateIn1|middlegame|oneMove|mate coordenado
+ajuste	mate coordenado	009wR	1227	1R2R3/p7/1p1k3p/1Pb5/P5p1/6P1/5rKP/8 w - - 6 41	g2h1 f2f1 h1g2 f1g1	endgame|mate|mateIn2|operaMate|short|mate coordenado
+conferencia	mate coordenado	00CWE	1496	3r4/1p4p1/2pBkbBp/p1P5/3rp3/P7/1PK2P2/4R3 b - - 1 31	e6d5 g6f7	endgame|mate|mateIn1|oneMove|mate coordenado
+ajuste	mate coordenado	00Cfq	591	6k1/ppR2pp1/4p1p1/4P1N1/3r2P1/1P4K1/P6r/8 b - - 5 30	h2e2 c7c8 d4d8 c8d8	endgame|mate|mateIn2|short|mate coordenado
+conferencia	mate coordenado	00EWi	836	8/8/1R3pkp/1pP5/1P3PKP/r7/8/8 w - - 2 48	b6b5 f6f5	endgame|mate|mateIn1|oneMove|rookEndgame|mate coordenado
+ajuste	mate coordenado	00FH6	1014	r6r/1q2bpk1/7p/p1p1pPpn/Pp2P1nP/1P1B1N2/2P3P1/2BRR1QK w - - 7 30	c1b2 h5g3	mate|mateIn1|middlegame|oneMove|mate coordenado
+conferencia	mate coordenado	00FND	1915	8/1P6/8/7p/3P4/3k1p1P/4p3/3K4 w - - 0 49	d1e1 d3e3 h3h4 f3f2	advancedPawn|endgame|mate|mateIn2|pawnEndgame|short|mate coordenado
+ajuste	mate coordenado	00GY4	1156	3k2r1/pR5R/3r4/4p1q1/7Q/3Pn1PP/PP5K/8 b - - 0 27	g5h4 b7b8	endgame|mate|mateIn1|oneMove|mate coordenado
+conferencia	mate coordenado	00HXr	1465	2k4r/Q1p2pp1/5n2/3rNq2/4p2p/6Pb/PPP1BP1P/R3R1K1 b - - 1 22	h4g3 a7a8	mate|mateIn1|middlegame|oneMove|mate coordenado
+ajuste	mate coordenado	00Hk4	810	5rk1/p4ppp/4p3/1Q6/1P1BN1b1/8/Pq3PPP/R1r1KB1R w KQ - 2 18	a1c1 b2c1	mate|mateIn1|middlegame|oneMove|mate coordenado
+conferencia	mate coordenado	00IPp	1480	4Q3/6pk/p3p2p/5p2/1p1P2P1/4q2P/2B1n2B/7K w - - 0 35	g4f5 e3f3	endgame|mate|mateIn1|oneMove|mate coordenado
+ajuste	mate coordenado	00J1Y	1093	1q3r2/p5k1/1p2pbpp/2p2p2/2P1N3/2P2PQP/PP3P2/6RK b - - 2 29	f5e4 g3g6 g7h8 g6h6	deflection|endgame|mate|mateIn2|short|mate coordenado
+conferencia	mate coordenado	00J1t	1692	r1qr3k/pp3pB1/1np1pb2/8/3P3P/2N2PR1/PP1Q2P1/2KR4 b - - 0 22	f6g7 d2g5 d8g8 g5h5 g7h6 h5h6	exposedKing|kingsideAttack|long|mate|mateIn3|middlegame|mate coordenado
+ajuste	mate coordenado	00JR7	1452	r4rk1/pp2q1p1/2p1p2p/3nP1pP/3P2P1/2PQ1R2/PPB5/R5K1 b - - 1 23	f8f3 d3h7 g8f7 c2g6 f7f8 h7h8	kingsideAttack|long|mate|mateIn3|middlegame|mate coordenado
+conferencia	mate coordenado	00KHR	1447	8/6pk/1Q1p2n1/4p3/2P3P1/P2PP2P/1B4K1/4q3 w - - 1 35	g2f3 g6h4 f3e4 e1h1	endgame|mate|mateIn2|short|mate coordenado
+ajuste	mate coordenado	00LNB	1051	kr6/1pR4p/p4R2/n2r4/P3p3/4B3/6PP/6K1 b - - 0 38	d5d3 f6a6 b7a6 c7a7	endgame|mate|mateIn2|operaMate|sacrifice|short|mate coordenado
+conferencia	mate coordenado	00LRq	2259	1k6/1p1q4/P2p3p/1NpPpn1Q/5b2/2P3r1/1P2B1P1/R6K b - - 3 28	g3g7 a6a7 b8a8 b5c7 d7c7 h5e8 c7b8 a7b8q	advancedPawn|discoveredCheck|doubleCheck|mate|mateIn4|middlegame|promotion|queensideAttack|sacrifice|veryLong|mate coordenado
+ajuste	mate coordenado	00LWX	770	2r4k/5p2/4pNp1/6Pp/q6P/7r/2PQ4/1RKN4 w - - 2 37	d2b4 c8c2	epauletteMate|mate|mateIn1|middlegame|oneMove|mate coordenado
+conferencia	mate coordenado	00Mbv	1463	2k2b1r/pp3ppp/1n6/BN2p1P1/2Q1Nn1P/8/PP3P2/2KR4 b - - 0 24	b6c4 d1d8	mate|mateIn1|middlegame|oneMove|operaMate|mate coordenado
+ajuste	mate coordenado	00NiV	802	rn2qrk1/ppp2N1p/3pPpB1/3n4/6b1/8/P1QN1PPP/R4RK1 b - - 0 18	h7g6 c2g6	kingsideAttack|mate|mateIn1|middlegame|oneMove|mate coordenado
+ajuste	mateIn4	00iWt	1511	8/pk5p/1pp1Q3/8/3R2P1/P1P1K2n/1qP2r2/8 b - - 1 35	b2c2 d4d7 b7a6 e6c4 b6b5 c4c6 a6a5 d7a7	deflection|endgame|mate|mateIn4|veryLong|mate coordenado
+conferencia	mateIn4	010MJ	1622	3r2k1/pR3pp1/8/5p1p/3n1q2/5P2/PP4R1/6QK b - - 4 29	d4f3 g2g7 g8h8 g7h7 h8h7 b7f7 h7h8 g1g7	attraction|endgame|mate|mateIn4|sacrifice|veryLong|mate apoiado
+ajuste	mateIn4	01FSC	2088	4r3/5Qkp/p5pN/8/6P1/6KP/P1P1r3/8 b - - 0 34	g7h6 g4g5 h6h5 f7f3 h5g5 f3f4 g5h5 f4h4	endgame|mate|mateIn4|queenRookEndgame|veryLong|mate apoiado
+conferencia	mateIn4	0263h	1198	1r3r1k/ppp2pp1/8/8/1nP5/1P5R/PbBq1PPP/1Q4K1 b - - 1 20	h8g8 c2h7 g8h8 h7g8 d2h6 h3h6 g7h6 b1h7	discoveredAttack|discoveredCheck|kingsideAttack|mate|mateIn4|middlegame|veryLong|mate apoiado
+ajuste	mateIn4	02ouU	2263	2kr2nr/1pp1q2p/p2b2p1/1N1P1b2/2BPp3/Q7/PB3PPP/4R1K1 b - - 1 17	a6b5 a3a8 c8d7 c4b5 c7c6 b5c6 b7c6 a8c6	intermezzo|mate|mateIn4|middlegame|queensideAttack|veryLong|xRayAttack
+conferencia	mateIn4	0306X	1747	3r1k2/2Q2ppp/2R5/1B2r3/8/4BP2/PPP3qP/2K5 w - - 1 23	c7e5 g2h1 e3g1 h1g1 b5f1 g1f1 e5e1 f1e1	endgame|mate|mateIn4|veryLong
+ajuste	mateIn4	037D4	2121	r1b2rk1/1p2Qppp/p2p4/3P4/5R2/3q4/P5PP/5R1K b - - 1 22	b7b5 e7f8 g8f8 f4f7 f8e8 f7f8 e8d7 f1f7	attraction|mate|mateIn4|middlegame|sacrifice|veryLong|mate coordenado|sacrifício de dama
+conferencia	mateIn4	03CZE	1704	r1bq1r1k/2p1b2p/p1np2p1/1p2p1P1/n3PN2/P1PP1Q2/BP3P2/RNB1K2R b KQ - 1 15	e5f4 h1h7 h8h7 f3h1 c8h3 h1h3 h7g7 h3h6	attraction|kingsideAttack|mate|mateIn4|middlegame|sacrifice|veryLong|mate apoiado
+ajuste	mateIn4	03I6j	1428	r2q3k/4bBpp/p7/1pp2P2/3nn3/7Q/PPP3PP/R1B2RK1 w - - 0 19	c2c3 d4e2 g1h1 e4f2 f1f2 d8d1 f2f1 d1f1	kingsideAttack|mate|mateIn4|middlegame|sacrifice|veryLong|mate coordenado
+conferencia	mateIn4	03VQ8	1510	2kr3r/qp3p2/p1pB2p1/Q2pPp2/5P2/PR6/1P4pP/2R4K w - - 0 28	h1g2 h8h2 g2h2 a7f2 h2h1 d8h8 b3h3 h8h3	attraction|mate|mateIn4|middlegame|sacrifice|veryLong|mate coordenado
+ajuste	mateIn4	03bxv	1669	r1r5/p4pkp/4p3/2BpNq2/1P6/5P2/4K3/6Q1 b - - 1 31	g7h8 e5f7 f5f7 c5d4 e6e5 d4e5 f7f6 e5f6	endgame|mate|mateIn4|sacrifice|veryLong|mate coordenado|desesperado
+conferencia	mateIn4	042fY	1290	2r3k1/5ppp/8/4p1N1/3n4/3n4/P4PPP/1R3RK1 w - - 0 22	b1b7 d4e2 g1h1 d3f2 f1f2 c8c1 f2f1 c1f1	backRankMate|deflection|endgame|mate|mateIn4|sacrifice|veryLong|mate coordenado
+ajuste	mateIn4	04g7p	1911	2r1NQ2/5p1k/4p1p1/3pB2p/1p1Pq3/4P1P1/5PKP/8 w - - 4 35	f2f3 c8c2 g2h3 e4f5 g3g4 f5f3 e5g3 f3g4	endgame|mate|mateIn4|veryLong
+conferencia	mateIn4	04hpo	1396	8/8/5k2/1B3ppp/P7/4R1PP/r4K2/8 w - - 6 42	f2f3 g5g4 h3g4 h5g4 f3f4 a2f2 e3f3 f2f3	endgame|mate|mateIn4|veryLong
+ajuste	mateIn4	04nDo	1648	2r1r1k1/2q2pb1/p3p1p1/1p6/4N1P1/5P2/PPPQ3R/2K4R b - - 2 23	e8d8 h2h8 g7h8 h1h8 g8h8 d2h6 h8g8 e4f6	attraction|kingsideAttack|mate|mateIn4|middlegame|sacrifice|veryLong
+conferencia	mateIn4	04tpm	1452	6r1/1bQ1b2p/4kp2/2P4q/5B2/8/P4RPP/6K1 w - - 0 34	c7b7 h5d1 f2f1 e7c5 f4e3 c5e3 g1h1 d1f1	endgame|mate|mateIn4|veryLong
+ajuste	mateIn4	051WE	1677	3r2k1/1p4p1/p1p1p2p/P1P1N3/5r1q/3Q4/1B3PPP/5RK1 w - - 6 30	d3c3 h4f2 f1f2 d8d1 c3e1 d1e1 f2f1 e1f1	kingsideAttack|mate|mateIn4|middlegame|sacrifice|veryLong
+conferencia	mateIn4	05DXA	2042	3r1rk1/q3bppp/2p1p3/1p2B3/1n1P4/3B1P2/PPP2P1P/R5RK b - - 3 21	b4d3 g1g7 g8h8 g7g8 h8g8 a1g1 e7g5 g1g5	attraction|discoveredCheck|doubleCheck|kingsideAttack|mate|mateIn4|middlegame|pillsburysMate|sacrifice|veryLong|mate coordenado
+ajuste	mateIn4	05OvV	1308	4Q1k1/1pr2rp1/6p1/pBPp4/Pn1P4/1P3Pq1/1K6/2R4R b - - 3 35	f7f8 h1h8 g8h8 e8f8 h8h7 c1h1 g3h2 h1h2	attraction|deflection|kingsideAttack|mate|mateIn4|middlegame|pin|veryLong
+conferencia	mateIn4	05nDj	1058	6R1/1pr4p/pR6/5pk1/5n2/r1P2P2/P5PP/6K1 b - - 1 32	g5h5 g2g4 f5g4 f3g4 h5h4 b6h6 f4h5 h6h5	endgame|mate|mateIn4|veryLong
+ajuste	mateIn4	062e9	2091	8/4R1pp/5pk1/1ppb4/5PPP/8/2r2B2/6K1 b - - 0 37	c5c4 f4f5 g6h6 f2e3 g7g5 f5g6 h6g6 h4h5	attraction|discoveredAttack|discoveredCheck|enPassant|endgame|mate|mateIn4|veryLong|mate coordenado
+conferencia	mateIn4	06FI0	1545	5rk1/2p4p/1p1pN1p1/3Pp3/2P1R3/3Q4/r4qPP/R6K w - - 2 27	a1g1 f2g1 h1g1 a2a1 e4e1 a1e1 d3f1 e1f1	attraction|mate|mateIn4|middlegame|sacrifice|veryLong
+ajuste	mateIn4	06LQW	2379	r4Bk1/pp3p2/7p/3N2p1/2BpPbbq/2P5/PPQ2KP1/R3R3 w - - 1 27	f2g1 h4h2 g1f1 h2h1 f1f2 f4g3 f2g3 h1h4	attraction|kingsideAttack|mate|mateIn4|middlegame|sacrifice|veryLong
+conferencia	mateIn4	06o2P	2072	5r2/p5R1/2pp1r2/4bP1k/8/2PB2p1/PP3pP1/3K1R2 b - - 4 39	h5h6 g7g4 h6h7 f1h1 f6h6 f5f6 h7h8 h1h6	deflection|discoveredAttack|discoveredCheck|endgame|exposedKing|mate|mateIn4|pin|veryLong|mate coordenado
+ajuste	mateIn4	07LLu	2090	4r3/6k1/6p1/3p1p2/1p4n1/1P1BbK2/2P1R1P1/5R2 w - - 0 35	f1a1 g4h2 f3g3 f5f4 g3h4 e8h8 h4g5 h8h5	endgame|exposedKing|mate|mateIn4|veryLong
+conferencia	mateIn4	087XE	1489	k2r1q1r/1pQ5/p2p3p/PR1P1p2/3P1P2/6pP/6P1/2R3K1 b - - 0 26	a6b5 a5a6 d8b8 a6b7 b8b7 c1a1 b7a7 c7a7	advancedPawn|endgame|mate|mateIn4|queensideAttack|veryLong
+ajuste	mateIn4	08Gve	1901	2r2r1k/4b2p/p2pQnpP/6B1/1p3P2/8/PPq3P1/K2RR3 b - - 1 23	c8e8 g5f6 e7f6 e6f6 f8f6 e1e8 f6f8 e8f8	deflection|kingsideAttack|mate|mateIn4|middlegame|veryLong
+conferencia	mateIn4	08QBB	2067	2Q5/3P1bk1/p7/1p6/8/P3P3/5PP1/1qn3K1 w - - 1 48	d7d8q c1e2 g1h2 b1g1 h2h3 g1h1 h3g4 h1h5	discoveredCheck|doubleCheck|endgame|mate|mateIn4|veryLong|mate apoiado
+ajuste	mateIn4	08ZgN	1581	2k5/1pp2pp1/1N2n3/2Q1P2p/6b1/8/PPP3PK/5q2 b - - 5 30	c8d8 c5d5 d8e8 d5d7 e8f8 d7c8 e6d8 c8d8	endgame|master|masterVsMaster|mate|mateIn4|veryLong
+conferencia	mateIn4	09MoZ	1165	5rk1/1p2pp1p/6p1/3Pq3/p2NP3/P4Rb1/B5P1/3Q3K w - - 2 29	d1d3 e5h5 h1g1 h5h2 g1f1 h2h1 f1e2 h1e1	mate|mateIn4|middlegame|swallowstailMate|veryLong
+ajuste	mateIn5	051YJ	1568	7k/pp2q1p1/1n2p1Bp/1b3pN1/1n1P3P/8/PP1K1PP1/1Q5R b - - 0 24	h6g5 h4g5 h8g8 h1h8 g8h8 b1h1 h8g8 h1h7 g8f8 h7h8	attraction|discoveredAttack|discoveredCheck|kingsideAttack|mate|mateIn5|middlegame|sacrifice|veryLong|mate coordenado
+conferencia	mateIn5	07OUg	2358	1k3rr1/2p5/1p5b/1P1NPBqp/2bP4/5Q1K/2P2R2/R7 b - - 0 33	f8f5 a1a8 b8a8 d5b6 a8a7 f3a3 a7b7 a3a6 b7b8 a6a8	attraction|discoveredCheck|doubleCheck|mate|mateIn5|middlegame|queensideAttack|sacrifice|veryLong|mate apoiado
+ajuste	mateIn5	07R2h	1967	3q2k1/1Q2rpb1/3Pn2p/2P3p1/8/P5P1/1P4BP/3R2K1 w - - 1 36	d6e7 d8d1 g2f1 g7d4 g1g2 e6f4 g3f4 d1g4 g2h1 g4g1	endgame|hangingPiece|mate|mateIn5|veryLong
+conferencia	mateIn5	08tul	1819	Qnbq1rk1/p4ppp/8/1B6/4p1n1/2N2N2/PPPP1KPP/R1BQ3R w - - 1 10	f2g1 d8b6 d2d4 e4d3 f3d4 b6d4 c1e3 d4e3 g1f1 e3f2	discoveredAttack|discoveredCheck|enPassant|kingsideAttack|mate|mateIn5|opening|veryLong|mate apoiado
+ajuste	mateIn5	0A8qq	2085	r2qkb1r/pp1n1B2/2pQ3p/4P1pn/6b1/2N2NP1/PPP5/R1B2RK1 b - - 4 15	e8f7 f3g5 f7g7 f1f7 g7g8 d6g6 h5g7 f7g7 f8g7 g6f7	clearance|discoveredCheck|doubleCheck|exposedKing|mate|mateIn5|middlegame|veryLong|mate apoiado|sacrifício de troca
+conferencia	mateIn5	0Abz9	1766	r2q1k1r/p4Pp1/b1p5/2b1N3/2p5/3P2p1/PPP1Q1P1/R1B1R1K1 w - - 2 18	c1e3 h8h1 g1h1 d8h4 h1g1 h4h2 g1f1 h2h1 e3g1 h1g1	attraction|kingsideAttack|mate|mateIn5|middlegame|sacrifice|veryLong
+ajuste	mateIn5	0AtUL	1588	8/pp2k3/2n5/2p1P1N1/4N1n1/2P5/PP4rr/3K1R2 b - - 4 33	g2b2 f1f7 e7d8 g5e6 d8c8 e4d6 c8b8 f7f8 c6d8 f8d8	exposedKing|mate|mateIn5|middlegame|veryLong
+conferencia	mateIn5	0BjAV	2291	5R2/8/P7/8/6k1/2b3pp/8/7K w - - 2 52	a6a7 g3g2 h1h2 c3e5 h2g1 e5d4 f8f2 g4g3 a7a8q h3h2	advancedPawn|endgame|exposedKing|mate|mateIn5|pin|veryLong
+ajuste	mateIn5	0CYaa	1901	2r2r1k/4b1pp/4Q3/q2pp1P1/1p1pP3/1P1P4/1PP2PK1/2B4R b - - 3 27	a5c7 h1h7 h8h7 g5g6 h7h8 e6h3 e7h4 h3h4 h8g8 h4h7	attraction|kingsideAttack|mate|mateIn5|middlegame|sacrifice|veryLong
+conferencia	mateIn5	0FVlD	2207	2kr3r/ppp2p2/2n5/2Pp2p1/1P1P2n1/4P1Pq/1P2NPNP/R1BQR1K1 w - - 4 18	f2f3 h3h2 g1f1 h2h1 e2g1 h1g2 f1g2 h8h2 g2f1 h2f2	attraction|epauletteMate|kingsideAttack|mate|mateIn5|middlegame|sacrifice|veryLong
+ajuste	mateIn5	0GKwj	1181	5rk1/5ppp/1qb5/8/4nQ1N/8/4r1PP/1R3R1K b - - 14 32	b6d4 f4f7 f8f7 b1b8 d4d8 b8d8 c6e8 d8e8 f7f8 f1f8	mate|mateIn5|middlegame|sacrifice|veryLong
+conferencia	mateIn5	0Gayy	1604	3q2rk/1b3Rr1/8/2p5/2BP3P/2P3P1/P4PK1/2Q4R w - - 1 33	g2h2 d8h4 g3h4 g7g2 h2h3 b7c8 f7d7 c8d7 c4e6 d7e6	mate|mateIn5|middlegame|morphysMate|sacrifice|veryLong
+ajuste	mateIn5	0HLAQ	2257	3r1rk1/pbp1qppp/1p2p3/4b3/2PB2Q1/5P1N/PP2KP1P/3R2R1 b - - 6 19	e5f6 g4g7 f6g7 g1g7 g8h8 g7g8 h8g8 d1g1 e7g5 g1g5	attraction|discoveredCheck|doubleCheck|kingsideAttack|mate|mateIn5|middlegame|pillsburysMate|sacrifice|veryLong|mate coordenado|sacrifício de dama
+conferencia	mateIn5	0HdH1	2285	5r1k/6p1/2QBB2p/3Pb1q1/4p3/4P1p1/1P3P1P/2R3K1 w - - 0 35	f2g3 g5e3 g1g2 f8f2 g2h3 f2h2 h3h2 e3g3 h2h1 g3h2	attraction|mate|mateIn5|middlegame|sacrifice|veryLong
+ajuste	mateIn5	0Inzg	2002	6rk/1Q4pp/5nrq/p4p2/1b1BpP2/4P1PP/PP1N3K/3R2R1 w - - 14 33	d2c4 f6g4 h2g2 h6h3 g2h3 g6h6 h3g2 h6h2 g2f1 h2f2	attraction|mate|mateIn5|middlegame|pillsburysMate|pin|sacrifice|veryLong
+conferencia	mateIn5	0JdqI	2358	8/4Rp1k/p5pp/3q4/8/P3Q1PP/5P1K/3r4 w - - 6 41	g3g4 d1h1 h2g3 h1g1 g3h4 d5h5 g4h5 g6g5 e3g5 h6g5	endgame|mate|mateIn5|sacrifice|veryLong
+ajuste	mateIn5	0JhHh	1911	3RQ3/5pk1/5pp1/p6p/P7/1Br3KP/5PP1/6q1 w - - 8 35	f2f3 h5h4 g3h4 g1f2 g2g3 g6g5 h4h5 f2f3 g3g4 f3h3	attraction|endgame|mate|mateIn5|veryLong
+conferencia	mateIn5	0K4vt	2475	2Q5/4b3/r3r1pk/5p2/p3p3/8/1P3PPK/8 b - - 1 44	a6c6 c8h8 h6g5 g2g3 g5g4 h2g2 f5f4 h8h3 g4g5 h3h4 g5f5 h4f4	endgame|mate|mateIn5|quietMove|swallowstailMate|veryLong
+ajuste	mateIn5	0KlmR	1505	8/8/6p1/7p/7P/pK6/8/k7 b - - 3 68	a3a2 b3c2 g6g5 h4g5 h5h4 g5g6 h4h3 g6g7 h3h2 g7g8q h2h1q g8g7	advancedPawn|endgame|mate|mateIn5|pawnEndgame|promotion|veryLong|zugzwang
+conferencia	mateIn5	0LStG	1567	r2q1rk1/2pb2p1/3p3p/p1pPpn2/2P3Pb/P1NQBP1P/1PB2R2/R5K1 b - - 0 21	f5e3 d3h7 g8f7 c2g6 f7f6 c3e4 f6e7 h7g7 f8f7 g7f7	deflection|kingsideAttack|mate|mateIn5|middlegame|veryLong
+ajuste	mateIn5	0M5Ln	2047	2rk2r1/1R3p2/R1n1p3/3pP3/Q1pP1q1p/2P1nN1P/5BP1/6K1 w - - 8 27	a6c6 g8g2 g1h1 g2h2 f3h2 f4e4 h2f3 e4f3 h1g1 f3g2	fork|mate|mateIn5|middlegame|sacrifice|veryLong
+conferencia	mateIn5	0MvjA	2357	r1bqk2r/1p1n1pp1/p7/3p3p/3Pp1n1/1PN1PP2/P2NB1PK/R1BQ1R2 w kq - 1 13	f3g4 h5g4 h2g1 h8h1 g1h1 d8h4 h1g1 g4g3 d2f3 e4f3 f1f3 h4h2 g1f1 h2h1	attraction|discoveredAttack|discoveredCheck|mate|mateIn5|opening|sacrifice|veryLong|mate coordenado
+ajuste	mateIn5	0Ngid	2258	6k1/8/p3q3/1pQ1n1B1/2Pp4/PP1P2P1/5P2/6K1 w - - 1 37	f2f4 e5f3 g1f1 e6e1 f1g2 e1e2 g2h3 f3g1 h3h4 e2h2 h4g4 h2h3	endgame|exposedKing|mate|mateIn5|veryLong
+conferencia	mateIn5	0PbDU	1910	6k1/1R3p2/1N1b2p1/1P1p1p2/3P2qp/2P3P1/1Q3P1P/6K1 w - - 0 29	b6d7 g4d1 g1g2 h4h3 g2h3 d1f1 h3h4 d6e7 d7f6 e7f6	attraction|endgame|mate|mateIn5|veryLong
+ajuste	mateIn5	0SPDT	1178	3r2k1/1q4pp/p1b1r3/1p2p3/2P2Q2/P1B5/B1P3PP/4R1RK w - - 0 29	e1e5 c6g2 g1g2 d8d1 c3e1 d1e1 e5e1 e6e1 f4f1 e1f1	kingsideAttack|mate|mateIn5|middlegame|sacrifice|veryLong|xRayAttack
+conferencia	mateIn5	0TDcA	2334	3rr1k1/1b3p2/5P1p/1p2qNp1/p1p1p3/P3QP1B/1P5P/6RK b - - 1 34	e4f3 g1g5 g8f8 g5g8 f8g8 e3g1 e5g3 g1g3 g8h8 g3g7	attraction|kingsideAttack|mate|mateIn5|middlegame|sacrifice|veryLong
+ajuste	mateIn5	0TwfH	1937	8/1Q5p/2p1Q1pk/4Ppq1/3Pp3/4P1br/6P1/2B2RK1 w - - 0 36	f1f5 h3h1 g1h1 g5h4 h1g1 h4h2 g1f1 h2h1 f1e2 h1e1	attraction|mate|mateIn5|middlegame|sacrifice|veryLong
+conferencia	mateIn5	0UNli	2035	2b2rk1/1pp2ppp/2qb4/7Q/2PB4/1P6/2P2PP1/5KR1 b - - 2 19	g7g6 h5h7 g8h7 g1h1 d6h2 h1h2 c8h3 h2h3 h7g8 h3h8	attraction|mate|mateIn5|middlegame|operaMate|sacrifice|veryLong
+ajuste	mateIn5	0UlS3	2296	q4r2/4bpkp/p1p2p1N/3p1QP1/3P4/7P/2n3R1/6K1 b - - 2 30	f6g5 g2g5 g7h8 f5e5 f7f6 e5e7 f6g5 e7e5 f8f6 e5f6	fork|mate|mateIn5|middlegame|veryLong
+conferencia	mateIn5	0V0dH	1210	2kr4/2pr4/ppQ2p1n/N5pp/4B3/1P3PP1/P6P/2Rq3K w - - 2 31	c1d1 d7d1 h1g2 d8d2 g2h3 g5g4 f3g4 h5g4 h3h4 d2h2	kingsideAttack|mate|mateIn5|middlegame|veryLong
+ajuste	mateIn5	0VqTM	2342	2rr1k2/Q7/p3p1p1/4Pb2/1p2qPR1/1P6/PBP5/1KR5 w - - 7 43	g4h4 e4c2 c1c2 f5c2 b1a1 d8d1 b2c1 d1c1 a1b2 c1b1	epauletteMate|master|masterVsMaster|mate|mateIn5|middlegame|operaMate|queensideAttack|sacrifice|veryLong
+ajuste	queensideAttack	00OCQ	1175	1rr3k1/5p1p/p5pQ/4p3/4q3/B3P3/PPPR1PPP/2KR4 w - - 6 27	c2c3 c8c3 b2c3 b8b1	mate|mateIn2|middlegame|queensideAttack|sacrifice|short|mate coordenado
+conferencia	queensideAttack	00T2k	1636	2k5/p3qp2/bpp1p1p1/4P2r/P4n1p/5P2/BPQ2B1P/1K1R4 b - - 0 30	h5e5 c2c6 c8b8 d1d7 e7d7 c6d7	advantage|long|middlegame|queensideAttack
+ajuste	queensideAttack	00bqJ	1837	r7/1pp4k/p2p3p/3Ppq2/2P2bb1/1N2R3/PP1Q4/1K1N2R1 w - - 8 27	d2c2 f5c2 b1c2 g4d1 g1d1 f4e3	advantage|attraction|long|middlegame|queensideAttack
+conferencia	queensideAttack	00cl7	864	r5k1/ppp1p1b1/4N1Q1/3pq1Bp/7P/8/PPPN1rP1/2KR4 w - - 1 17	d2f3 e5b2	mate|mateIn1|middlegame|oneMove|queensideAttack
+ajuste	queensideAttack	00hUl	1936	2kr4/1pq2p2/p3p1p1/2b1n2p/Q1P2B2/7P/P3BPP1/1R4K1 b - - 1 24	c5d6 c4c5 c7c6 a4c6	crushing|middlegame|queensideAttack|short
+conferencia	queensideAttack	00iQC	2097	1k1r1b1r/4q3/QBpp4/4p3/4P2p/5p2/P5PP/4R1K1 b - - 0 28	d8d7 e1b1 d7b7 b6a7 b8c8 a6c6 e7c7 c6e8	crushing|discoveredAttack|exposedKing|middlegame|queensideAttack|quietMove|veryLong
+ajuste	queensideAttack	00p93	1980	1k1r1b1r/n1p3p1/p5p1/1pn1P3/P2B2Pq/2P2Q1P/1PB1K3/R6R b - - 0 24	c5e6 d4a7 b8a7 a4b5 d8d2 e2d2	crushing|long|middlegame|pin|queensideAttack
+conferencia	queensideAttack	00tB9	1277	1k1r3r/1bq1b1p1/p2p4/2nBp1P1/4P3/4BP2/1PPQN3/2KR3R w - - 3 24	d5b7 c5b3 c1b1 b3d2	advantage|middlegame|pin|queensideAttack|short
+ajuste	queensideAttack	00zeF	1730	5b1r/1pk3pp/pN2p3/8/4n1Pq/3r3P/PQ3P2/2R1K2R b K - 1 20	c7b8 c1c8 b8a7 c8a8	mate|mateIn2|middlegame|queensideAttack|short|mate coordenado
+conferencia	queensideAttack	01AEw	1886	5r2/p1p2p1k/5p1p/3Qp3/1b2P3/1P3P2/P1P1q2P/2KR2R1 w - - 3 26	d5c4 b4a3 c1b1 e2c4 b3c4 f8b8 b1a1 a3b2	advantage|endgame|queensideAttack|veryLong
+ajuste	queensideAttack	01Dq7	1061	2k5/ppp3q1/4p1r1/4P3/3P4/1PP2RPp/P3Q1nP/5K2 b - - 2 30	g7h7 f3f8 c8d7 e2b5 c7c6 b5b7	endgame|long|mate|mateIn3|queensideAttack|mate coordenado
+conferencia	queensideAttack	01cKS	1473	k1r4r/3bbppp/1Qn1qn2/1N6/5B2/5N2/PPP2PPP/R4RK1 b - - 4 17	f6d5 b6a6 c6a7 a6a7	mate|mateIn2|middlegame|queensideAttack|short|mate apoiado
+ajuste	queensideAttack	01e0v	1762	1k1r1r2/2p5/pp3p2/3qn1pp/B4n2/1RQ2N2/PP3B2/5R1K b - - 1 35	g5g4 f2b6 c7b6 b3b6	advantage|middlegame|queensideAttack|short
+conferencia	queensideAttack	01mVv	1596	1k1r2nr/1p5p/p3Qpb1/4n3/3q4/2BB4/PPP2PPP/R4RK1 b - - 1 20	d4d7 c3e5 b8a7 e6d7	advantage|middlegame|queensideAttack|short
+ajuste	queensideAttack	01z9G	1065	2kr1b1r/pp1n1pp1/1qp1pnp1/8/2BP1BP1/2N2Q1P/PPP2P2/2K1R2R b - - 1 15	b6d4 f3c6 b7c6 c4a6	bodenMate|mate|mateIn2|middlegame|queensideAttack|sacrifice|short|mate coordenado|sacrifício de dama
+conferencia	queensideAttack	023gY	2114	2kq3r/pp2np2/2b1pb2/1N5p/5B2/8/PPP1QPPP/4R1K1 b - - 3 19	f6d4 b5d6 d8d6 f4d6	advantage|middlegame|queensideAttack|short
+ajuste	queensideAttack	029M7	1509	1k1r4/ppp2pb1/4b2p/5qp1/1P3p2/3r1N2/1P3QPP/R1B1R1K1 b - - 2 22	d3d1 f2a7 b8c8 a7a8 c8d7 e1d1	crushing|interference|long|middlegame|queensideAttack
+conferencia	queensideAttack	02Cq3	1646	r1k4r/pp1nQ1p1/5p2/1N3P1p/3P4/2P5/q5PP/4R2K b - - 3 25	a7a6 e7e8 h8e8 e1e8	mate|mateIn2|middlegame|queensideAttack|sacrifice|short|mate coordenado|sacrifício de dama
+ajuste	queensideAttack	02FVj	969	2kr2r1/p4p2/1p5p/2p1Pp1P/2Pp1P1Q/3P1q2/PP6/1K1R2R1 w - - 1 28	g1g8 f3d1	endgame|hangingPiece|master|mate|mateIn1|oneMove|queensideAttack
+conferencia	queensideAttack	02I6H	1875	r3k1nr/pp1b1ppp/2nB4/1B1N4/Q2P4/7P/Pq1NKP2/8 b kq - 1 15	e8c8 d5b6 a7b6 a4a8 c6b8 a8b8	long|mate|mateIn3|middlegame|queensideAttack|sacrifice|mate apoiado
+ajuste	queensideAttack	02YCM	1358	4rrk1/2p2pbp/1p6/4PbNp/3q1P2/pP1P2NP/P2Q4/2KR3R w - - 0 23	g3f5 d4a1 c1c2 a1b2	mate|mateIn2|middlegame|queensideAttack|short
+conferencia	queensideAttack	02eFM	1098	r4b1r/ppp2k2/2n4p/6p1/3pQ3/6B1/qPP1PPPP/2KR1B1R w - - 0 17	d1d3 a2a1 c1d2 f8b4	crushing|master|middlegame|queensideAttack|short
+ajuste	queensideAttack	02ljf	1526	2kr2n1/pppnqp2/3p2p1/4P2r/3BNP1p/3P1Q1P/P1P3B1/R5K1 b - - 2 16	d6e5 e4d6 c7d6 f3b7	discoveredAttack|mate|mateIn2|middlegame|queensideAttack|sacrifice|short|mate apoiado
+conferencia	queensideAttack	033TG	1585	2kr4/1rp1Q3/5p1p/4bN2/2b1p1P1/4P2P/1q3P2/R1R3K1 b - - 5 36	b2e2 a1a8 b7b8 a8b8 c8b8 e7d8	attraction|crushing|long|middlegame|queensideAttack
+ajuste	queensideAttack	037Iw	1745	3r2r1/1kpq1p1B/pp2b3/4P3/8/2B5/nPP2QPP/2KRR3 w - - 0 22	c1b1 d7d1 e1d1 d8d1	mate|mateIn2|middlegame|queensideAttack|short
+conferencia	queensideAttack	038La	1051	5k1r/1p3ppp/1p4b1/nB1P2B1/1P4P1/P4P2/3r3P/1K1R3R w - - 5 26	b5d3 g6d3 b1a1 a5b3	cornerMate|master|mate|mateIn2|middlegame|queensideAttack|short
+ajuste	queensideAttack	03Lyw	2768	1r4k1/5p1p/p2n1b1P/2Q2p2/q2np3/1P6/P1PB1PPR/2KR4 w - - 0 25	c5d6 d4b3 c2b3 b8b3 d6d8 f6d8	crushing|long|middlegame|queensideAttack

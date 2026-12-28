@@ -7,12 +7,13 @@
 const readline = require('node:readline');
 const { loadCore } = require('./helpers.cjs');
 const { LEVELS, chooseEngineMove } = require('../src/levels.js');
-const { BOOK_LINES } = require('../src/book-lines.js');
-const { keyOf, historyFrom } = require('../src/util.js');
+const { BOOK_DATA } = require('../src/book-data.js');
+const { makeBook } = require('../src/book.js');
+const { historyFrom } = require('../src/util.js');
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const core = loadCore();
-const book = core.buildBook(BOOK_LINES, START);
+const book = makeBook(BOOK_DATA);
 let level = 'medio', fen = START, fens = [START], moves = [], rng = Math.random, override = {};
 const OWN = Object.keys(LEVELS).filter((k) => LEVELS[k].motor !== 'stockfish');  // os níveis do Stockfish não passam por aqui
 
@@ -34,7 +35,7 @@ function setPosition(tokens) {
 async function go() {
   const legal = core.legal(fen).moves;
   const uci = await chooseEngineMove({
-    fen, cfg: { ...LEVELS[level], ...override }, legal, bookMoves: book.next[keyOf(fen)] || [], rng,
+    fen, cfg: { ...LEVELS[level], ...override }, legal, bookMoves: book.replies(fen), rng,
     history: historyFrom(fens, moves),
     analyze: async (f, d, t, n, h) => core.analyze(f, d, t, n, h),
   });

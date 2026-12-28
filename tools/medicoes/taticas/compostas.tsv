@@ -1,0 +1,22 @@
+conjunto	tema_amostra	id	rating	fen	lances	temas
+ajuste	afogamento	Ca0	0	6Q1/8/8/8/5q2/8/4p3/K1k5 w - - 0 1	- g8c4	afogamento
+conferencia	afogamento	Ca1	0	8/8/8/4Q3/6q1/2pk4/8/7K w - - 0 1	- e5g3	afogamento
+ajuste	afogamento	Ca2	0	8/8/5k2/8/2q5/5p2/5Q2/K7 w - - 0 1	- f2f3	afogamento
+conferencia	afogamento	Ca3	0	8/6R1/1k1p4/8/8/1q6/8/K7 w - - 0 1	- g7b7	afogamento
+ajuste	afogamento	Ca4	0	8/8/2R5/4k3/8/8/p3q3/K7 w - - 0 1	- c6e6	afogamento
+ajuste	xeque perpétuo	Cx0	0	2k1K3/6p1/r3P3/8/8/8/Qp6/3q4 w - - 0 1	- a2a6	xeque perpétuo
+conferencia	xeque perpétuo	Cx1	0	8/8/1k4p1/8/8/1r5P/Q1p4q/2K5 w - - 0 1	- a2b3	xeque perpétuo
+ajuste	xeque perpétuo	Cx2	0	1Q6/2P3q1/3pp3/4r3/8/8/4k2K/8 w - - 0 1	- b8b2	xeque perpétuo
+conferencia	xeque perpétuo	Cx3	0	r2Q4/8/8/8/2Pp4/2K1k3/6qp/8 w - - 0 1	- d8d4	xeque perpétuo
+ajuste	xeque perpétuo	Cx4	0	8/3K4/8/Q7/1r1k3p/6p1/4P1q1/8 w - - 0 1	- a5b4	xeque perpétuo
+conferencia	xeque perpétuo	Cx5	0	8/7k/1pp5/q7/8/1K2P1r1/4Q3/8 w - - 0 1	- e2h2	xeque perpétuo
+ajuste	xeque perpétuo	Cx6	0	k7/7p/1p5q/1Q6/4r1P1/1K6/8/8 w - - 0 1	- b5d5	xeque perpétuo
+conferencia	xeque perpétuo	Cx7	0	8/8/8/Q3pk2/5Pp1/7r/1K6/5q2 w - - 0 1	- a5e5	xeque perpétuo
+ajuste	xeque perpétuo	Cx8	0	1Q6/q1p5/8/1r6/4P3/1k6/3p4/5K2 w - - 0 1	- b8b5	xeque perpétuo
+conferencia	xeque perpétuo	Cx9	0	8/3Q3r/4K3/8/4p3/5p2/4kP2/7q w - - 0 1	- d7b5	xeque perpétuo
+ajuste	xeque perpétuo	Cx10	0	4Q2r/7q/P7/3p3p/3K4/8/3k4/8 w - - 0 1	- e8e3	xeque perpétuo
+conferencia	xeque perpétuo	Cx11	0	3r4/7K/4Qq2/4p3/4P3/3k4/p7/8 w - - 0 1	- e6c4	xeque perpétuo
+ajuste	xeque perpétuo	Cx12	0	4KQ2/P1r4q/6p1/4p3/8/8/7k/8 w - - 0 1	- f8f2	xeque perpétuo
+conferencia	xeque perpétuo	Cx13	0	8/4P3/k4r2/8/7q/8/1Kp4p/3Q4 w - - 0 1	- d1d3	xeque perpétuo
+ajuste	xeque perpétuo	Cx14	0	8/2q5/7r/8/3P1p1p/3K3Q/8/4k3 w - - 0 1	- h3h1	xeque perpétuo
+conferencia	xeque perpétuo	Cx15	0	2r2q2/2p5/P6k/4K3/8/1p6/6Q1/8 w - - 0 1	- g2h3	xeque perpétuo

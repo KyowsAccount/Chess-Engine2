@@ -15,8 +15,7 @@ const analysis = new EngineClient(b64);
 // um analisa (sem limite) e outro joga os níveis do Stockfish (com UCI_Elo), para a força limitada não vazar para os rótulos.
 const sfAnalysis = new StockfishClient();
 const SF_LABEL_DEPTH = 12;  // base fixa dos rótulos, como o LABEL_DEPTH
-let BOOK = { next: {}, names: {}, errors: [] };
-rules.buildBook(BOOK_LINES, START_FEN).then((b) => { BOOK = b; render(); });
+const BOOK = makeBook(BOOK_DATA);
 
 const S = {
   gid: 0, human: 'w', level: 'int2', lastLevel: 'int2', orientation: 'w',   // lastLevel: o último nível jogado (o diálogo abre com ele marcado, mesmo depois de uma análise ou de motor contra motor)
@@ -24,14 +23,21 @@ const S = {
   selected: null, drag: null, thinking: false, over: null, animate: false,
   evalWhite: 0.5, evalText: '', opening: '', endAt: 0,
   mode: 'jogo', engines: {}, custom: null, paused: false, speed: 1000,  // modo 'jogo' (você contra o motor) ou 'motores'; engines[cor] = nível de cada lado
-  sf: false, analyzer: 'mapinguari', analyzerChosen: false,   // analyzerChosen: a pessoa mexeu no seletor (aí o app não troca para o Stockfish sozinho)
+  sf: null, analyzer: 'mapinguari', analyzerChosen: false,   // analyzerChosen: a pessoa mexeu no seletor (aí o app não troca para o Stockfish sozinho)
   draw: { arrows: [], marks: [], preview: null }, showBest: true,   // draw: o que a pessoa desenhou com o botão direito; showBest: setas do melhor lance na revisão
-  game: null,                                                    // modo 'analise': o resumo da partida carregada (nomes, fonte, resultado…)                                      // sf: o Stockfish do site está disponível; analyzer: quem avalia ('mapinguari', 'stockfish' ou 'ambos')
+  game: null,                                                    // modo 'analise': o resumo da partida carregada (nomes, fonte, resultado…)                                      // sf: o Stockfish do site (null carregando, true pronto, false não há); analyzer: quem avalia ('mapinguari', 'stockfish' ou 'ambos')
 };
 let cursor = '';  // a casa com o foco do teclado
 // Um nível do Stockfish salvo não vale ao abrir a página: o Stockfish ainda está carregando.
 try { const saved = JSON.parse(localStorage.getItem('xadrez') || '{}'); if (LEVELS[saved.level] && LEVELS[saved.level].motor !== 'stockfish') S.level = S.lastLevel = saved.level; } catch (e) { /* abrindo por arquivo: sem localStorage */ }
-sfAnalysis.ready.then((ok) => { S.sf = ok; $('analysis-row').hidden = !ok; });
+sfAnalysis.ready.then((ok) => {
+  S.sf = ok; $('analysis-row').hidden = !ok;
+  if ($('dlg').open) {
+    const aba = $('newform').elements.grupo.value;
+    drawLevels(new FormData($('newform')).get('level'), $('eve-w').value, $('eve-b').value);
+    $('newform').elements.grupo.value = aba; syncDialog();
+  }  // aberto enquanto carregava
+});
 
 const turnOf = (fen) => fen.split(' ')[1];
 const curFen = () => S.fens[S.plies.length];
@@ -51,7 +57,7 @@ function badge(id, extra = '') {
   return `<span class="badge b-${id} ${extra}" style="--c:${l.cor}" title="${l.nome}"><svg><use href="#${GLYPH[id]}"/></svg></span>`;
 }
 $('legend').innerHTML = Object.entries(LABELS).map(([id, l]) => {
-  const what = { livro: 'lance de abertura conhecido', brilhante: 'quase o melhor lance, com um sacrifício que compensa',
+  const what = { livro: 'lance de abertura conhecido', brilhante: 'o melhor lance, com um sacrifício que nenhum outro lance iguala',
     otimo: 'o melhor lance, e era o único bom', melhor: 'o melhor lance do motor, ou um equivalente',
     excelente: 'quase o melhor lance', bom: 'perde pouco', imprecisao: 'perde um pouco de vantagem',
     chanceperdida: 'o adversário errou e você devolveu parte da vantagem', erro: 'perde bastante',
@@ -93,6 +99,16 @@ function analyzeCached(fen, qual = primaryAnalyzer()) {
     p.then((lines) => { if (!lines) drop(); }, drop);
   }
   return cache.get(key);
+}
+// Análise mais funda, só para confirmar um Brilhante (raro): com teto de tempo, para não travar a fila dos lances.
+const CONFIRM_EXTRA = 4, CONFIRM_MS = 4000;
+async function analyzeConfirm(fen, qual) {
+  // Sem Worker a busca rodaria na própria página e travaria a tela: devolve a análise base, que não confirma nada.
+  const inline = qual !== 'stockfish' && !analysis.worker;
+  const lines = await (inline ? analyzeCached(fen, qual) : qual === 'stockfish' ? sfAnalysis.analyze(fen, SF_LABEL_DEPTH + CONFIRM_EXTRA, CONFIRM_MS, 2)
+    : analysis.analyze(fen, LABEL_DEPTH + CONFIRM_EXTRA, CONFIRM_MS, 2, 0));
+  if (!lines) throw new Error('cancelado');
+  return lines;
 }
 const restartAnalysis = () => { cache.clear(); analysis.restart(); if (S.sf) sfAnalysis.restart(); closePlayers(); };
 
@@ -194,7 +210,7 @@ async function labelLater(ply, gid, again = true) {
       analyze: async (fen) => { const lines = await analyzeCached(fen, qual); if (!lines) throw new Error('cancelado'); return lines; },
       engine: adapter, fenBefore: ply.fenBefore, fenAfter: ply.fenAfter, uci: ply.uci, moverIsWhite: ply.white,
       legalCount: ply.legalCount, inBook: ply.inBook, afterStatus: ply.status,
-      prev: i > 0 ? S.plies[i - 1] : null, opening: BOOK.names[keyOf(ply.fenAfter)] || '', deeper: ply.deeper,
+      prev: i > 0 ? S.plies[i - 1] : null, opening: BOOK.name(ply.fenAfter), deeper: ply.deeper, confirm: (fen) => analyzeConfirm(fen, qual),
     });
     if (gid !== S.gid || qual !== primaryAnalyzer()) return;
     ply.win = await winAfter(ply, qual);
@@ -253,7 +269,7 @@ async function applyMove(uci) {
   if (gid !== S.gid || !info) return false;
   const ply = {
     uci, san: info.san, white: turnOf(fenBefore) === 'w', fenBefore, fenAfter: info.fen, status: info.status,
-    legalCount: S.legalList.length, inBook: keyOf(info.fen) in BOOK.names, label: null, loss: null,
+    legalCount: S.legalList.length, inBook: BOOK.isTheory(fenBefore, uci), label: null, loss: null,
   };
   S.plies.push(ply); S.fens.push(info.fen); clearDraw();
   $('announce').textContent = `${ply.white ? 'Brancas' : 'Pretas'}: ${info.san}`;
@@ -261,8 +277,9 @@ async function applyMove(uci) {
   S.selected = null; S.animate = true;
   setLegal(info.legal);
   S.over = endOf(ply); S.endAt = performance.now();
-  const name = BOOK.names[keyOf(info.fen)]; if (name) S.opening = name;
+  const name = BOOK.name(info.fen); if (name) S.opening = name;
   render(); labelLater(ply, gid); updateEval(); ponder();
+  toc(info.san.includes('x'));
   if (S.over && S.over.winner) setTimeout(thud, 750);
   return true;
 }
@@ -279,7 +296,7 @@ async function engineTurn() {
   S.thinking = true; S.stuck = false; render();
   const t0 = performance.now(), fen = curFen(), color = turnOf(fen);
   const choose = () => chooseEngineMove({
-    fen, cfg, legal: S.legalList, bookMoves: BOOK.next[keyOf(fen)] || [],
+    fen, cfg, legal: S.legalList, bookMoves: BOOK.replies(fen),
     history: historyFrom(S.fens, S.plies.map((p) => p.uci)),
     analyze: (f, d, t, n, h) => playerOf(color).analyze(f, d, t, n, 1, h, ponders(cfg) ? 2 : false),
     stockfishMove: (f, c, h) => playerOf(color).play(f, c, h),
@@ -334,7 +351,7 @@ async function undo() {
   restartAnalysis();
   const info = await rules.legal(curFen());
   setLegal(info.moves);
-  S.opening = ''; for (const f of S.fens) { const n = BOOK.names[keyOf(f)]; if (n) S.opening = n; }
+  S.opening = ''; for (const f of S.fens) { const n = BOOK.name(f); if (n) S.opening = n; }
   const gid = S.gid;
   for (const ply of S.plies) if (!ply.label) labelLater(ply, gid);
   render(); updateEval(); ponder();
@@ -371,6 +388,14 @@ function thud() {
   setTimeout(() => wrap.classList.remove('thud'), 450);
 }
 
+// A assinatura do bicho: a pegada na casa de onde a peça saiu, com os dedos apontando para o lado contrário do caminho.
+function footprint(from, to, flip) {
+  const at = (name) => { const i = sq(name); return flip ? [7 - (i & 7), i >> 3] : [i & 7, 7 - (i >> 3)]; };
+  const [x0, y0] = at(from), [x1, y1] = at(to);
+  const deg = Math.round((Math.atan2(x0 - x1, y1 - y0) * 180) / Math.PI);
+  return `<svg class="pegada" style="transform:rotate(${deg}deg)" aria-hidden="true"><use href="#pegada"/></svg>`;
+}
+
 function renderBoard() {
   const fen = S.fens[S.view], p = parseFen(fen);
   const flip = S.orientation === 'b';
@@ -396,6 +421,7 @@ function renderBoard() {
     const label = (ch ? `${PIECE_NAMES[ch.toUpperCase()]} ${color} em ${name}` : `${name}, vazia`) + (targets.has(name) ? ', destino possível' : '');
     const bd = name === lastTo && ply ? badge(ply.label && ply.label !== 'nenhum' ? ply.label : null, 'badge-board') : '';
     html += `<div class="${cls.join(' ')}" role="gridcell" data-sq="${name}" tabindex="${name === cursor ? 0 : -1}" aria-selected="${name === S.selected}" aria-label="${label}">` +
+      (name === lastFrom && !ch ? footprint(lastFrom, lastTo, flip) : '') +
       (col === 0 ? `<span class="co r" data-c="${r + 1}"></span>` : '') + (row === 7 ? `<span class="co f" data-c="${'abcdefgh'[f]}"></span>` : '') +
       (ch ? pieceSvg(ch, fx[ch] ? fx[ch].cls : '', fx[ch] ? fx[ch].style : '') : '') + bd + (ch && fx[ch] ? fx[ch].badge : '') + '</div>';
     if (col === 7) html += '</div>';
@@ -458,7 +484,13 @@ function renderMoves() {
     html += `<li><button class="mv ${S.view === i + 1 ? 'on' : ''}" data-i="${i + 1}">${p.san}${tag}</button></li>`;
   });
   $('moves').innerHTML = html;
-  const on = $('moves').querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  // Rola só a lista. scrollIntoView rolava a página junto e, no celular, tirava o tabuleiro da tela a cada lance.
+  const list = $('moves'), on = list.querySelector('.on');
+  if (on) {
+    const item = on.getBoundingClientRect(), box = list.getBoundingClientRect();
+    if (item.top < box.top) list.scrollTop -= box.top - item.top;
+    else if (item.bottom > box.bottom) list.scrollTop += item.bottom - box.bottom;
+  }
 }
 
 // A serra: a chance das brancas depois de cada lance (ply.win, preenchido junto com o rótulo). Antes de 16 lances ela cresce
@@ -486,7 +518,7 @@ function renderSerra() {
 }
 
 // ---------- o olho do bicho ----------
-const olhos = document.querySelectorAll('.olho');
+const olhos = document.querySelectorAll('.olho:not(#olho-ficha)');
 const semMovimento = matchMedia('(prefers-reduced-motion: reduce)');
 // Vira as pupilas para um ponto da tela; sem ponto, voltam ao meio.
 function olhar(x, y) {
@@ -559,7 +591,7 @@ function renderStatus() {
     const done = S.plies.filter((p) => p.label).length, n = S.plies.length;
     text = !n ? (S.game.erro ? esc(S.game.erro) : 'Lendo a partida…')
       : (done < n ? `Analisando o lance ${done + 1} de ${n} (${analyzerLabel()})…` : `Análise pronta (${analyzerLabel()}). Percorra a partida com as setas ou clique num lance.`)
-      + (S.game.erro ? ` ${esc(S.game.erro)}` : '') + (!S.sf && done < n ? ' No site, o Stockfish dá uma análise mais forte.' : '');
+      + (S.game.erro ? ` ${esc(S.game.erro)}` : '') + (location.protocol === 'file:' && done < n ? ' No site, o Stockfish dá uma análise mais forte.' : '');
   } else if (!live()) text = `Revendo o lance ${S.view} de ${S.plies.length}. <button id="btn-live">Voltar à partida</button>`;
   else if (free && !S.over) text = `Vez d${turnOf(curFen()) === 'w' ? 'as brancas' : 'as pretas'}.`;
   else if (S.over) {
@@ -802,7 +834,7 @@ $('nav-next').onclick = () => navigate(S.view + 1);
 $('nav-last').onclick = () => navigate(S.plies.length);
 $('nav-play').onclick = togglePlay;
 window.addEventListener('keydown', (e) => {
-  if ($('dlg').open || $('dlg-import').open || /input|textarea/i.test(e.target.tagName)) return;
+  if ($('dlg').open || $('dlg-import').open || $('dlg-prefs').open || /input|textarea/i.test(e.target.tagName)) return;
   if (e.key === 'ArrowLeft') { navigate(S.view - 1); e.preventDefault(); }
   else if (e.key === 'ArrowRight') { navigate(S.view + 1); e.preventDefault(); }
   else if (e.key === 'Home') { navigate(0); e.preventDefault(); }
@@ -813,9 +845,32 @@ $('btn-flip').onclick = () => { S.orientation = S.orientation === 'w' ? 'b' : 'w
 $('btn-undo').onclick = undo;
 // Nível por chave: um nível pronto (id) ou um estilo do personalizado ("p:melhor", "p:pior", "p:aleatorio").
 const cfgFromKey = (k) => LEVELS[k] || customConfig(k.slice(2));
+// A ficha do nível escolhido: o olho do bicho abre mais quanto mais forte é o nível.
+function drawCard(l) {
+  $('ficha').hidden = !l;
+  if (!l) return;
+  const forca = l.elo ? Math.min(1, Math.max(0, (l.elo.valor - 400) / 2800)) : 1;
+  $('ficha').style.setProperty('--forca', forca.toFixed(2));
+  $('ficha-nome').textContent = l.nome;
+  $('ficha-desc').textContent = l.desc;
+  $('ficha-elo').textContent = eloText(l);
+}
+const lastLevelIn = {};  // o último nível marcado em cada aba
 function syncDialog() {
+  // Aba de nível: mostra o grupo e, se o nível marcado é de outro, marca o primeiro deste.
+  const grupo = $('newform').elements.grupo.value;
+  for (const g of $('levels').children) g.hidden = g.dataset.grupo !== grupo;
+  let nivel = $('levels').querySelector(`[data-grupo="${grupo}"] input:checked`);
+  if (!nivel) {
+    nivel = $('levels').querySelector(`[data-grupo="${grupo}"] input[value="${lastLevelIn[grupo]}"]`) || $('levels').querySelector(`[data-grupo="${grupo}"] input`);
+    if (nivel) nivel.checked = true;
+  }
+  if (nivel) lastLevelIn[grupo] = nivel.value;
+  drawCard(nivel && LEVELS[nivel.value]);
+  $('elo-detalhe').hidden = grupo === 'livre';
   const data = new FormData($('newform')), eve = data.get('mode') === 'motores', free = data.get('mode') === 'livre';
   $('mode-jogo').hidden = eve || free; $('mode-motores').hidden = !eve;
+  $('newform').querySelector('[type=submit]').disabled = !eve && !free && !nivel;
   $('custom-box').hidden = eve || free || data.get('level') !== 'custom';
   const estilo = $('custom-style').value, depth = $('custom-depth');
   $('custom-depth-row').hidden = estilo === 'aleatorio';
@@ -823,23 +878,28 @@ function syncDialog() {
   if (+depth.value > +depth.max) depth.value = depth.max;
   $('custom-depth-out').textContent = depth.value;
 }
-// Os níveis aparecem em grupos. O do Stockfish só existe onde o Stockfish carregou (no site).
-const GROUPS = [['mapinguari', 'Mapinguari'], ['stockfish', 'Stockfish 19 (só no site)']];
+// Os níveis aparecem em grupos. O do Stockfish só existe onde o Stockfish carregou (no site); sem ele, a lista diz por quê.
+const GROUPS = ['mapinguari', 'stockfish'];
 const levelsIn = (g) => Object.entries(LEVELS).filter(([, l]) => (l.grupo || 'mapinguari') === g);
-$('btn-new').onclick = () => {
-  const marcado = S.level || S.lastLevel;
-  const radio = ([id, l]) => `<label><input type="radio" name="level" value="${id}" ${id === marcado ? 'checked' : ''}><span class="opt">${l.nome}<small>${l.desc}${eloText(l) ? ' · ' + eloText(l) : ''}</small></span></label>`;
-  $('levels').innerHTML = GROUPS.map(([g, titulo]) => `<p class="group">${titulo}</p>` + (g === 'stockfish' && !S.sf
-      ? '<p class="note">Para jogar contra o Stockfish, abra o site. O arquivo baixado funciona sem internet e não inclui o Stockfish.</p>'
-      : levelsIn(g).map(radio).join(''))).join('')
-    + `<p class="group">Livre</p><label><input type="radio" name="level" value="custom" ${marcado === 'custom' ? 'checked' : ''}><span class="opt">Personalizado<small>Só os melhores lances, só os piores ou lances ao acaso</small></span></label>`;
+const sfNote = () => (location.protocol === 'file:' ? 'Para jogar contra o Stockfish, abra o site. O arquivo baixado funciona sem internet e não inclui o Stockfish.'
+  : S.sf === null ? 'Carregando o Stockfish…' : 'O Stockfish não carregou. Confira a internet e recarregue a página.');
+function drawLevels(marcado, eveW, eveB) {
+  const radio = (id, nome, elo) => `<label><input type="radio" name="level" value="${id}" ${id === marcado ? 'checked' : ''}><span class="opt nivel">${nome}<span class="elo">${elo}</span></span></label>`;
+  $('levels').innerHTML = GROUPS.map((g) => `<div class="grade" data-grupo="${g}">` + (g === 'stockfish' && !S.sf
+      ? `<p class="note">${sfNote()}</p>`
+      : levelsIn(g).map(([id, l]) => radio(id, l.nome, l.elo ? l.elo.valor : '∞')).join('')) + '</div>').join('')
+    + `<div class="grade" data-grupo="livre" hidden>${radio('custom', 'Personalizado', '')}</div>`;
+  $('newform').elements.grupo.value = marcado === 'custom' ? 'livre' : LEVELS[marcado].grupo || 'mapinguari';
   const optGroup = ([g, titulo]) => (g === 'stockfish' && !S.sf) || !levelsIn(g).length ? ''
     : `<optgroup label="${titulo}">${levelsIn(g).map(([id, l]) => `<option value="${id}">${l.nome}${eloText(l) ? ' (' + eloText(l) + ')' : ''}</option>`).join('')}</optgroup>`;
-  const opts = GROUPS.map(optGroup).join('')
+  const opts = [['mapinguari', 'Mapinguari'], ['stockfish', 'Stockfish 19 (só no site)']].map(optGroup).join('')
     + `<optgroup label="Estilos">${Object.entries(CUSTOM_STYLES).map(([k, v]) => `<option value="p:${k}">${v}</option>`).join('')}</optgroup>`;
-  $('eve-w').innerHTML = opts; $('eve-b').innerHTML = opts; $('eve-w').value = 'forte'; $('eve-b').value = 'medio';
-  $('custom-style').innerHTML = Object.entries(CUSTOM_STYLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  $('eve-w').innerHTML = opts; $('eve-b').innerHTML = opts; $('eve-w').value = eveW; $('eve-b').value = eveB;
   syncDialog();
+}
+$('btn-new').onclick = () => {
+  $('custom-style').innerHTML = Object.entries(CUSTOM_STYLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  drawLevels(S.level || S.lastLevel, 'forte', 'medio');
   $('dlg').showModal();
 };
 $('newform').addEventListener('change', syncDialog);
@@ -926,9 +986,9 @@ async function loadGame(sum, orientation = 'w') {
   const r = await replayGame({ fen: fen0, sans: sum.sans, legalFn: (f) => rules.legal(f), stepFn: (f, m) => rules.step(f, m) });
   if (gid !== S.gid) return;
   for (const ply of r.plies) {
-    Object.assign(ply, { inBook: keyOf(ply.fenAfter) in BOOK.names, label: null, loss: null });
+    Object.assign(ply, { inBook: BOOK.isTheory(ply.fenBefore, ply.uci), label: null, loss: null });
     S.plies.push(ply); S.fens.push(ply.fenAfter);
-    const name = BOOK.names[keyOf(ply.fenAfter)]; if (name) S.opening = name;
+    const name = BOOK.name(ply.fenAfter); if (name) S.opening = name;
   }
   if (r.error) S.game.erro = `Parei porque ${r.error.text}.`;
   else if (!r.plies.length) S.game.erro = 'Essa partida não tem lances.';
@@ -1000,6 +1060,58 @@ $('game-list').addEventListener('click', (e) => {
 });
 $('import-cancel').onclick = () => $('dlg-import').close();
 $('dlg-import').addEventListener('close', () => { importToken++; });
+
+// ---------- preferências de aparência ----------
+// Guardadas no aparelho. A marca do último lance é só CSS (data-marca no tabuleiro); o tema é gravado em tema.js.
+const MARK_KEY = 'mapinguari-marca';
+$('board').dataset.marca = 'pegada';
+try { if (localStorage.getItem(MARK_KEY) === 'casas') $('board').dataset.marca = 'casas'; } catch (e) { /* sem localStorage */ }
+// Cor do tabuleiro, coordenadas e destinos são só CSS (data-* no tabuleiro); o som é uma batida gerada na hora.
+const BOARD_PREFS = { tabuleiro: 'mata', coords: 'sim', dicas: 'sim', som: 'nao' };
+for (const [nome, padrao] of Object.entries(BOARD_PREFS)) {
+  $('board').dataset[nome] = padrao;
+  try { $('board').dataset[nome] = localStorage.getItem(`mapinguari-${nome}`) || padrao; } catch (e) { /* sem localStorage */ }
+}
+let audio = null;
+// O Safari só libera o som dentro de um toque: o contexto é criado ou retomado no próprio toque, antes de o lance sair.
+function wakeAudio() {
+  if ($('board').dataset.som !== 'sim') return;
+  audio ||= new AudioContext();
+  if (audio.state === 'suspended') audio.resume();
+}
+for (const type of ['pointerup', 'keydown']) window.addEventListener(type, wakeAudio, true);
+function toc(captura) {
+  if ($('board').dataset.som !== 'sim') return;
+  wakeAudio();
+  const t = audio.currentTime, osc = audio.createOscillator(), gain = audio.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(captura ? 160 : 240, t);
+  osc.frequency.exponentialRampToValueAtTime(70, t + 0.08);
+  gain.gain.setValueAtTime(captura ? 0.4 : 0.25, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+  osc.connect(gain).connect(audio.destination);
+  osc.start(t); osc.stop(t + 0.13);
+}
+$('btn-prefs').onclick = () => {
+  const f = $('prefsform');
+  f.elements.marca.value = $('board').dataset.marca;
+  f.elements.tabuleiro.value = $('board').dataset.tabuleiro;
+  for (const nome of ['coords', 'dicas', 'som']) f.elements[nome].checked = $('board').dataset[nome] === 'sim';
+  f.elements.tema.value = document.documentElement.dataset.theme || 'auto';
+  $('dlg-prefs').showModal();
+};
+$('prefsform').onchange = (e) => {
+  const { name, value, checked } = e.target;
+  if (name in BOARD_PREFS) {
+    $('board').dataset[name] = name === 'tabuleiro' ? value : checked ? 'sim' : 'nao';
+    try { localStorage.setItem(`mapinguari-${name}`, $('board').dataset[name]); } catch (err) { /* idem */ }
+    if (name === 'som') toc(false);
+    return;
+  }
+  if (name !== 'marca') return;
+  $('board').dataset.marca = e.target.value;
+  try { localStorage.setItem(MARK_KEY, e.target.value); } catch (err) { /* idem */ }
+};
 
 if (location.protocol.startsWith('http')) $('site-nav').hidden = false;  // o arquivo baixado não tem as outras páginas
 newGame('w', S.level);

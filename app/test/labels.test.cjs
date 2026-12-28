@@ -1,13 +1,13 @@
 // Testes dos rótulos: parte pura (limites) e integração com o motor de verdade.
 const { loadCore, check, finish } = require('./helpers.cjs');
-const { winChance, classify, explain, labelPly, accuracy } = require('../src/labels.js');
-const { keyOf } = require('../src/util.js');
-const { BOOK_LINES } = require('../src/book-lines.js');
+const { winChance, classify, explain, labelPly, accuracy, settle } = require('../src/labels.js');
+const { BOOK_DATA } = require('../src/book-data.js');
+const { makeBook } = require('../src/book.js');
 
 const LABEL_DEPTH = +(process.env.LABEL_DEPTH || 12);
 const core = loadCore();
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
-const book = core.buildBook(BOOK_LINES, START);
+const book = makeBook(BOOK_DATA);
 
 // ---------- parte pura ----------
 const cp = (v) => ({ type: 'cp', value: v });
@@ -67,24 +67,32 @@ check('sacrifício pequeno (peão) = não brilhante', bril(20, 100, { ...sac, ma
 check('dois peões a menos não é sacrifício de peça', bril(20, 100, { ...sac, materialAfterLine: -2, pieceLost: 0 }) !== 'brilhante');
 check('qualidade (torre por peça menor) é sacrifício', bril(20, 100, { ...sac, materialAfterLine: -2, pieceLost: 5 }) === 'brilhante');
 
+// Fase 3 do PLANO: o sacrifício tem de ser claramente melhor que o melhor OUTRO lance.
+check('lance fora das linhas da análise nunca é brilhante',
+  classify([line(100, 'd2d4'), line(20, 'c2c4')], [line(-200, 'd6e5')], sac).id !== 'brilhante');
+check('sacrifício que empata com um lance calmo não é brilhante', bril(90, 100) !== 'brilhante');
+check('sacrifício na 2ª linha, atrás de um lance calmo, não é brilhante',
+  classify([line(100, 'd2d4'), line(98, 'f3e5')], [line(-98, 'd6e5')], sac).id !== 'brilhante');
+
 // ---------- integração com o motor ----------
 const cache = new Map();
-const analyze = async (fen) => { if (!cache.has(fen)) cache.set(fen, core.analyze(fen, LABEL_DEPTH, 0, 2)); return cache.get(fen); };
+const analyzeAt = (depth) => async (fen) => { const key = `${depth}|${fen}`; if (!cache.has(key)) cache.set(key, core.analyze(fen, depth, 0, 2)); return cache.get(key); };
+const analyze = analyzeAt(LABEL_DEPTH), confirm = analyzeAt(LABEL_DEPTH + 4);
 const engine = { material: async (f) => core.material(f), step: async (f, m) => core.step(f, m), legal: async (f) => (core.legal(f) || {}).moves || null };
 
 async function labelAfter(movesBefore, uci, fen0 = START, fundo = {}) {
   let fen = fen0, prev = null;
   for (const m of movesBefore) {
     const s0 = core.step(fen, m);
-    prev = { fenBefore: fen, uci: m, status: s0.status, legalCount: core.legal(fen).moves.length, inBook: keyOf(s0.fen) in book.names };
+    prev = { fenBefore: fen, uci: m, status: s0.status, legalCount: core.legal(fen).moves.length, inBook: book.isTheory(fen, m) };
     fen = s0.fen;
   }
   if (fundo.prev) prev.deeper = fundo.prev;
   const info = core.legal(fen);
   const s = core.step(fen, uci);
   const mover = fen.split(' ')[1] === 'w';
-  const inBook = keyOf(s.fen) in book.names;
-  return labelPly({ analyze, engine, fenBefore: fen, fenAfter: s.fen, uci, moverIsWhite: mover, legalCount: info.moves.length, inBook, afterStatus: s.status, prev, opening: book.names[keyOf(s.fen)] || '', deeper: fundo.deeper });
+  const inBook = book.isTheory(fen, uci);
+  return labelPly({ analyze, confirm, engine, fenBefore: fen, fenAfter: s.fen, uci, moverIsWhite: mover, legalCount: info.moves.length, inBook, afterStatus: s.status, prev, opening: book.name(s.fen), deeper: fundo.deeper });
 }
 
 (async () => {
@@ -122,6 +130,9 @@ async function labelAfter(movesBefore, uci, fen0 = START, fundo = {}) {
   r = await labelAfter([], 'e2e4');
   check('1.e4 = livro', r.id === 'livro', r);
 
+  r = await labelAfter(['f2f3', 'e7e5'], 'g2g4');
+  check('lance de nome conhecido mas ruim não ganha o selo Livro', r.id !== 'livro', r);
+
   r = await labelAfter([], 'a2a3', START);
   check('1.a3 não é capivarada nem erro', ['excelente', 'bom', 'imprecisao', 'livro'].includes(r.id), r);
 
@@ -131,6 +142,18 @@ async function labelAfter(movesBefore, uci, fen0 = START, fundo = {}) {
   r = await labelAfter([], 'a8a7', 'k7/2K5/8/8/8/8/8/1R6 b - - 0 1');
   check('lance forçado (única jogada) = sem selo', r.id === null, r);
 
+  // Selos Brilhante que o app dava em partidas reais e o Stockfish reprova (tools/medicoes/brilhantes.md).
+  const falsos = [
+    ['final empatado: qualquer lance empata', '8/8/4B2b/3K1pk1/8/8/8/8 w - - 0 68', 'e6f5'],
+    ['sacrifício ruim que a análise rasa aprova', 'r1bqkb1r/1p1npp2/p2p1p1p/1B6/3NP3/8/PPP2PPP/RN1Q1RK1 w kq - 0 9', 'd4e6'],
+    ['final empatado com torre em jogo', '8/8/3K4/1R3p2/5P2/8/p1b5/k7 b - - 1 64', 'c2b3'],
+    ['torre em c2: há lance igual ou melhor', '2r3k1/3b1pp1/3q3p/8/3P1P2/8/B2Q2P1/R5K1 b - - 4 29', 'c8c2'],
+  ];
+  for (const [nome, fen, uci] of falsos) {
+    r = await labelAfter([], uci, fen);
+    check(`não é brilhante: ${nome}`, r.id !== 'brilhante', { id: r.id, loss: r.loss, gap: r.gap });
+  }
+
   // Análise funda (aprofundamento): a nota do lance sai dela, e a perda do lance anterior sai da dele.
   const linha = (uci, value) => ({ depth: 18, score: { type: 'cp', value }, pv: [uci] });
   r = await labelAfter(['a2a3', 'a7a6'], 'h2h3', START, { deeper: [linha('h2h3', 20), linha('e2e4', 15)] });
@@ -138,5 +161,57 @@ async function labelAfter(movesBefore, uci, fen0 = START, fundo = {}) {
   r = await labelAfter(['a2a3', 'a7a6'], 'h2h3', START, { prev: [linha('e7e5', 300), linha('a7a6', -300)] });
   const esperado = winChance({ type: 'cp', value: 300 }) - winChance({ type: 'cp', value: -300 });
   check('o lance anterior é medido pela análise funda que o rotulou', Math.abs(r.prevLoss - esperado) < 1e-12, [r.prevLoss, esperado]);
+
+  // O app passa a análise funda quando o lance está nela. O Brilhante não pode sair só por causa disso.
+  const torre = '2r3k1/3b1pp1/3q3p/8/3P1P2/8/B2Q2P1/R5K1 b - - 4 29';
+  r = await labelAfter([], 'c8c2', torre, { deeper: await confirm(torre) });
+  check('torre em c2 com análise funda: continua sem Brilhante', r.id !== 'brilhante', r);
+
+  // Posição de fim de jogo não tem análise: no app com o Stockfish o pedido falha e o lance ficaria sem selo para sempre.
+  const comLinhas = async (fen, uci, before, after, confirm = null, deeper = null) => {
+    const s = core.step(fen, uci);
+    const soEmJogo = async (f) => {
+      if (core.legal(f).status >= 2) throw new Error('cancelado');
+      return f === fen ? before : f === s.fen ? after : core.analyze(f, LABEL_DEPTH, 0, 2);
+    };
+    try {
+      return await labelPly({ analyze: soEmJogo, engine, fenBefore: fen, fenAfter: s.fen, uci, moverIsWhite: true, legalCount: core.legal(fen).moves.length, inBook: false, afterStatus: s.status, confirm, deeper });
+    } catch (e) { return { id: e.message }; }
+  };
+  const nota = (score, ...pv) => ({ score, pv });
+  r = await comLinhas('3r2k1/5ppp/8/8/8/8/4QPPP/4R1K1 w - - 0 1', 'e2e8',
+    [nota({ type: 'mate', value: 2 }, 'e2e8', 'd8e8', 'e1e8'), nota(cp(0), 'g2g3')], [nota({ type: 'mate', value: -1 }, 'd8e8', 'e1e8')]);
+  check('linha que termina em mate por captura: o lance recebe o selo', r.id === 'brilhante', r);
+  r = await comLinhas('4r1k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', 'd1e1',
+    [nota(cp(100), 'd1e1', 'g7g6'), nota(cp(0), 'g2g3')], [nota(cp(-100), 'g7g6')]);
+  check('aceitar a peça oferecida dá mate: o lance recebe o selo', !!r.id && r.id !== 'cancelado' && r.id !== 'brilhante', r);
+
+  // A análise de confirmação só pode vetar o Brilhante.
+  const dama = ['3r2k1/5ppp/8/8/8/8/4QPPP/4R1K1 w - - 0 1', 'e2e8',
+    [nota({ type: 'mate', value: 2 }, 'e2e8', 'd8e8', 'e1e8'), nota(cp(0), 'g2g3')], [nota({ type: 'mate', value: -1 }, 'd8e8', 'e1e8')]];
+  r = await comLinhas(...dama, async () => dama[2]);
+  check('confirmação que concorda mantém o Brilhante', r.id === 'brilhante', r);
+  r = await comLinhas(...dama, async () => [nota(cp(0), 'g2g3'), nota(cp(-50), 'h2h3')]);
+  check('confirmação que discorda tira o Brilhante', !!r.id && r.id !== 'cancelado' && r.id !== 'brilhante', r);
+
+  // Com teto de tempo, num aparelho lento a "confirmação" pode não passar da profundidade base: aí ela não confirma nada.
+  const na = (depth, value, ...pv) => ({ depth, score: cp(value), pv });
+  const linhas = (depth) => [na(depth, 500, 'e2e8', 'd8e8', 'e1e8'), na(depth, 0, 'g2g3')];
+  const rasa = [dama[0], dama[1], linhas(12), [na(12, -500, 'd8e8', 'e1e8')]];
+  r = await comLinhas(...rasa, async () => linhas(12));
+  check('confirmação que não passou da profundidade base: sem Brilhante', !!r.id && r.id !== 'cancelado' && r.id !== 'brilhante', r);
+  r = await comLinhas(...rasa, async () => linhas(16));
+  check('confirmação mais funda: Brilhante', r.id === 'brilhante', r);
+  // A análise do aprofundamento que já passou da base confirma: uma confirmação cortada pelo tempo não a desfaz.
+  r = await comLinhas(...rasa, async () => linhas(12), linhas(16));
+  check('análise já funda e confirmação cortada: Brilhante', r.id === 'brilhante', r);
+  r = await comLinhas(...rasa, async () => [na(18, 0, 'g2g3'), na(18, -50, 'h2h3')], linhas(16));
+  check('confirmação mais funda que discorda ainda tira o Brilhante', !!r.id && r.id !== 'cancelado' && r.id !== 'brilhante', r);
+
+  // Uma troca na mesma casa vai até o fim antes de o material ser contado; o lance quieto seguinte fica de fora.
+  const coluna = '3r2k1/3r4/8/3p4/8/8/3R4/3R2K1 w - - 0 1', troca = ['d2d5', 'd7d5', 'd1d5', 'd8d5'];
+  const fimDaTroca = troca.reduce((f, m) => core.step(f, m).fen, coluna);
+  const parou = await settle({ analyze: async () => [], engine }, coluna, [...troca, 'g1f2'], 1);
+  check('a retomada na mesma casa segue além do mínimo de lances', parou === fimDaTroca, [parou, fimDaTroca]);
   finish();
 })();

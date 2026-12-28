@@ -32,7 +32,7 @@ util, core = read("util.js"), read("core.js")
 worker_source = json.dumps(util + "\n" + core).replace("</", "<\\/")
 scripts = "\n".join([
     f"const WORKER_SOURCE = {worker_source};",
-    util, read("labels.js"), read("levels.js"), read("deepen.js"), read("book-lines.js"), read("gente.js"), read("pgn.js"), read("import.js"), core, read("engine-client.js"), read("stockfish-client.js"), read("main.js"),
+    util, read("labels.js"), read("levels.js"), read("deepen.js"), read("book-data.js"), read("book.js"), read("gente.js"), read("pgn.js"), read("import.js"), core, read("engine-client.js"), read("stockfish-client.js"), read("main.js"),
 ])
 assert "</script" not in scripts.lower().replace("<\\/", ""), "texto </script> dentro do código"
 
@@ -40,9 +40,9 @@ html = read("index.html")
 html = (html.replace("{{TEMA}}", read("tema.js")).replace("{{CSS}}", base_css + "\n" + read("style.css")).replace("{{SYMBOLS}}", read("pieces.svg"))
             .replace("{{WASM}}", base64.b64encode(wasm).decode()).replace("{{JS}}", scripts))
 out = root / "xadrez.html"
-out.write_text(html, encoding="utf-8")
+out.write_text(html, encoding="utf-8", newline="\n")
 (root.parent / "docs").mkdir(exist_ok=True)
-(root.parent / "docs" / "jogar.html").write_text(html, encoding="utf-8")  # a página do GitHub Pages joga a mesma cópia
+(root.parent / "docs" / "jogar.html").write_text(html, encoding="utf-8", newline="\n")  # a página do GitHub Pages joga a mesma cópia
 # As outras páginas do site usam as mesmas cores, fontes e tema do app.
 for name in ("tokens.css", "tema.js"):
     shutil.copy(src / name, root.parent / "docs" / name)

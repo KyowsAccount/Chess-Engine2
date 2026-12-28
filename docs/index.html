@@ -256,7 +256,7 @@
         <thead><tr><th scope="col"><span class="vh">Selo</span></th><th scope="col">Rótulo</th><th scope="col">Quando aparece</th><th scope="col" class="num">Perda de chance</th></tr></thead>
         <tbody>
           <tr><td class="sel"><span class="selo livro" style="--c:#a67c52"><svg aria-hidden="true"><use href="#book"/></svg></span></td><th scope="row">Livro</th><td>lance de abertura conhecido</td><td class="num">não se aplica</td></tr>
-          <tr><td class="sel"><span class="selo brilhante" style="--c:#1fb7c9"><svg aria-hidden="true"><use href="#l-brilhante"/></svg></span></td><th scope="row">Brilhante</th><td>quase o melhor lance, com um sacrifício (aceito ou oferecido) que compensa</td><td class="num">até 2%</td></tr>
+          <tr><td class="sel"><span class="selo brilhante" style="--c:#1fb7c9"><svg aria-hidden="true"><use href="#l-brilhante"/></svg></span></td><th scope="row">Brilhante</th><td>o melhor lance, com um sacrifício (aceito ou oferecido) que nenhum outro lance iguala, confirmado por uma análise mais funda</td><td class="num">até 2%</td></tr>
           <tr><td class="sel"><span class="selo otimo" style="--c:#4a7bd0"><svg aria-hidden="true"><use href="#l-otimo"/></svg></span></td><th scope="row">Ótimo</th><td>o melhor lance, quando todos os outros perdem bastante</td><td class="num">até 0,5%, e o 2º melhor lance perde 15% ou mais</td></tr>
           <tr><td class="sel"><span class="selo melhor" style="--c:#2a9d8f"><svg aria-hidden="true"><use href="#star"/></svg></span></td><th scope="row">Melhor</th><td>o melhor lance do motor, ou um equivalente; dar xeque-mate também é Melhor</td><td class="num">até 0,5%</td></tr>
           <tr><td class="sel"><span class="selo excelente" style="--c:#3da35d"><svg aria-hidden="true"><use href="#l-excelente"/></svg></span></td><th scope="row">Excelente</th><td>quase o melhor lance</td><td class="num">de 0,5% a 2%</td></tr>
@@ -268,7 +268,7 @@
         </tbody>
       </table>
     </div>
-    <p>Os limites são nossos, não copiados de nenhum site. Brilhante, Ótimo e Melhor só valem para lances que a própria análise do motor considerou, e retomar na casa do lance anterior nunca vale Ótimo. O rótulo é a opinião deste motor, que é bem mais fraco que o Stockfish. Por isso 1.f3 sai Excelente, e ainda não existe um exemplo real de Brilhante: o ramo foi testado só com posições montadas.</p>
+    <p>Os limites são nossos, não copiados de nenhum site. Brilhante, Ótimo e Melhor só valem para lances que a própria análise do motor considerou, e retomar na casa do lance anterior nunca vale Ótimo. O rótulo é a opinião deste motor, que é bem mais fraco que o Stockfish. O Brilhante foi medido: nos problemas de sacrifício do Lichess o motor acha 168 de 184; em 80 partidas entre motores, o Stockfish confirmou 10 de 17 selos (antes da correção, 11 de 35), e o limite foi escolhido nessas mesmas partidas.</p>
 
     <h3>Os níveis do motor</h3>
     <p>São dezessete níveis, do Iniciante I (cerca de 490 de Elo) ao Stockfish sem limite, mais o Personalizado. Os do Mapinguari funcionam sem internet. Os do Stockfish só existem aqui no site.</p>
@@ -404,9 +404,9 @@ tools/target/release/chess-tools play --engine1 build/chess_engine --games 10 --
     <p>Mais 36 casos de referência cobrem en passant, roque e promoções. O comando <code>scripts/verify.sh</code> roda tudo em cerca de um minuto:</p>
     <ul>
       <li>46 verificações do motor em WebAssembly, que precisa dar o mesmo lance e os mesmos nós que o nativo.</li>
-      <li>11 do livro de aberturas e 58 dos rótulos.</li>
-      <li>34 dos níveis: a escolha do lance, o erro sorteado dos degraus fracos, o nível personalizado, o Elo de cada nível e o adaptador que serve para medi-los.</li>
-      <li>91 no navegador, abrindo o app de verdade, jogando, desfazendo, virando o tabuleiro, promovendo, revendo a partida pelos botões, vendo o fim de partida (xeque-mate e empate), jogando no nível personalizado, pondo dois motores para jogar um contra o outro, baixando e copiando o PGN da partida (inclusive com a área de transferência recusada), desenhando setas e marcas com o botão direito e conferindo as setas verde e azul do melhor lance.</li>
+      <li>21 do livro de aberturas e 76 dos rótulos.</li>
+      <li>37 dos níveis: a escolha do lance, o erro sorteado dos degraus fracos, o nível personalizado, o Elo de cada nível e o adaptador que serve para medi-los.</li>
+      <li>102 no navegador, abrindo o app de verdade, no computador e no celular, jogando, desfazendo, virando o tabuleiro, promovendo, revendo a partida pelos botões, vendo o fim de partida (xeque-mate e empate), jogando no nível personalizado, pondo dois motores para jogar um contra o outro, baixando e copiando o PGN da partida (inclusive com a área de transferência recusada), desenhando setas e marcas com o botão direito e conferindo as setas verde e azul do melhor lance, trocando as preferências e garantindo que um lance não rola a página no celular.</li>
       <li>29 do leitor e do escritor de PGN (inclusive a ida e volta com 150 partidas aleatórias, lidas de volta do PGN que o app exporta) e 26 da busca no Lichess e no Chess.com, com um <code>fetch</code> falso que confere cada pedido e cada tipo de erro.</li>
       <li>42 da análise de partidas no navegador, com as URLs das APIs interceptadas: PGN colado, Lichess, Chess.com, os erros (404, limite, sem rede), nome de jogador malicioso e o Stockfish como padrão no site.</li>
       <li>14 do Stockfish no site, num servidor local que serve a pasta <code>docs/</code>: o Stockfish carrega, o <code>.wasm</code> chega com o tipo certo, joga contra o nível do Stockfish, troca a análise (Mapinguari, Stockfish, os dois) e joga motor contra motor. O GitHub Pages em si só se confirma depois de publicado.</li>

@@ -1,7 +1,8 @@
 // Dados de treino da rede (ADR 0003): uma posição por linha, "FEN | centipeões | resultado", sempre do ponto de vista
 // das brancas. Só posições quietas entram (sem xeque e com o melhor lance sem captura nem promoção).
 //
-//   datagen play  <saida> <posicoes> <nos> <semente> [cabecalho]   autojogo com aberturas aleatórias
+//   datagen play  <saida> <posicoes> <nos> <semente> [cabecalho] [inicios]   autojogo com aberturas aleatórias
+//                 com "inicios" (um FEN por linha), cada partida parte de um deles, mais 1 ou 2 lances sorteados
 //   datagen label <entrada> <saida> <nos> [cabecalho]              rotula "FEN | resultado" (partidas humanas)
 //   datagen check <arquivo>                                        valida um arquivo gerado
 //   datagen sample <partidas> <saida> <por_partida> <semente>      sorteia "FEN | resultado" de partidas humanas
@@ -28,8 +29,10 @@
 
 #include "../src/bitboard.h"
 #include "../src/movegen.h"
+#include "../src/nnue.h"
 #include "../src/position.h"
 #include "../src/search.h"
+#include "rede_embutida.h"  // a mesma rede que vai dentro do motor (gerada pelo CMake)
 
 using namespace chess;
 
@@ -41,6 +44,8 @@ constexpr int SCORE_LIMIT = 3000;    // notas maiores não entram (inclui mates)
 constexpr int WIN_SCORE = 1500, WIN_PLIES = 4;        // vitória adjudicada
 constexpr int DRAW_SCORE = 10, DRAW_PLIES = 8, DRAW_FROM = 80;  // empate adjudicado
 constexpr int MAX_GAME_PLIES = 400;
+
+nnue::Network g_net;  // os rótulos saem da mesma avaliação do motor
 
 bool quiet_record(const Position& pos, const SearchResult& r) {
   return !pos.in_check() && !r.best.is_capture() && !r.best.is_promotion() && std::abs(r.score) < SCORE_LIMIT;
@@ -63,12 +68,16 @@ bool threefold(const Position& pos, const std::vector<uint64_t>& history) {
 }
 
 // Joga uma partida. Devolve false se a abertura foi descartada. `records` recebe "FEN | nota" sem o resultado.
-bool play_game(std::mt19937_64& rng, uint64_t nodes, std::vector<std::string>& records, const char*& result) {
+// Sem `starts`, parte da posição inicial com 8 ou 9 lances sorteados; com `starts`, de uma delas com 1 ou 2
+// (com 0, o mesmo FEN daria sempre a mesma partida: os nós são fixos e a tabela começa limpa).
+bool play_game(std::mt19937_64& rng, uint64_t nodes, const std::vector<std::string>& starts,
+               std::vector<std::string>& records, const char*& result) {
   Position pos;
-  pos.set_fen(START_FEN);
+  pos.set_fen(starts.empty() ? std::string(START_FEN) : starts[rng() % starts.size()]);
+  pos.attach(&g_net);
   std::vector<uint64_t> history;
   StateInfo st;
-  const int opening = RANDOM_PLIES + int(rng() % 2);
+  const int opening = starts.empty() ? RANDOM_PLIES + int(rng() % 2) : 1 + int(rng() % 2);
   for (int i = 0; i < opening; ++i) {
     MoveList list;
     generate_legal(pos, list);
@@ -122,20 +131,61 @@ int finished(std::ofstream& out, const std::string& path) {
   return 1;
 }
 
-int cmd_play(const std::string& out_path, uint64_t target, uint64_t nodes, uint64_t seed, const std::string& header) {
+int cmd_play(const std::string& out_path, uint64_t target, uint64_t nodes, uint64_t seed, const std::string& header,
+             const std::string& starts_path) {
+  std::vector<std::string> starts;  // lida antes de abrir a saída: lista errada não pode zerar o que já existe
+  if (!starts_path.empty()) {
+    std::ifstream in(starts_path);
+    std::string line;
+    uint64_t invalid = 0;
+    while (std::getline(in, line)) {
+      if (line.empty() || line[0] == '#') continue;
+      const std::string fen = line.substr(0, line.find(" | "));
+      Position pos;
+      if (pos.set_fen(fen))
+        starts.push_back(fen);
+      else
+        ++invalid;
+    }
+    if (starts.empty()) {
+      std::fprintf(stderr, "nenhuma posicao inicial valida em %s\n", starts_path.c_str());
+      return 1;
+    }
+    if (invalid)
+      std::fprintf(stderr, "aviso: %llu linha(s) invalida(s) em %s\n", (unsigned long long)invalid, starts_path.c_str());
+  }
+  if (std::ifstream(out_path).good()) {  // horas de geração: nunca gravar por cima
+    std::fprintf(stderr, "%s ja existe: nao gravo por cima\n", out_path.c_str());
+    return 1;
+  }
   std::FILE* out = std::fopen(out_path.c_str(), "wb");
   if (!out) {
     std::fprintf(stderr, "nao consegui criar %s\n", out_path.c_str());
     return 1;
   }
-  std::fprintf(out, "# %s | nos=%llu semente=%llu\n", header.c_str(), (unsigned long long)nodes, (unsigned long long)seed);
+  const std::string origin = starts.empty() ? "" : " inicios=" + starts_path.substr(starts_path.find_last_of("/\\") + 1);
+  std::fprintf(out, "# %s | nos=%llu semente=%llu%s\n", header.c_str(), (unsigned long long)nodes, (unsigned long long)seed,
+               origin.c_str());
   std::mt19937_64 rng(seed);
-  uint64_t positions = 0, games = 0;
+  // Descartadas: abertura desequilibrada (ou sem lances) e partida que não deixou nenhuma posição.
+  uint64_t positions = 0, games = 0, rejected = 0, silent = 0, streak = 0;
   std::vector<std::string> records;
   const auto start = std::chrono::steady_clock::now();
   while (positions < target) {
     const char* result = "0.5";
-    if (!play_game(rng, nodes, records, result)) continue;
+    const bool played = play_game(rng, nodes, starts, records, result);
+    if (!played || records.empty()) {
+      ++(played ? silent : rejected);
+      if (!starts.empty() && ++streak > 1000) {
+        std::fprintf(stderr, "as posicoes de %s sao todas descartadas (desequilibradas ou ja empatadas?)\n",
+                     starts_path.c_str());
+        std::fclose(out);
+        if (positions == 0) std::remove(out_path.c_str());
+        return 1;
+      }
+      continue;
+    }
+    streak = 0;
     std::string block;
     for (const auto& r : records) block += r + " | " + result + "\n";
     // cada partida inteira no disco: dá para parar o processo a qualquer momento
@@ -154,7 +204,9 @@ int cmd_play(const std::string& out_path, uint64_t target, uint64_t nodes, uint6
     std::fprintf(stderr, "erro ao fechar %s\n", out_path.c_str());
     return 1;
   }
-  std::fprintf(stderr, "pronto: partidas=%llu posicoes=%llu\n", (unsigned long long)games, (unsigned long long)positions);
+  std::fprintf(stderr, "pronto: partidas=%llu posicoes=%llu descartadas=%llu (abertura=%llu sem_registro=%llu)\n",
+               (unsigned long long)games, (unsigned long long)positions, (unsigned long long)(rejected + silent),
+               (unsigned long long)rejected, (unsigned long long)silent);
   return 0;
 }
 
@@ -175,6 +227,7 @@ int cmd_label(const std::string& in_path, const std::string& out_path, uint64_t 
     ++read;
     Position pos;
     if (!pos.set_fen(line.substr(0, bar))) continue;
+    pos.attach(&g_net);
     MoveList list;
     generate_legal(pos, list);
     if (list.count == 0 || pos.insufficient_material()) continue;
@@ -428,9 +481,15 @@ uint64_t number(const char* text, uint64_t minimum = 1) {
 
 int main(int argc, char** argv) {
   init_bitboards();
+  const std::string erro = g_net.load_bytes(REDE_EMBUTIDA, sizeof(REDE_EMBUTIDA));
+  if (!erro.empty()) {
+    std::fprintf(stderr, "rede embutida: %s\n", erro.c_str());
+    return 1;
+  }
   const std::string mode = argc > 1 ? argv[1] : "";
   if (mode == "play" && argc >= 6)
-    return cmd_play(argv[2], number(argv[3]), number(argv[4]), number(argv[5], 0), argc > 6 ? argv[6] : "sem cabecalho");
+    return cmd_play(argv[2], number(argv[3]), number(argv[4]), number(argv[5], 0), argc > 6 ? argv[6] : "sem cabecalho",
+                    argc > 7 ? argv[7] : "");
   if (mode == "label" && argc >= 5)
     return cmd_label(argv[2], argv[3], number(argv[4]), argc > 5 ? argv[5] : "sem cabecalho");
   if (mode == "check" && argc >= 3) return cmd_check(argv[2]);

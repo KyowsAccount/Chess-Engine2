@@ -1,9 +1,9 @@
 // Núcleo do motor: carrega o WebAssembly e oferece chamadas síncronas. Roda dentro de um
 // Web Worker no app e direto no Node nos testes (o código é o mesmo).
-// Depende de parseFen, toSan, keyOf e sq (util.js), que o worker recebe junto.
+// Depende de parseFen, toSan e sq (util.js), que o worker recebe junto.
 
 // No Node (testes) as funções de util.js precisam ser importadas; no navegador/worker já são globais.
-if (typeof module !== 'undefined' && typeof toSan === 'undefined') { var { toSan, keyOf } = require('./util.js'); }
+if (typeof module !== 'undefined' && typeof toSan === 'undefined') { var { toSan } = require('./util.js'); }
 
 function makeCore(b64) {
   const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -83,31 +83,7 @@ function makeCore(b64) {
 
   function perft(fen, depth) { load(fen); return w.w_perft(depth) >>> 0; }
 
-  // Constrói o livro: posição (chave) -> lances seguintes; posição depois de um lance de livro -> nome.
-  // Linhas gerais vêm antes das específicas; cada ponto de ramificação tem uma linha curta com o nome certo.
-  function buildBook(lines, startFen) {
-    const next = {}, names = {}, errors = [];
-    for (const [name, text] of lines) {
-      let fen = startFen;
-      const tokens = text.split(' ');
-      for (let i = 0; i < tokens.length; i++) {
-        const token = tokens[i];
-        const info = legal(fen);
-        const want = token.replace(/[+#]/g, '');
-        const uci = info.moves.find((m) => toSan(fen, m, info.moves, 0) === want);
-        if (!uci) { errors.push(`${name}: lance ilegal ou ambíguo "${token}" em ${fen}`); break; }
-        const key = keyOf(fen);
-        (next[key] ||= []);
-        if (!next[key].includes(uci)) next[key].push(uci);
-        fen = step(fen, uci).fen;
-        // O fim de uma linha leva o nome dela; posições do meio ficam com o primeiro nome que as alcançou.
-        if (i === tokens.length - 1 || !(keyOf(fen) in names)) names[keyOf(fen)] = name;
-      }
-    }
-    return { next, names, errors };
-  }
-
-  return { legal, step, material, analyze, perft, buildBook };
+  return { legal, step, material, analyze, perft };
 }
 
 if (typeof module !== 'undefined') module.exports = { makeCore };

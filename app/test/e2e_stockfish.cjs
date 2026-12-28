@@ -42,8 +42,9 @@ const server = http.createServer((req, res) => {
 
   // 1) o diálogo oferece os níveis do Stockfish
   await page.click('#btn-new');
+  await page.locator('input[name=grupo][value=stockfish] + .opt').click();
   const niveis = await text('#levels');
-  check('o diálogo mostra o grupo do Stockfish com os níveis (e sem o aviso de "abra o site")', /Stockfish 19/.test(niveis) && /Monstro/.test(niveis) && !/abra o site/.test(niveis), niveis);
+  check('a aba Stockfish mostra os níveis (e sem o aviso de "abra o site")', /Monstro/.test(niveis) && !/abra o site/.test(niveis), niveis);
   await shot('sf-dialogo');
   await page.locator('input[name=color][value=w]').check({ force: true });
   await page.locator('input[name=level][value=sf2200]').check({ force: true });

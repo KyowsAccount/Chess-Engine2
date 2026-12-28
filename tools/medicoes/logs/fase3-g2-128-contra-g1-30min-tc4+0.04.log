@@ -1,0 +1,10 @@
+g2-128 contra g1 embutida, commit 296dab4, tc=4+0.04, 3 simultâneas, 8moves_v3, semente 1, sem SPRT, parada aos 30 min
+rede sha256=5c5ba88e18065847
+partidas terminadas: 585
+estouros de tempo, lances ilegais ou quedas: 1
+Results of g2-128 vs g1 (4+0.04, NULL, 16MB, 8moves_v3.pgn):
+Elo: 208.05 +/- 27.46, nElo: 270.32 +/- 28.28
+LOS: 100.00 %, DrawRatio: 21.38 %, PairsRatio: 13.25
+Games: 580, Wins: 378, Losses: 67, Draws: 135, Points: 445.5 (76.81 %)
+Ptnml(0-2): [6, 10, 62, 91, 121], WL/DD Ratio: 2.65
+--------------------------------------------------

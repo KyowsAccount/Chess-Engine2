@@ -118,9 +118,34 @@ int terms(const Position& pos, Sink& sink) {
   return phase;
 }
 
+// Final contra o rei sozinho, com material de mate. A rede sabe que está ganho, mas dá quase a mesma nota com o rei
+// adversário no centro ou no canto, e o motor empurra peça até a regra dos 50 lances. Aqui a nota sobe quando o rei
+// solitário vai para a borda e o nosso se aproxima. Bispo e cavalo ficam de fora (o mate é no canto da cor do bispo).
+constexpr int MOP_UP_BASE = 3000;  // acima de qualquer nota normal, abaixo das de mate
+
+bool mop_up(const Position& pos, Color strong, int& score) {
+  const Color weak = ~strong;
+  if (pos.pieces(weak) != pos.pieces(weak, KING)) return false;
+  constexpr Bitboard DARK = 0xAA55AA55AA55AA55ULL;
+  const Bitboard bishops = pos.pieces(strong, BISHOP);
+  if (!(pos.pieces(strong, QUEEN) | pos.pieces(strong, ROOK)) && !((bishops & DARK) && (bishops & ~DARK))) return false;
+
+  const Square k = pos.king_square(weak), ours = pos.king_square(strong);
+  const int from_center = std::max(3 - file_of(k), file_of(k) - 4) + std::max(3 - rank_of(k), rank_of(k) - 4);  // 0 a 6
+  const int apart = std::abs(file_of(k) - file_of(ours)) + std::abs(rank_of(k) - rank_of(ours));               // 2 a 14
+  score = MOP_UP_BASE + 100 * popcount(pos.pieces(strong, PAWN)) + 300 * popcount(bishops | pos.pieces(strong, KNIGHT)) +
+          500 * popcount(pos.pieces(strong, ROOK)) + 900 * popcount(pos.pieces(strong, QUEEN)) +
+          40 * from_center + 15 * (14 - apart);
+  return true;
+}
+
 }  // namespace
 
 int evaluate(const Position& pos) {
+  for (const Color c : {WHITE, BLACK}) {
+    int won;
+    if (mop_up(pos, c, won)) return pos.side_to_move() == c ? won : -won;
+  }
   if (const nnue::Network* net = pos.net()) return net->evaluate(pos.accumulator(), pos.side_to_move());  // ADR 0005
   ScoreSink sink;
   const int phase = std::min(terms(pos, sink), 24);

@@ -10,4 +10,11 @@
     root.dataset.theme = dark ? 'claro' : 'escuro';
     try { localStorage.setItem(KEY, root.dataset.theme); } catch (err) { /* idem */ }
   });
+  // O mesmo tema pelas Preferências do app; "auto" volta a seguir o sistema.
+  document.addEventListener('change', (e) => {
+    if (e.target.name !== 'tema') return;
+    const tema = e.target.value === 'auto' ? '' : e.target.value;
+    if (tema) root.dataset.theme = tema; else delete root.dataset.theme;
+    try { if (tema) localStorage.setItem(KEY, tema); else localStorage.removeItem(KEY); } catch (err) { /* idem */ }
+  });
 }());
