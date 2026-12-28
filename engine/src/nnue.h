@@ -30,6 +30,8 @@ class Network {
   void reset(Accumulator& acc) const;  // tabuleiro vazio: só o viés
   void add(Accumulator& acc, Piece pc, Square s) const;
   void sub(Accumulator& acc, Piece pc, Square s) const;
+  void move(Accumulator& acc, Piece pc, Square from, Square to) const;  // sub + add numa passada só
+  void copy(Accumulator& dst, const Accumulator& src) const;            // só as N posições em uso
 
   // Centipeões do ponto de vista de quem joga.
   int evaluate(const Accumulator& acc, Color stm) const;

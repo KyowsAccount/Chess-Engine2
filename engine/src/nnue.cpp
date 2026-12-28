@@ -5,8 +5,10 @@
 #include <fstream>
 #include <iterator>
 
-#ifdef __AVX2__
+#if defined(__AVX2__)
 #include <immintrin.h>
+#elif defined(__wasm_simd128__)
+#include <wasm_simd128.h>
 #endif
 
 namespace chess::nnue {
@@ -49,6 +51,16 @@ int32_t screlu_dot(const int16_t* acc, const int16_t* w, int n, int qa) {
   half = _mm_add_epi32(half, _mm_shuffle_epi32(half, 0x4E));
   half = _mm_add_epi32(half, _mm_shuffle_epi32(half, 0xB1));
   return _mm_cvtsi128_si32(half);
+#elif defined(__wasm_simd128__)  // o mesmo cálculo no navegador, 8 números por vez
+  const v128_t zero = wasm_i16x8_splat(0), top = wasm_i16x8_splat(int16_t(qa));
+  v128_t sum = zero;
+  for (int i = 0; i < n; i += 8) {
+    const v128_t v = wasm_i16x8_min(wasm_i16x8_max(wasm_v128_load(acc + i), zero), top);
+    const v128_t vw = wasm_i16x8_mul(v, wasm_v128_load(w + i));
+    sum = wasm_i32x4_add(sum, wasm_i32x4_dot_i16x8(vw, v));  // (v*w)*v
+  }
+  return wasm_i32x4_extract_lane(sum, 0) + wasm_i32x4_extract_lane(sum, 1) + wasm_i32x4_extract_lane(sum, 2) +
+         wasm_i32x4_extract_lane(sum, 3);
 #else
   int32_t sum = 0;
   for (int i = 0; i < n; ++i) {
@@ -136,6 +148,19 @@ void Network::sub(Accumulator& acc, Piece pc, Square s) const {
     const int16_t* column = &feature_weights_[size_t(feature(Color(c), pc, s)) * hidden_];
     for (int i = 0; i < hidden_; ++i) acc.v[c][i] = int16_t(acc.v[c][i] - column[i]);
   }
+}
+
+void Network::move(Accumulator& acc, Piece pc, Square from, Square to) const {
+  for (int c = 0; c < 2; ++c) {
+    const int16_t* out = &feature_weights_[size_t(feature(Color(c), pc, from)) * hidden_];
+    const int16_t* in = &feature_weights_[size_t(feature(Color(c), pc, to)) * hidden_];
+    int16_t* __restrict v = acc.v[c];
+    for (int i = 0; i < hidden_; ++i) v[i] = int16_t(v[i] - out[i] + in[i]);
+  }
+}
+
+void Network::copy(Accumulator& dst, const Accumulator& src) const {
+  for (int c = 0; c < 2; ++c) std::memcpy(dst.v[c], src.v[c], size_t(hidden_) * sizeof(int16_t));
 }
 
 int Network::evaluate(const Accumulator& acc, Color stm) const {

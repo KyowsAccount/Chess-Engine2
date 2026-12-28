@@ -1,9 +1,9 @@
 // Bitboards e tabelas de ataque.
 //
 // Peças de salto (cavalo, rei, peão) usam tabelas simples. Peças deslizantes
-// usam "raios": para cada direção há um raio pré-calculado e, se algo bloqueia,
-// o raio a partir do bloqueador é subtraído. É a técnica clássica, fácil de
-// verificar. Trocar por magic bitboards fica como melhoria para a meta 5.
+// usam "magic bitboards": as casas que podem barrar a peça, multiplicadas por um
+// número escolhido a dedo, viram o índice de uma tabela com os ataques prontos.
+// Os "raios" (uma direção por vez, fácil de conferir) só servem para montar a tabela.
 #pragma once
 
 #include "types.h"
@@ -54,15 +54,17 @@ inline Bitboard ray_attacks(int dir, Square s, Bitboard occ) {
   return attacks;
 }
 
-inline Bitboard rook_attacks(Square s, Bitboard occ) {
-  return ray_attacks(NORTH, s, occ) | ray_attacks(EAST, s, occ) |
-         ray_attacks(SOUTH, s, occ) | ray_attacks(WEST, s, occ);
-}
+struct Magic {
+  const Bitboard* table;  // os ataques desta casa, um por combinação de bloqueadores
+  Bitboard mask, magic;   // casas que podem barrar, e o multiplicador que vira índice
+  int shift;
+};
+extern Magic RookMagics[64];
+extern Magic BishopMagics[64];
 
-inline Bitboard bishop_attacks(Square s, Bitboard occ) {
-  return ray_attacks(NORTH_EAST, s, occ) | ray_attacks(SOUTH_EAST, s, occ) |
-         ray_attacks(SOUTH_WEST, s, occ) | ray_attacks(NORTH_WEST, s, occ);
-}
+inline Bitboard slider_attacks(const Magic& m, Bitboard occ) { return m.table[((occ & m.mask) * m.magic) >> m.shift]; }
+inline Bitboard rook_attacks(Square s, Bitboard occ) { return slider_attacks(RookMagics[s], occ); }
+inline Bitboard bishop_attacks(Square s, Bitboard occ) { return slider_attacks(BishopMagics[s], occ); }
 
 inline Bitboard queen_attacks(Square s, Bitboard occ) {
   return rook_attacks(s, occ) | bishop_attacks(s, occ);

@@ -1,5 +1,6 @@
 build/
 build-tsan/
+build-pgo/
 build-wasm/
 versions/
 target/

@@ -109,10 +109,7 @@ void Position::move_piece(Square from, Square to) {
   by_color_[color_of(pc)] ^= both;
   board_[to] = pc;
   board_[from] = NO_PIECE;
-  if (net_) {
-    net_->sub(acc_, pc, from);
-    net_->add(acc_, pc, to);
-  }
+  if (net_) net_->move(acc_, pc, from, to);
 }
 
 void Position::attach(const nnue::Network* net) {
@@ -281,6 +278,7 @@ void Position::do_move(Move m, StateInfo& st) {
   st.ep = ep_;
   st.halfmove = halfmove_;
   st.captured = NO_PIECE;
+  if (net_) net_->copy(st.acc, acc_);
 
   ++halfmove_;
   ep_ = NO_SQUARE;
@@ -327,6 +325,10 @@ void Position::undo_move(Move m, const StateInfo& st) {
 
   if (us == BLACK) --fullmove_;
 
+  // As peças voltam sem refazer a conta da rede: a de antes do lance está inteira em `st`.
+  const nnue::Network* net = net_;
+  net_ = nullptr;
+
   if (m.is_promotion()) {
     remove_piece(to);
     put_piece(make_piece(us, PAWN), from);
@@ -344,6 +346,8 @@ void Position::undo_move(Move m, const StateInfo& st) {
   ep_ = st.ep;
   halfmove_ = st.halfmove;
   key_ = st.key;  // desfazer as peças já mexeu na chave; o valor guardado é o certo (inclui vez, roque e en passant)
+  net_ = net;
+  if (net_) net_->copy(acc_, st.acc);
 }
 
 void Position::do_null_move(StateInfo& st) {

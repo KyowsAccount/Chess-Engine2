@@ -1,6 +1,7 @@
 #include "eval.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 #include "eval_params.h"
 

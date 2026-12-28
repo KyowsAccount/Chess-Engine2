@@ -18,6 +18,7 @@ struct StateInfo {
   int castling = 0;
   Square ep = NO_SQUARE;
   int halfmove = 0;
+  nnue::Accumulator acc;  // a conta da rede antes do lance; sem rede fica sem valor (não zerar: é 1 KB por nó)
 };
 
 class Position {
