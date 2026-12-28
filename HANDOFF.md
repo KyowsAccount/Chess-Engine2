@@ -132,6 +132,7 @@ O wasi-sdk foi apagado de novo: para recompilar o site, baixar (`docs/ambiente.m
 **Não medido no passo A:** a sequência inteira da solução (só o 1º lance); o pensar na vez do adversário; as 492 posições de conferência; a temperatura do processador. Para mudar o motor do site é preciso um PC com wasi-sdk.
 
 **Anotado a pedido do usuário, sem fazer:**
+- **Dois bots novos para iniciantes, abaixo do Iniciante I** (28/12, para depois): o palpite de hoje para o Iniciante I é ~550 (não medido), e o usuário acha que isso já não é iniciante. Antes da `g1` ele media uns 260 (`tools/medicoes/niveis.md`, seção 7). O caminho é `erro` mais alto em `levels.js`, medido em cadeia junto com os Elos pendentes.
 - Níveis pensarem mais quando o melhor lance fica mudando (exige remedir o Elo).
 - Livro de aberturas maior, com posições analisadas a fundo.
 
