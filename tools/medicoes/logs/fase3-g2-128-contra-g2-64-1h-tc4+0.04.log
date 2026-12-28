@@ -1,0 +1,12 @@
+g2-128 contra g2-64, commit 296dab4, tc=4+0.04, 3 simultâneas, 8moves_v3, semente 1, 550 pares, sem SPRT
+g2-128 sha256=5c5ba88e18065847 g2-64 sha256=e45de8c983bd2f26
+linhas com estouro de tempo, lance ilegal ou queda: 0
+Results of g2-128 vs g2-64 (4+0.04, NULL, 16MB, 8moves_v3.pgn):
+Elo: 10.43 +/- 15.45, nElo: 13.87 +/- 20.53
+LOS: 90.73 %, DrawRatio: 35.82 %, PairsRatio: 1.14
+Games: 1100, Wins: 330, Losses: 297, Draws: 473, Points: 566.5 (51.50 %)
+Ptnml(0-2): [40, 125, 197, 138, 50], WL/DD Ratio: 0.88
+--------------------------------------------------
+Finished match
+Total Time: 01:01:50 (hours:minutes:seconds)
+

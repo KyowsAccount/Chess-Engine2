@@ -528,7 +528,7 @@ def rede_do_evalfile_entra_na_avaliacao(e):
 def rede_embutida_e_o_padrao(e):
     # Sem nenhum setoption, o motor avalia com a rede que vai dentro do executável: a mesma de engine/nets/.
     fen = "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"
-    arquivo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "nets", "mapinguari-g1.mnue")
+    arquivo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "nets", "mapinguari-g2.mnue")
 
     def nota(*comandos):
         for comando in comandos:

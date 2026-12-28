@@ -1,6 +1,57 @@
 # Redes do Mapinguari
 
-Cada arquivo aqui venceu a avaliação anterior num SPRT. O formato está no [ADR 0005](../../docs/adr/0005-contrato-do-arquivo-de-pesos.md). A mais nova vai dentro do executável e é a avaliação padrão; para jogar com outra, `setoption name EvalFile value <caminho>`.
+Cada arquivo aqui foi medido em partidas contra a avaliação anterior (a g1 num SPRT, a g2 em uma série sem SPRT). O formato está no [ADR 0005](../../docs/adr/0005-contrato-do-arquivo-de-pesos.md). A mais nova vai dentro do executável e é a avaliação padrão; para jogar com outra, `setoption name EvalFile value <caminho>`.
+
+## mapinguari-g2.mnue (segunda geração, a padrão)
+
+`(768 → 128)×2 → 1`, SCReLU, QA 255, QB 64, SCALE 164. 98.689 pesos, 197.416 bytes, sha256 `5c5ba88e18065847e442b62b9f409c52ec66c811e19e73b26846dc175888cc19`.
+
+### Dados
+
+Para baixar: [Release `dados-nnue-g2`](https://github.com/KyowsAccount/Chess-Engine2/releases/tag/dados-nnue-g2) (270 MB comprimidos; `SHA256SUMS-*.txt` confere os arquivos).
+
+30.006.291 posições de autojogo, todas com nota de 5.000 nós da busca do próprio Mapinguari, que na época usava a g1. O treino usou 29.247.580: saíram as repetidas e as que também estavam na validação.
+
+| Fonte (pasta em `treino/`) | Posições | Sementes (commit do `datagen`) |
+|---|---|---|
+| `rede2`: aberturas com lances sorteados | 14.905.562 | 1 a 8 (`7eb2fb3`), 9 a 16 (`296dab4`) |
+| `rede2-uho`: livro UHO_Lichess_4852_v1 | 10.000.345 | 201 a 203 (`967f87b`), 204 a 207 (`d65dc1a`) |
+| `rede2-livro`: livro do app | 5.000.286 | 301 a 304 (`296dab4`) |
+| `rede2-taticas`: problemas táticos | 100.098 | 401 a 404 (`296dab4`) |
+
+Validação fixa, fora do treino: sementes 501 a 504 (`8b2cb19`), 502.235 linhas, 498.902 posições únicas.
+
+As listas de aberturas do livro e das táticas vão na release. A do UHO não: refaça a partir do [livro](https://github.com/official-stockfish/books) com `node tools/nnue/inicios.mjs dividir UHO_Lichess_4852_v1.epd uho-treino.txt uho-val.txt`.
+
+### Treino
+
+```bash
+python tools/nnue/train.py prepare treino.npz treino/rede2*/autojogo-*.txt
+python tools/nnue/train.py prepare val.npz val/val-*/autojogo-*.txt
+python tools/nnue/train.py fit treino.npz mapinguari-g2.mnue --val val.npz --n 128 --wdl 0.4 --epochs 30 --seed 1
+```
+
+A melhor época foi a 26 de 30, com perda de validação 0,018615. O treino foi interrompido uma vez e retomado, então não conte com um arquivo idêntico byte a byte ao refazer.
+
+### Resultado
+
+Nas 502.235 linhas de validação (`tools/nnue/portao.py`):
+
+| Medida | Clássica | g1 | g2 de 64 | g2 de 128 (esta) |
+|---|---|---|---|---|
+| Erro no alvo | 0,025534 | 0,020368 | 0,018668 | 0,018511 |
+| Erro no resultado | 0,097125 | 0,090699 | 0,086162 | 0,085808 |
+
+O alvo vem da busca com a g1, por isso o erro no alvo não é um juiz neutro entre a g1 e as novas.
+
+Em partidas, com o mesmo motor (`296dab4`) dos dois lados, 4+0,04, livro `8moves_v3`, sem SPRT:
+
+- **contra a g1:** +208 ±27 Elo em 580 partidas (378 V, 67 D, 135 E), parada aos 30 minutos. Log: `tools/medicoes/logs/fase3-g2-128-contra-g1-30min-tc4+0.04.log`;
+- **contra a g2 de 64 neurônios** (mesmos dados): +10 ±15 Elo em 1.100 partidas (330 V, 297 D, 473 E). É inconclusivo; a de 128 foi a escolhida. Log: `tools/medicoes/logs/fase3-g2-128-contra-g2-64-1h-tc4+0.04.log`.
+
+São partidas entre versões do próprio motor, que costumam exagerar a diferença contra outros adversários. Partidas com mais tempo por lance não foram medidas.
+
+O motor do site e do app ainda usa a g1: trocar lá pede recompilar o WebAssembly e medir de novo os níveis.
 
 ## mapinguari-g1.mnue (primeira geração)
 

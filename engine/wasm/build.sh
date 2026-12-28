@@ -5,7 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 mkdir -p build-wasm
-# A rede vai dentro do módulo, como no motor nativo.
+# A rede vai dentro do módulo. O site ainda usa a g1 (o motor nativo já usa a g2): trocar aqui junto com os Elos
+# remedidos e apontar test_wasm.mjs de volta para search_baseline_rede.txt.
 cmake -DENTRADA=engine/nets/mapinguari-g1.mnue -DSAIDA=build-wasm/gerado/rede_embutida.h -P engine/cmake/embutir.cmake
 # -msimd128 dobra a velocidade da conta da rede (mesmos lances e nós). Em troca, pede Chrome 91, Firefox 89 ou Safari 16.4;
 # nos mais antigos o app avisa que o motor não carregou (app/src/main.js).
