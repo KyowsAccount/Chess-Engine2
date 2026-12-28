@@ -2,7 +2,7 @@
 
 Passagem de bastão entre sessões e entre computadores. **A parte de cima (até "Histórico") é o estado atual e vale mais que qualquer coisa escrita abaixo dela.** O histórico fica guardado porque registra medições, tentativas e motivos; trechos dele estão vencidos.
 
-Atualizado em 2026-12-27, 3h20. **Retomar pela seção 3.**
+Atualizado em 2026-12-28. **Retomar pela seção 3.**
 
 ## 1. Objetivo
 
@@ -13,6 +13,7 @@ Atualizado em 2026-12-27, 3h20. **Retomar pela seção 3.**
 
 ## 2. Estado atual
 
+- **28/12: rede `g2` de 128 neurônios é a padrão do motor nativo** (commit `32ab4d1`, enviado à branch) e a release [`dados-nnue-g2`](https://github.com/KyowsAccount/Chess-Engine2/releases/tag/dados-nnue-g2) está publicada (6 arquivos; baixados sem login, 4 pacotes e 84 arquivos conferidos). Geração e treino terminados (30.006.291 posições; 64 e 128 treinadas). Contra a g1: +208 ±27 em 580 partidas. Contra a g2 de 64: +10 ±15 em 1.100 partidas, inconclusivo. `ctest` 14/14, `verificar.py` 0 divergências em 506, `bench` 92973. **O site segue com a g1.**
 - **27/12, madrugada (o usuário fechou tudo e liberou o PC).** **PUBLICADO em 27/12, ~3h19, com aval: `292d785`** (livro completo e nomes). Arquivo no ar igual ao commit; partida jogada no endereço publicado com Chrome simulando celular (Stockfish 2200, sem erros, sem rolar). Para voltar atrás: `cc52ac4`.
   - **Livro completo:** 39.377 posições e 3.174 nomes (análise em `0 novas`, cache `.gz` com 40.244 análises). Página 998 KB comprimida (no ar: 768); carga local 254 → 275 ms.
   - **Conferido:** unitários sem falha (book 21, labels 76, levels 37, pgn 29, import 26, deepen 11, stockfish 2, traduzir 14, inicios 4), telas sem falha (102, 14, 42, 36, 19), `datagen_inicios` 10/10, `datagen_rede` OK, `tools/nnue/train_test.py` 12/12.
@@ -49,8 +50,8 @@ Atualizado em 2026-12-27, 3h20. **Retomar pela seção 3.**
 - **25/12, local e NÃO publicado:** (a) `cf25b5d`: o Stockfish sumia do site em rede lenta (prazo de 8 s; agora 90 s, com "Carregando" no diálogo). Reproduzido atrasando o `.wasm` em 12 s; **não confirmado que era o que o usuário viu** (perguntar aparelho e navegador). (b) `f35a572`: a pegada voltou e há um diálogo de Preferências (marca do último lance e tema). Conferido no Chrome: unitários 171/171 e suítes de tela 94, 42, 19, 34 e 14 sem falha; Safari, Firefox e celular real não testados.
 - **25/12, SPRT da fase 1 (passo B) terminou sem ganho:** H0 aceito, −10 ±14 Elo em 1294 partidas a 8+0,08. A nós fixos (5000 por lance, 3000 partidas) a busca nova ganha +67 ±11, mas calcula 22% menos posições por segundo (1,43 contra 1,83 milhão): é melhor por nó e perde a vantagem no relógio (a velocidade explica ao menos parte; o resto não foi medido). Logs: `tools/medicoes/logs/passo-b-*.log`. Uma partida interrompida se retoma com `fastchess -config file=config.json` na raiz.
 - **No ar:** `c7e67e4` (branch `claude/fervent-hawking-q60ryq`, pasta `/docs`), publicado e conferido em 24/12: os arquivos iguais aos do commit, uma partida Máximo × Super Grande Mestre no Chrome e as telas em 844×390 e 390×844 sem erro. Para voltar atrás: `37ad581`.
-- **Branch de trabalho:** `mapinguari-v2/fases-3-4-6`, já junta na `main`.
-- **Motor:** avaliação por rede NNUE `g1` embutida no executável (≈ 2730 ±43 na escala `UCI_Elo` do Stockfish 19, medida com a busca daquela data).
+- **Branch de trabalho:** `mapinguari-v2/fases-3-4-6`, à frente da `main` (que está em `093d9c1`, sem a g2).
+- **Motor:** avaliação por rede NNUE embutida no executável: `g2` no nativo, `g1` no site. O Elo ≈ 2730 ±43 (escala `UCI_Elo` do Stockfish 19) é da `g1`, com a busca daquela data; a `g2` não foi medida contra o Stockfish.
 - **Site:** 10 níveis do Mapinguari (490 a 2810) e, só no site, níveis do Stockfish 19 lite (2000 a 3070 e sem limite); análise que sobe de 12 a 18 com a posição parada; rótulos; importação de PGN, Lichess e Chess.com; explorador e armadilhas; tema claro e escuro.
 - **Elos de Forte (2680) e Máximo (2810) são de uma versão anterior** (o uso do tempo mudou, e agora eles também pensam na vez do adversário). A tela avisa. O usuário decidiu não remedir.
 - **Publicado em 24/12 (parte 3):** (a) rótulos sem fila atrás do lance do motor; (b) Forte, Máximo e Stockfish sem limite pensam na vez do adversário; (c) o olho não se sobrepõe mais ao texto nem pula entre um lance e outro; (d) itens 1 a 6 da auditoria de Safari e celular.
@@ -105,19 +106,16 @@ Sem gradiente de enfeite, brilho colorido, emoji, caixa alta espaçada, itálico
 
 ## 3. Próximo passo e pendências
 
-**Próximo (27/12):** a geração principal está rodando (`retomar-g2.sh` com 4 processos: UHO 10 M, sementes 201 a 207; livro 5 M, a partir de 301; como antes 10,5 M, a partir de 9; táticas 0,1 M, a partir de 401).
+**Próximo (28/12):** esperar o usuário. Nada rodando.
 
-- **Enquanto gera, não editar arquivo versionado nesta pasta** (o `gerar.sh` exige árvore limpa a cada fonte e a fonte seguinte falharia). Para mexer em algo, usar um `git worktree`.
-- **Se parar no meio** (queda de energia, reinício, Claude Code fechado): duplo clique em `CONTINUAR-GERACAO.cmd` na pasta do projeto, ou `bash build/dados/retomar-g2.sh` (os dois fora do git). Ele corta linha pela metade, conta por fonte e gera só o que falta com sementes novas; recusa se já houver `datagen` rodando. Testado em pastas descartáveis com queda simulada.
-- **Para parar de propósito** (o usuário quer jogar): parar **primeiro** a tarefa em segundo plano (o bash do `gerar-g2.sh`) e **depois** os `datagen-*` que sobrarem (na ordem inversa o script passa para a fonte seguinte). Retomar com o mesmo arquivo.
-- **Completo** = total por fonte contra a cota (contando os 4,41 M antigos no "como antes") e `datagen check` OK em cada arquivo.
+Pendentes, **todos pedem aval**:
 
-Depois, nesta ordem (antes de começar o treino, ver se o usuário não está jogando: `RobloxPlayerBeta`):
-1. `train.py prepare build/dados/treino.npz` com todos os `autojogo-*.txt` de `rede2`, `rede2-uho`, `rede2-livro` e `rede2-taticas` (nunca `ensaio` nem `val-*`), usando `C:/Users/Gamer/Tools/mapinguari-temp/venv/Scripts/python.exe` (pico de ~7 GB de memória: jogo fechado).
-2. `train.py fit build/dados/treino.npz build/g2-64.mnue --n 64 --wdl 0.4 --val build/dados/val.npz` e o mesmo com `--n 128` (aval já dado). Interrompeu: mesmo comando com `--retomar`. Ler o tempo da 1ª época antes de prever a duração.
-3. `portao.py build/chess_engine.exe <val.txt> engine/nets/mapinguari-g1.mnue build/g2-64.mnue build/g2-128.mnue`, por fonte e no total (o total: os quatro `.txt` de validação juntos).
-4. SPRT, **perguntando antes**: `CONC=3 FASE=3 EVAL_NOVO=build/g2-X.mnue tools/medicoes/sprt_ideia.sh HEAD HEAD nome` (sem `EVAL_ANTIGO` o outro lado é a g1; 128 contra 64 usa as duas variáveis). O teto de 12.000 rodadas são ~24 mil partidas: estimar as horas na pergunta.
-5. Publicar a rede ou o livro: só com aval.
+1. Juntar a branch na `main` (avanço direto).
+2. Levar a `g2` ao site: instalar o wasi-sdk, trocar a rede em `engine/wasm/build.sh`, apontar `test_wasm.mjs` de volta para `search_baseline_rede.txt`, medir de novo os níveis, `py app/build.py`, publicar.
+3. **50 milhões de posições:** ideia do usuário para mais tarde, só com boa razão para crer que vale a pena. Atenção: o `datagen` agora rotula com a `g2`; os 30 milhões atuais foram rotulados com a `g1`.
+4. Dados locais: `build/dados` ainda tem o texto (1,8 GB) e `treino.npz` (2,2 GB); disco quase cheio. O texto está na release e o `.npz` se refaz com `train.py prepare`.
+
+`test_wasm` falha 6 de 46 (contagem de nós) desde o passo B: o wasm não foi recompilado. Não é da troca de rede.
 
 **Decidido (27/12):** as táticas ficam na mistura.
 
