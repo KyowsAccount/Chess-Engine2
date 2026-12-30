@@ -293,6 +293,9 @@ dialog input[type=checkbox] { position: absolute; opacity: 0; }
 .abas .opt { text-align: center; }
 .grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
 .grade .opt.nivel { overflow-wrap: anywhere; }
+@media (max-width: 27rem) {
+  #dlg .grade .opt.nivel { flex-direction: column; align-items: center; gap: 0; line-height: 1.18; padding-inline: 0.3rem; }
+}
 .grade[hidden], .grade[data-grupo="livre"], .ficha[hidden] { display: none; }
 .grade .note { grid-column: 1 / -1; }
 .opt.nivel { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
@@ -303,7 +306,7 @@ dialog input[type=checkbox] { position: absolute; opacity: 0; }
   #dlg .dialog-actions { bottom: -1.1rem; margin-bottom: -1.1rem; padding: 0.6rem 1.6rem 1.1rem; }
 }
 #dlg .opt { padding: 0.3rem 0.7rem; }
-.nivel .elo { font-variant-numeric: tabular-nums; font-size: 0.85rem; opacity: 0.7; }
+.nivel .elo { white-space: nowrap; flex-shrink: 0; font-variant-numeric: tabular-nums; font-size: 0.85rem; opacity: 0.7; }
 .ficha { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.5rem; padding: 0.4rem 0.9rem; border: 2px solid var(--tinta); border-radius: 4px; background: var(--capa); color: var(--sobre-capa); min-height: 5rem; }
 .ficha strong { display: block; font: 400 1.45rem/1.1 var(--titulo); }
 .ficha p { margin: 0.1rem 0 0; font-size: 0.9rem; line-height: 1.25; }

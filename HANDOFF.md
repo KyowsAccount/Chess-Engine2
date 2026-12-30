@@ -2,7 +2,7 @@
 
 Passagem de bastão entre sessões e entre computadores. **A parte de cima (até "Histórico") é o estado atual e vale mais que qualquer coisa escrita abaixo dela.** O histórico fica guardado porque registra medições, tentativas e motivos; trechos dele estão vencidos.
 
-Atualizado em 2026-12-28. **Retomar pela seção 3.**
+Atualizado em 2026-12-30. **Retomar pela seção 3.**
 
 ## 1. Objetivo
 
@@ -12,6 +12,15 @@ Atualizado em 2026-12-28. **Retomar pela seção 3.**
 - **"Feito" para uma mudança:** teste que falhava passa a passar; mudança de força da busca só entra com SPRT (teste estatístico entre a versão nova e a antiga); mudança de tela só entra conferida num navegador de verdade, e publicar só quando o usuário pedir.
 
 ## 2. Estado atual
+
+- **30/12: rede `G3-192 (40M) (E19-parcial)` no motor nativo e no WebAssembly, na branch `mapinguari-v2/g3`. O SITE NO AR AINDA É O DA G2 (`b511260`).** Treino, seleção e calibração da Astra; revisão e integração aqui. Decisão e números: `docs/adr/0008-rede-g3-192-no-motor-e-no-site.md`. A `g2` continua em `engine/nets/`; cópia do site no ar em `Downloads\g3-revisao\backup-g2` (fora do git).
+  - **12 bots próprios:** entram Primeiros Passos (90 ±90) e Aprendiz (310 ±80). Os Elos são a estimativa interna da Astra, usada como veio, a pedido do usuário: não refazer. Método em `tools/medicoes/niveis.md`, seção 8.
+  - **Falha do Hash: causa provável, corrigida.** Parar a busca leva 0,3 ms; o atraso era zerar à mão 337 MB ao trocar a tabela quatro vezes. Agora usa `calloc`: 114 → 3,6 ms neste i3, e voltar para Hash 16 libera a memória (263 → 7 MB; antes ficava presa). Mesmos nós. Teste novo `hash_menor_devolve_a_memoria`, que falhava antes. A falha original da Astra (mais de 4 s) **não foi reproduzida**; aqui o pior caso foi 137 ms.
+  - **Conferido no Windows (i3-9100):** `ctest` 14/14, UCI 44/44, `bench` 79631, `test_wasm` 46/46, unitários sem falha; telas `e2e` 102, `e2e_site` 36, `e2e_analise` 42 e `e2e_stockfish` 14 sem falha. `e2e_falhas` falhou em "mapinguari analisando: aprofunda" **com o Roblox aberto**: a G2 do ar, na mesma carga, também deu 0 em 2 de 3 rodadas (a G3 deu 1, 2 e 3). Repetida depois: 25 de 25.
+  - **G2 × G3 no Chrome deste PC, com o Roblox aberto (só vale a comparação):** rótulo mediano 470 × 305 ms, p95 857 × 885 ms, 907 × 935 mil posições/s, profundidade 15,5 × 15,5 em 0,9 s e 16,3 × 16,5 em 2,8 s.
+  - **Incorporadas** as correções de texto do rascunho `mapinguari-v2/fases-3-4-6-19fag8`. As notas de `research_notes/` ficaram de fora: o usuário ainda não decidiu.
+
+### Registros até 28/12, antes da troca de rede nativa
 
 - **28/12: rede `g2` de 128 neurônios é a padrão do motor nativo** (commit `32ab4d1`, enviado à branch) e a release [`dados-nnue-g2`](https://github.com/KyowsAccount/Chess-Engine2/releases/tag/dados-nnue-g2) está publicada (6 arquivos; baixados sem login, 4 pacotes e 84 arquivos conferidos). Geração e treino terminados (30.006.291 posições; 64 e 128 treinadas). Contra a g1: +208 ±27 em 580 partidas. Contra a g2 de 64: +10 ±15 em 1.100 partidas, inconclusivo. `ctest` 14/14, `verificar.py` 0 divergências em 506, `bench` 92973. 
 - **28/12, ~1h53: PUBLICADO o site com a `g2`: `b511260`** em `claude/fervent-hawking-q60ryq` (volta: `292d785`). No ar, conferido: o motor da página é o que venceu o anterior por **+269 ±53** (200 partidas, 100 ms), livro 39.377 posições / 3.174 nomes, sem erro de JavaScript, sem sobra em 360 px. Junto: motor mais rápido (nativo +34%, +50% com `scripts/build_pgo.sh`; mesmos nós), 7 consertos do site com teste, passo B no site. Rótulo no site ficou mais lento: 195 → 275 ms por posição. A `main` recebeu o PR #16 (g2 nativa) e, depois, este trabalho (28/12, com aval).
@@ -52,7 +61,7 @@ Atualizado em 2026-12-28. **Retomar pela seção 3.**
 - **25/12, SPRT da fase 1 (passo B) terminou sem ganho:** H0 aceito, −10 ±14 Elo em 1294 partidas a 8+0,08. A nós fixos (5000 por lance, 3000 partidas) a busca nova ganha +67 ±11, mas calcula 22% menos posições por segundo (1,43 contra 1,83 milhão): é melhor por nó e perde a vantagem no relógio (a velocidade explica ao menos parte; o resto não foi medido). Logs: `tools/medicoes/logs/passo-b-*.log`. Uma partida interrompida se retoma com `fastchess -config file=config.json` na raiz.
 - **No ar:** `c7e67e4` (branch `claude/fervent-hawking-q60ryq`, pasta `/docs`), publicado e conferido em 24/12: os arquivos iguais aos do commit, uma partida Máximo × Super Grande Mestre no Chrome e as telas em 844×390 e 390×844 sem erro. Para voltar atrás: `37ad581`.
 - **Branch de trabalho:** `mapinguari-v2/fases-3-4-6`, juntada na `main` em 28/12 (com aval).
-- **Motor:** avaliação por rede NNUE `g2` embutida, no nativo e no site. O Elo ≈ 2730 ±43 (escala do Stockfish 19) é da `g1`; a `g2` não foi medida contra o Stockfish.
+- **Motor:** avaliação por rede NNUE `g3` embutida, no nativo e no WebAssembly (o site no ar ainda tem a `g2`). O Elo ≈ 2730 ±43 (escada do Stockfish 19) é da `g1`; a `g2` e a `g3` não foram medidas nela.
 - **Site:** 10 níveis do Mapinguari (490 a 2810) e, só no site, níveis do Stockfish 19 lite (2000 a 3070 e sem limite); análise que sobe de 12 a 18 com a posição parada; rótulos; importação de PGN, Lichess e Chess.com; explorador e armadilhas; tema claro e escuro.
 - **Elos de Forte (2680) e Máximo (2810) são de uma versão anterior** (o uso do tempo mudou, e agora eles também pensam na vez do adversário). A tela avisa. O usuário decidiu não remedir.
 - **Publicado em 24/12 (parte 3):** (a) rótulos sem fila atrás do lance do motor; (b) Forte, Máximo e Stockfish sem limite pensam na vez do adversário; (c) o olho não se sobrepõe mais ao texto nem pula entre um lance e outro; (d) itens 1 a 6 da auditoria de Safari e celular.
@@ -107,12 +116,14 @@ Sem gradiente de enfeite, brilho colorido, emoji, caixa alta espaçada, itálico
 
 ## 3. Próximo passo e pendências
 
-**Próximo (28/12):** esperar o usuário. Nada rodando.
+**Próximo (30/12):** o usuário abre `Downloads\g3-revisao\teste-celular-G2-G3.html` no Android e manda o resultado. Se a G3 não travar nem ficar bem mais lenta, publicar (`git push origin HEAD:claude/fervent-hawking-q60ryq`) e conferir no ar. Para voltar atrás: `b511260`.
+
+- Manter mudança de busca separada de troca de rede.
 
 Pendentes:
 
-1. **Medir de novo os Elos dos níveis** (adiado pelo usuário em 28/12: "não importa ainda"). Estão marcados "versão anterior" em `levels.js` e no texto do site. Precisa de ~45 min: `tools/medicoes/medir_nivel_fastchess.sh` (Casual e Avançado contra o Stockfish, cadeia para os de baixo). Os nomes de log da cadeia repetem os antigos: renomear.
-2. **50 milhões de posições:** ideia do usuário para mais tarde. O `datagen` agora rotula com a `g2`.
+1. **Buraco entre o Casual (1680) e o Avançado (2620):** falta um nível no meio.
+2. **50 milhões de posições:** ideia do usuário para mais tarde. O `datagen` agora rotula com a `g3`; os 30 milhões da `g2` foram rotulados com a `g1`.
 3. Ideias de velocidade não feitas: segundo Worker para rotular partida importada; compilar o wasm uma vez só.
 4. Dados locais: `build/dados` (texto 1,8 GB e `treino.npz` 2,2 GB); disco quase cheio.
 
@@ -131,11 +142,10 @@ O wasi-sdk foi apagado de novo: para recompilar o site, baixar (`docs/ambiente.m
 **Não medido no passo A:** a sequência inteira da solução (só o 1º lance); o pensar na vez do adversário; as 492 posições de conferência; a temperatura do processador. Para mudar o motor do site é preciso um PC com wasi-sdk.
 
 **Anotado a pedido do usuário, sem fazer:**
-- **Dois bots novos para iniciantes, abaixo do Iniciante I** (28/12, para depois): o palpite de hoje para o Iniciante I é ~550 (não medido), e o usuário acha que isso já não é iniciante. Antes da `g1` ele media uns 260 (`tools/medicoes/niveis.md`, seção 7). O caminho é `erro` mais alto em `levels.js`, medido em cadeia junto com os Elos pendentes.
 - Níveis pensarem mais quando o melhor lance fica mudando (exige remedir o Elo).
 - Livro de aberturas maior, com posições analisadas a fundo.
 
-**Pendências técnicas antigas, nenhuma urgente:** segunda geração da rede (ADR 0007; o `datagen` já rotula com a `g1` embutida); Fase 4, item "política humana" (não começada); busca de verificação no lance nulo (zugzwang); janelas de aspiração, baldes na tabela, históricos de continuação e de capturas, extensões singulares, ProbCut; Lazy SMP (**perguntar antes**); CI no GitHub; calibrar o buraco entre Avançado (1830) e Forte (2680).
+**Pendências técnicas antigas, nenhuma urgente:** Fase 4, item "política humana" (não começada); busca de verificação no lance nulo (zugzwang); janelas de aspiração, baldes na tabela, históricos de continuação e de capturas, extensões singulares, ProbCut; Lazy SMP (**perguntar antes**); CI no GitHub; preencher o buraco entre Casual e Avançado.
 
 **Truques que funcionaram em 25/12, sem instalar nada:** página sem wasi-sdk (extrair o motor do `id="wasm-b64"` de `docs/jogar.html` para `build-wasm/engine.wasm` e rodar `py app/build.py`); suítes de tela com o Playwright que já vem no cache do npx (`%LOCALAPPDATA%\npm-cache\_npx\*\node_modules`, via `NODE_PATH`) e `channel: 'chrome'`.
 
@@ -376,7 +386,8 @@ for t in e2e e2e_analise e2e_site e2e_stockfish e2e_falhas; do node app/test/$t.
 **Em aberto:**
 - No WebKit, `e2e` falha em "pausar para a partida" e às vezes em "revendo, a partida não anda": o lance já em curso entra logo depois de `S.thinking` virar falso e o teste conta cedo demais. A versão anterior (`3adf98f`) faz igual; o motor não continua jogando. A falha do "jeito antigo" de copiar também é da área de transferência simulada e existe nas duas.
 - No WebKit, `e2e_falhas` falha em "motor contra motor com stockfish analisando: aprofunda" (nenhuma posição além de 12). **Essa é nova:** o pensar na vez do adversário ocupa o lugar do aprofundamento. Em 25 s de Avançado × Forte, as posições aprofundadas caíram de 16 para 8 no Chrome e de 15 para 6 no WebKit; o teste zera porque ainda atrasa o Stockfish de propósito. No Chrome passa. Com Máximo × Máximo são 0 (antes 15). Se incomodar: deixar os dois juntos em máquina com 8 núcleos ou mais (custa até 4 buscas ao mesmo tempo).
-- Com a rede, o mate em 2 de Morphy (`kbK5/pp6/1P6/8/8/8/8/R7 w`) não aparece: zugzwang cortado pelo lance nulo.
+- O lance nulo ainda pode cortar zugzwang. O mate em 2 de Morphy (`kbK5/pp6/1P6/8/8/8/8/R7 w`), que sumia com a `g1`, aparece com a `g2` e a `g3` (profundidade 3).
+- Final de peões com histórico (`8/7p/6k1/1r4p1/6P1/6KP/5R2/8 w - - 2 40 moves f2f5 b5f5 g4f5 g6f5 g3f3`): segundo a Astra, a `g3` joga h6 com 50 mil nós e só acha h5 com 1 milhão. Suspeita: a contagem de repetição em `search.cpp`; pede SPRT.
 - `halfmove`/`fullmove` em INT_MAX disparam overflow em `do_move`; `uci.cpp` não passa por fuzzing.
 - `do_null_move` soma 1 ao `halfmove`, então a subárvore do lance nulo pode ver uma repetição que não existe (não mexido; pede teste e SPRT).
 - ASan e TSan (detectores de erro de memória e de corrida) nunca rodaram: não existem neste MinGW.

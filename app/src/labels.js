@@ -2,7 +2,7 @@
 //
 // Os limites são NOSSOS, escolhidos para este app; não copiam o de nenhum site.
 // A "chance de vitória" é a curva de Elo de 400 pontos aplicada à avaliação em centipeões.
-// Quem avalia é o motor deste projeto (perto do Stockfish 16 e 19 limitados a ~1750-1800),
+// Quem avalia é o motor deste projeto (≈ 2730 na escala do Stockfish 19 limitado, medido no PC com a rede g1: docs/elo.md),
 // então os rótulos refletem a opinião DELE, não a do Stockfish.
 
 const LABELS = {

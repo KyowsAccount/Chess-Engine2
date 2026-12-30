@@ -17,7 +17,7 @@ Os rótulos são a opinião deste motor, que é bem mais fraco que o Stockfish. 
 
 ## 2. Usar o motor
 
-Para compilar você precisa de `git`, CMake 3.16 ou mais novo e um compilador C++17, GCC ou Clang. Só o Linux foi testado. Windows e macOS ficaram de fora; no Windows, o caminho mais provável é o WSL. O Visual Studio (MSVC) não serve, porque o motor usa recursos do GCC e do Clang.
+Para compilar você precisa de `git`, CMake 3.16 ou mais novo e um compilador C++17, GCC ou Clang. Foi testado no Linux e no Windows 11 (com o GCC do MinGW-w64; veja [docs/ambiente.md](docs/ambiente.md)). O macOS não foi testado. O Visual Studio (MSVC) não serve, porque o motor usa recursos do GCC e do Clang.
 
 ```bash
 git clone https://github.com/KyowsAccount/Chess-Engine2.git
@@ -35,7 +35,7 @@ A resposta termina em `bestmove ...`, com o lance escolhido.
 
 Para usar o motor numa interface gráfica que aceite UCI, como o Cute Chess, cadastre `build/chess_engine` como motor novo. Esse passo ainda não foi testado. O que foi testado é o motor com a ferramenta do item 3, que confere cada lance e cada relógio.
 
-O motor entende `uci`, `isready`, `ucinewgame`, `position`, `go` (com `depth`, `movetime`, `nodes`, `mate`, `wtime`, `btime`, `winc`, `binc`, `searchmoves`, `ponder` e `infinite`), `stop`, `ponderhit`, `setoption`, `quit` e `d`, que mostra o tabuleiro. As opções são `MultiPV`, de 1 a 256, para analisar várias linhas ao mesmo tempo, e `Hash`, o tamanho em megabytes da tabela de transposição (de 1 a 1024, padrão 16). O motor avalia as posições com uma rede neural que vai dentro do executável (`engine/nets/`); `setoption name EvalFile value <empty>` volta à avaliação clássica. Os dados que treinaram a rede estão no [Release `dados-nnue-g1`](https://github.com/KyowsAccount/Chess-Engine2/releases/tag/dados-nnue-g1). A lista completa de comandos e opções está em [docs/uci.md](docs/uci.md).
+O motor entende `uci`, `isready`, `ucinewgame`, `position`, `go` (com `depth`, `movetime`, `nodes`, `mate`, `wtime`, `btime`, `winc`, `binc`, `searchmoves`, `ponder` e `infinite`), `stop`, `ponderhit`, `setoption`, `quit` e `d`, que mostra o tabuleiro. As opções são `MultiPV`, de 1 a 256, para analisar várias linhas ao mesmo tempo, e `Hash`, o tamanho em megabytes da tabela de transposição (de 1 a 1024, padrão 16). O motor avalia as posições com uma rede neural que vai dentro do executável (`engine/nets/`); `setoption name EvalFile value <empty>` volta à avaliação clássica. A rede atual é a G3, descrita em [engine/nets/README.md](engine/nets/README.md); os dados de treino dela não estão publicados. Os da anterior, a G2, estão no [Release `dados-nnue-g2`](https://github.com/KyowsAccount/Chess-Engine2/releases/tag/dados-nnue-g2). A lista completa de comandos e opções está em [docs/uci.md](docs/uci.md).
 
 ## 3. Ferramentas em Rust
 
