@@ -135,7 +135,7 @@ O wasi-sdk foi apagado de novo: para recompilar o site, baixar (`docs/ambiente.m
 - Níveis pensarem mais quando o melhor lance fica mudando (exige remedir o Elo).
 - Livro de aberturas maior, com posições analisadas a fundo.
 
-**Pendências técnicas antigas, nenhuma urgente:** segunda geração da rede (ADR 0007; o `datagen` já rotula com a `g1` embutida); Fase 4, item "política humana" (não começada); busca de verificação no lance nulo (zugzwang); janelas de aspiração, baldes na tabela, históricos de continuação e de capturas, extensões singulares, ProbCut; Lazy SMP (**perguntar antes**); CI no GitHub; calibrar o buraco entre Avançado (1830) e Forte (2680).
+**Pendências técnicas antigas, nenhuma urgente:** segunda geração da rede: **feita** (`g2`, ADR 0007; o `datagen` agora rotula com ela); Fase 4, item "política humana" (não começada); busca de verificação no lance nulo (zugzwang); janelas de aspiração, baldes na tabela, históricos de continuação e de capturas, extensões singulares, ProbCut; Lazy SMP (**perguntar antes**); CI no GitHub; calibrar o buraco entre Avançado (1830) e Forte (2680).
 
 **Truques que funcionaram em 25/12, sem instalar nada:** página sem wasi-sdk (extrair o motor do `id="wasm-b64"` de `docs/jogar.html` para `build-wasm/engine.wasm` e rodar `py app/build.py`); suítes de tela com o Playwright que já vem no cache do npx (`%LOCALAPPDATA%\npm-cache\_npx\*\node_modules`, via `NODE_PATH`) e `channel: 'chrome'`.
 

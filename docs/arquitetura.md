@@ -7,8 +7,8 @@ Rascunho da Fase 5, escrito em 2026-12-20 e **revisado no mesmo dia** depois da 
 - **Estado global:** a tabela de transposição `g_tt` (`search.cpp:91`); as tabelas de ataque e o Zobrist (`bitboard.h`), preenchidas por `init_bitboards()`, que **precisa rodar antes de tudo** (quem esquecer, em um `datagen` novo, fica com todas as chaves zeradas e repetição "verdadeira" em tudo, sem erro); `g_move_overhead_ms`, `g_ponder`, `g_multipv` e `g_out_mutex` no `uci.cpp`; e os buffers estáticos do `wasm_api.cpp`.
 - **Avaliação:** `evaluate(const Position&)` é uma função sem estado. Não há onde guardar um acumulador de rede neural.
 - `Searcher` mora no namespace anônimo de `search.cpp`, um por chamada de `search()`. O histórico de chaves para repetição vem em `Limits::history`. Há **dois** pares `do_move`/`undo_move` na busca (quiescência e `negamax`); fora dela só `perft`, o montador de histórico do `uci`, o `wasm_api` e o `fuzz`, e nenhum avalia.
-- Testes no ctest: `fuzz_curto`, `perft_quick`, `perft_keys`, `uci_tactics`, `search_baseline`, `perft_full`, `uci_robust` e `matematica`.
-- **Não existe** lance nulo, nem `Position::do_null_move`, nem `insufficient_material()`.
+- Testes no ctest (14, atualizado em 2026-12-30): `datagen_rede`, `datagen_inicios`, `history`, `see`, `nnue`, `fuzz_curto`, `perft_quick`, `perft_keys`, `uci_tactics`, `search_baseline`, `search_baseline_rede`, `perft_full`, `uci_robust` e `matematica`.
+- Lance nulo (`Position::do_null_move`) e `insufficient_material()` **já existem** (não existiam quando este rascunho foi escrito).
 
 ## Alvo: módulos e interfaces estreitas
 | Módulo | É dono de | Interface mínima | Hoje |
