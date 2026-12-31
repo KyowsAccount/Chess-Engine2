@@ -8,6 +8,15 @@
 
 #include "types.h"
 
+// Build BMI2 (opção CHESS_BMI2 do CMake, ADR 0009): PEXT tira o índice e PDEP devolve o ataque guardado em 16 bits.
+// A escolha é por CHESS_BMI2, e não por __BMI2__: há CPUs que têm as duas instruções e as executam mais devagar que o magic.
+#ifdef CHESS_BMI2
+#ifndef __BMI2__
+#error "CHESS_BMI2 pede -mbmi2 em todos os arquivos"
+#endif
+#include <immintrin.h>
+#endif
+
 namespace chess {
 
 constexpr Bitboard bit(Square s) { return 1ULL << s; }
@@ -54,15 +63,26 @@ inline Bitboard ray_attacks(int dir, Square s, Bitboard occ) {
   return attacks;
 }
 
+#ifdef CHESS_BMI2
+struct Magic {
+  const uint16_t* table;  // os ataques desta casa, um por combinação de bloqueadores, só com os bits dos raios
+  Bitboard mask, rays;    // casas que podem barrar (sem as pontas), e os raios inteiros (com as pontas)
+};
+#else
 struct Magic {
   const Bitboard* table;  // os ataques desta casa, um por combinação de bloqueadores
   Bitboard mask, magic;   // casas que podem barrar, e o multiplicador que vira índice
   int shift;
 };
+#endif
 extern Magic RookMagics[64];
 extern Magic BishopMagics[64];
 
+#ifdef CHESS_BMI2
+inline Bitboard slider_attacks(const Magic& m, Bitboard occ) { return _pdep_u64(m.table[_pext_u64(occ, m.mask)], m.rays); }
+#else
 inline Bitboard slider_attacks(const Magic& m, Bitboard occ) { return m.table[((occ & m.mask) * m.magic) >> m.shift]; }
+#endif
 inline Bitboard rook_attacks(Square s, Bitboard occ) { return slider_attacks(RookMagics[s], occ); }
 inline Bitboard bishop_attacks(Square s, Bitboard occ) { return slider_attacks(BishopMagics[s], occ); }
 

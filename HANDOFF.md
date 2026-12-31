@@ -13,6 +13,14 @@ Atualizado em 2026-12-30. **Retomar pela seção 3.**
 
 ## 2. Estado atual
 
+- **30/12, noite: motor BMI2 opcional (PEXT/PDEP de 16 bits), na `main` desde 31/12 (branch `mapinguari-v2/bmi2`).** Saiu da `main` já com a G3 (PR #17, `7d0e83d`). Decisão, números e volta: `docs/adr/0009-pext-pdep-de-16-bits-no-motor-bmi2.md`. Site, WebAssembly, rede, busca e níveis não mudaram; nada foi publicado.
+  - **Compilar:** `cmake -S engine -B build/bmi2 -G Ninja -DCHESS_BMI2=ON && cmake --build build/bmi2`. PGO: `bash scripts/build_pgo.sh bmi2` (sai em `build/pgo-bmi2/`). Nunca reaproveitar a pasta do genérico.
+  - **Resultado no i3-9100:** +2,67% em ciclos contra o magic; PGO contra PGO, +2,20%, sem uma série disputada por outro programa. Mesmos nós e lances. Continua desligado por padrão.
+  - **Conferido:** `ctest` 15/15 nos dois builds, `bench` 79631, UCI 44, 20.868 posições contra python-chess, `test_wasm` 46, telas 102 e 36.
+  - **Medir:** `tools/medicoes/bmi2.py`. Decidir por **ciclos** e reabrir os motores a cada bloco: o tempo de relógio oscila até uns 30%. Com o jogo aberto, `uci_robust` estoura 180 s nos dois builds; com o PC livre, leva 4 s.
+  - **Voltar:** compilar sem a opção. Cópia da wiki antes desta tarefa: `Downloads\bmi2-revisao\backup-wiki`.
+  - **Falta:** com o Roblox fechado, repetir a série PGO das posições novas em D11 e medir D12 (paradas porque o jogo abriu); medir no Ryzen 5 5600X (Zen 3); recompilar o WebAssembly (o wasi-sdk não está neste PC; o código dele não mudou).
+
 - **30/12: rede `G3-192 (40M) (E19-parcial)` no motor nativo e no WebAssembly, na branch `mapinguari-v2/g3`. O SITE NO AR AINDA É O DA G2 (`b511260`).** Treino, seleção e calibração da Astra; revisão e integração aqui. Decisão e números: `docs/adr/0008-rede-g3-192-no-motor-e-no-site.md`. A `g2` continua em `engine/nets/`; cópia do site no ar em `Downloads\g3-revisao\backup-g2` (fora do git).
   - **12 bots próprios:** entram Primeiros Passos (90 ±90) e Aprendiz (310 ±80). Os Elos são a estimativa interna da Astra, usada como veio, a pedido do usuário: não refazer. Método em `tools/medicoes/niveis.md`, seção 8.
   - **Falha do Hash: causa provável, corrigida.** Parar a busca leva 0,3 ms; o atraso era zerar à mão 337 MB ao trocar a tabela quatro vezes. Agora usa `calloc`: 114 → 3,6 ms neste i3, e voltar para Hash 16 libera a memória (263 → 7 MB; antes ficava presa). Mesmos nós. Teste novo `hash_menor_devolve_a_memoria`, que falhava antes. A falha original da Astra (mais de 4 s) **não foi reproduzida**; aqui o pior caso foi 137 ms.
@@ -204,7 +212,7 @@ app/src/*  ──py app/build.py──> app/xadrez.html  (arquivo único, funcio
 | Arquivo | O que faz |
 |---|---|
 | `types.h` | Cores, peças, casas (a1 = 0 … h8 = 63) e o lance compactado. |
-| `bitboard.h/.cpp` | Bitboards (um número de 64 bits, um bit por casa), ataques deslizantes por **raios** (não magic), chaves Zobrist (o "hash" da posição). |
+| `bitboard.h/.cpp` | Bitboards (um número de 64 bits, um bit por casa), ataques deslizantes por **magic bitboards** (ou PEXT/PDEP de 16 bits no build `CHESS_BMI2`; os raios só montam a tabela), chaves Zobrist (o "hash" da posição). |
 | `position.h/.cpp` | Tabuleiro, FEN, fazer e desfazer lance, chave incremental, repetição, material insuficiente, SEE (conta de trocas numa casa) e o acumulador da rede. |
 | `movegen.h/.cpp` | Geração de lances **legais** (peças presas, xeque simples e duplo, en passant). |
 | `search.h/.cpp` | A busca (abaixo). |
@@ -653,7 +661,7 @@ Criar do zero uma chess engine própria que jogue partidas e analise posições,
 ### Decisões de projeto
 **Motor**
 - **Bitboards + geração de lances legais** (peças presas, xeque simples/duplo e en passant sem fazer/desfazer cada lance). Contagem em bloco na última camada do perft.
-- **Ataques deslizantes por raios** (técnica clássica), em `bitboard.h`. Candidata da meta 5: magic bitboards gerados por nós.
+- **Ataques deslizantes por raios** (técnica clássica), em `bitboard.h`. Candidata da meta 5: magic bitboards gerados por nós. **Feito em 28/12** (magic); BMI2 opcional em 30/12, ADR 0009.
 - **Avaliação** (`eval.cpp`): material + valor das casas gerado por fórmula (centralidade, avanço do peão; rei em casa no meio-jogo e ativo no final, ponderado pela fase). Não copia tabelas publicadas.
 - **Busca** (`search.cpp`): aprofundamento iterativo, negamax alpha-beta, quiescência só com capturas/promoções, ordenação PV > MVV-LVA. Mate pontuado como `VALUE_MATE - ply`.
 - **Base deliberadamente simples**, para a meta 5 ter o que melhorar e medir. **Candidatos da meta 5, um por vez:** tabela de transposição (+ hash Zobrist), killers/história, poda por lance nulo, redução de lances tardios, janelas de aspiração, extensão de xeque, quiescência em xeque, detecção de repetição/50 lances **dentro da busca**, magic bitboards, bônus de par de bispos, estruturas de peões, mop-up em finais.

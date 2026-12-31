@@ -17,6 +17,7 @@ Um PC por vez em cada branch. Antes de trocar de PC: `git push`; no outro, `git 
 | Para quê | Windows (usado aqui) | Linux |
 |---|---|---|
 | Compilar o motor | g++ 15.2 MinGW-w64 UCRT, CMake ≥ 3.16, Ninja | g++ ≥ 11, CMake, Ninja |
+| Motor BMI2, opcional (ADR 0009) | o mesmo, com `-DCHESS_BMI2=ON` numa pasta só para ele, como `build/bmi2`. Só para Intel a partir do Haswell e AMD a partir do Zen 3 | idem |
 | Rodar scripts e `make` | Git Bash, `mingw32-make` (do MinGW) | bash, make |
 | Teste `uci_robust.py` | Python 3 pelo comando `py` (o `python` da Microsoft Store não serve) | `python3` |
 

@@ -33,6 +33,20 @@ endif()
 
 set(CHESS_CORE src/bitboard.cpp src/position.cpp src/movegen.cpp src/nnue.cpp)
 
+# Ataques de torre e bispo por PEXT/PDEP com tabela de 16 bits (ADR 0009). Vale para a pasta inteira: a estrutura fica num
+# header, e metade dos arquivos com uma versão e metade com outra quebraria o programa. Use uma pasta de build só para ele.
+option(CHESS_BMI2 "Ataques por PEXT/PDEP (a CPU precisa ter BMI2)" OFF)
+if(CHESS_BMI2)
+  if(NOT CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
+    message(FATAL_ERROR "CHESS_BMI2 só existe em x86-64")
+  endif()
+  add_compile_options(-mbmi2)
+  add_compile_definitions(CHESS_BMI2)
+  # O aviso de CPU sem BMI2 tem que rodar antes de tudo, então ele mesmo não pode usar BMI2.
+  set_source_files_properties(src/cpu_bmi2.cpp PROPERTIES COMPILE_FLAGS "-mno-bmi2")
+  list(APPEND CHESS_CORE src/cpu_bmi2.cpp)
+endif()
+
 add_executable(chess_engine
   src/main.cpp
   ${CHESS_CORE}
@@ -97,6 +111,12 @@ add_test(NAME history COMMAND history_test)
 
 add_executable(see_test tests/see_test.cpp ${CHESS_CORE})
 add_test(NAME see COMMAND see_test)
+
+add_executable(attacks_test tests/attacks_test.cpp)
+if(CHESS_BMI2)
+  target_sources(attacks_test PRIVATE src/cpu_bmi2.cpp)
+endif()
+add_test(NAME attacks COMMAND attacks_test)
 
 add_executable(nnue_test tests/nnue_test.cpp ${CHESS_CORE})
 add_test(NAME nnue COMMAND nnue_test)
