@@ -18,4 +18,8 @@ struct MoveList {
 // Preenche list com todos os lances legais do lado a jogar (promoção gera 4 lances).
 void generate_legal(const Position& pos, MoveList& list);
 
+// Só capturas (com en passant) e promoções legais, na mesma ordem relativa de generate_legal.
+// Quem joga não pode estar em xeque: as fugas quietas ficariam de fora.
+void generate_captures(const Position& pos, MoveList& list);
+
 }  // namespace chess

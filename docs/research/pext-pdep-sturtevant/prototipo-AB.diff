@@ -1,0 +1,146 @@
+diff --git a/engine/src/movegen.cpp b/engine/src/movegen.cpp
+index d5d1b87..4e9ff60 100644
+--- a/engine/src/movegen.cpp
++++ b/engine/src/movegen.cpp
+@@ -10,7 +10,8 @@ namespace chess {
+ //    (senão ele "esconderia" a casa atrás de si de uma torre que dá xeque).
+ //  - En passant é o único lance que tira duas peças da mesma fileira de uma vez,
+ //    então é verificado simulando o tabuleiro resultante.
+-void generate_legal(const Position& pos, MoveList& list) {
++template <bool CAPTURES>
++static void generate(const Position& pos, MoveList& list) {
+   list.count = 0;
+ 
+   const Color us = pos.side_to_move();
+@@ -33,7 +34,7 @@ void generate_legal(const Position& pos, MoveList& list) {
+   }
+ 
+   // Casas de destino aceitáveis para peças que não são o rei.
+-  Bitboard target = ~0ULL;
++  Bitboard target = CAPTURES ? theirs : ~0ULL;
+   if (checkers) {
+     target = more_than_one(checkers) ? 0 : (Between[ksq][lsb(checkers)] | checkers);
+   }
+@@ -74,12 +75,13 @@ void generate_legal(const Position& pos, MoveList& list) {
+   while (pawns) {
+     const Square from = pop_lsb(pawns);
+     const Bitboard pin_mask = (pinned & bit(from)) ? Line[from][ksq] : ~0ULL;
+-    const Bitboard allowed = target & pin_mask;
++    const Bitboard allowed = (CAPTURES ? ~0ULL : target) & pin_mask;
++    if (CAPTURES && rank_of(from + up) != promo_rank && !(PawnAttacks[us][from] & (theirs | (ep != NO_SQUARE ? bit(ep) : 0)))) continue;
+ 
+     const Square one = from + up;
+     if (!(occ & bit(one))) {
+-      if (allowed & bit(one)) add_pawn_move(from, one, false);
+-      if (rank_of(from) == start_rank) {
++      if ((allowed & bit(one)) && (!CAPTURES || rank_of(one) == promo_rank)) add_pawn_move(from, one, false);
++      if (!CAPTURES && rank_of(from) == start_rank) {
+         const Square two = one + up;
+         if (!(occ & bit(two)) && (allowed & bit(two))) list.add(Move(from, two, DOUBLE_PUSH));
+       }
+@@ -98,7 +100,7 @@ void generate_legal(const Position& pos, MoveList& list) {
+ 
+   // Rei (lances normais).
+   const Bitboard occ_without_king = occ ^ bit(ksq);
+-  Bitboard king_moves = KingAttacks[ksq] & ~ours;
++  Bitboard king_moves = KingAttacks[ksq] & (CAPTURES ? theirs : ~ours);
+   while (king_moves) {
+     const Square to = pop_lsb(king_moves);
+     if (!(pos.attackers_to(to, occ_without_king) & theirs))
+@@ -108,7 +110,7 @@ void generate_legal(const Position& pos, MoveList& list) {
+   // Roque: sem xeque, casas entre rei e torre vazias, e o rei não passa nem
+   // chega a casa atacada. (set_fen e do_move garantem rei e torre no lugar
+   // sempre que o direito existe.)
+-  if (!checkers) {
++  if (!CAPTURES && !checkers) {
+     auto attacked = [&](Square s) { return (pos.attackers_to(s, occ) & theirs) != 0; };
+     const int rights = pos.castling_rights();
+     const Square base = us == WHITE ? 0 : 56;  // a1 ou a8
+@@ -123,4 +125,7 @@ void generate_legal(const Position& pos, MoveList& list) {
+   }
+ }
+ 
++void generate_legal(const Position& pos, MoveList& list) { generate<false>(pos, list); }
++void generate_captures(const Position& pos, MoveList& list) { generate<true>(pos, list); }
++
+ }  // namespace chess
+diff --git a/engine/src/movegen.h b/engine/src/movegen.h
+index a17fef3..87e3f69 100644
+--- a/engine/src/movegen.h
++++ b/engine/src/movegen.h
+@@ -18,4 +18,7 @@ struct MoveList {
+ // Preenche list com todos os lances legais do lado a jogar (promoção gera 4 lances).
+ void generate_legal(const Position& pos, MoveList& list);
+ 
++// Só capturas (com en passant) e promoções legais, na mesma ordem relativa de generate_legal. Fora de xeque.
++void generate_captures(const Position& pos, MoveList& list);
++
+ }  // namespace chess
+diff --git a/engine/src/position.cpp b/engine/src/position.cpp
+index ff5482e..edcb313 100644
+--- a/engine/src/position.cpp
++++ b/engine/src/position.cpp
+@@ -120,6 +120,20 @@ void Position::attach(const nnue::Network* net) {
+     if (board_[s] != NO_PIECE) net_->add(acc_, board_[s], s);
+ }
+ 
++bool Position::quiet_gives_check(Move m) const {
++  const Square ksq = king_square(~side_), from = m.from(), to = m.to();
++  const PieceType pt = type_of(board_[from]);
++  Bitboard occ = occupied() ^ bit(from) ^ bit(to);
++  Bitboard rooks = pieces(side_, ROOK) | pieces(side_, QUEEN), bishops = pieces(side_, BISHOP) | pieces(side_, QUEEN);
++  if (pt == PAWN && (PawnAttacks[side_][to] & bit(ksq))) return true;
++  if (pt == KNIGHT && (KnightAttacks[to] & bit(ksq))) return true;
++  if (pt == ROOK || pt == QUEEN) rooks ^= bit(from) ^ bit(to);
++  if (pt == BISHOP || pt == QUEEN) bishops ^= bit(from) ^ bit(to);
++  if (m.flags() == KING_CASTLE) { occ ^= bit(to + 1) ^ bit(to - 1); rooks ^= bit(to + 1) ^ bit(to - 1); }
++  if (m.flags() == QUEEN_CASTLE) { occ ^= bit(to - 2) ^ bit(to + 1); rooks ^= bit(to - 2) ^ bit(to + 1); }
++  return (rook_attacks(ksq, occ) & rooks) || (bishop_attacks(ksq, occ) & bishops);
++}
++
+ Bitboard Position::attackers_to(Square s, Bitboard occ) const {
+   return (PawnAttacks[BLACK][s] & pieces(WHITE, PAWN)) |
+          (PawnAttacks[WHITE][s] & pieces(BLACK, PAWN)) |
+diff --git a/engine/src/position.h b/engine/src/position.h
+index e82db45..579aa2b 100644
+--- a/engine/src/position.h
++++ b/engine/src/position.h
+@@ -49,6 +49,7 @@ class Position {
+   Bitboard attackers_to(Square s, Bitboard occ) const;
+ 
+   // O rei de quem joga está em xeque?
++  bool quiet_gives_check(Move m) const;  // lance quieto (sem captura nem promoção), antes de jogar
+   bool in_check() const { return (attackers_to(king_square(side_), occupied()) & pieces(~side_)) != 0; }
+ 
+   // O lance precisa ser legal na posição atual.
+diff --git a/engine/src/search.cpp b/engine/src/search.cpp
+index 56737c9..67d51ee 100644
+--- a/engine/src/search.cpp
++++ b/engine/src/search.cpp
+@@ -301,7 +301,8 @@ struct Searcher {
+     }
+ 
+     MoveList list;
+-    generate_legal(pos, list);
++    if (in_check) generate_legal(pos, list);
++    else generate_captures(pos, list);
+     int scores[256];
+     int n = 0;
+     for (int i = 0; i < list.count; ++i) {
+@@ -418,14 +419,13 @@ struct Searcher {
+       if (ply > 0 && !pv_node && !in_check && quiet && depth <= 8 && searched >= 3 + depth * depth && best > -MATE_BOUND)
+         continue;
+       played[ply] = m;
+-      pos.do_move(m, st);
+       // Futility: perto das folhas, com a avaliação bem abaixo de alpha, um quieto que não dá xeque não vai alcançá-lo.
+       // Mesmas guardas da LMP, e só depois de um lance buscado.
+       if (ply > 0 && !pv_node && !in_check && quiet && searched > 0 && depth <= 6 && std::abs(alpha) < MATE_BOUND &&
+-          static_eval + 100 + 90 * depth <= alpha && !pos.in_check()) {
+-        pos.undo_move(m, st);
++          static_eval + 100 + 90 * depth <= alpha && !pos.quiet_gives_check(m)) {
+         continue;
+       }
++      pos.do_move(m, st);
+       int score;
+       if (searched == 0) {
+         score = -negamax(depth - 1, -beta, -alpha, ply + 1, on_pv && m == pv_move);

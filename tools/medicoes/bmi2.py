@@ -13,7 +13,8 @@ não enxerga isso. Por isso o resumo mostra também o ganho de cada bloco.
 Qualquer diferença de lance, nota, linha, profundidade ou nós para a medição.
 
 No Windows mede também os ciclos que o processo gastou de verdade (QueryProcessCycleTime). O relógio conta o tempo em que outro
-programa ocupou o núcleo; os ciclos, não. Os dois só valem com a máquina parada: outro programa ainda disputa o cache.
+programa ocupou o núcleo; os ciclos, não. No Linux a coluna `ciclos` traz o tempo de CPU do processo, em nanossegundos, e o
+núcleo se fixa por fora: `taskset -c 2 python3 ...`. Os dois só valem com a máquina parada: outro programa ainda disputa o cache.
 """
 import csv
 import ctypes
@@ -49,8 +50,8 @@ class Motor:
         raise RuntimeError("o motor fechou")
 
     def ciclos(self):
-        if os.name != "nt":
-            return 0
+        if os.name != "nt":  # Linux: relógio de CPU do processo, com todas as threads (clock_getcpuclockid), em ns
+            return time.clock_gettime_ns((~self.p.pid << 3) | 2)
         n = ctypes.c_ulonglong()
         ctypes.windll.kernel32.QueryProcessCycleTime(ctypes.c_void_p(int(self.p._handle)), ctypes.byref(n))
         return n.value

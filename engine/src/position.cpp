@@ -120,6 +120,20 @@ void Position::attach(const nnue::Network* net) {
     if (board_[s] != NO_PIECE) net_->add(acc_, board_[s], s);
 }
 
+bool Position::quiet_gives_check(Move m) const {
+  const Square ksq = king_square(~side_), from = m.from(), to = m.to();
+  const PieceType pt = type_of(board_[from]);
+  Bitboard occ = occupied() ^ bit(from) ^ bit(to);
+  Bitboard rooks = pieces(side_, ROOK) | pieces(side_, QUEEN), bishops = pieces(side_, BISHOP) | pieces(side_, QUEEN);
+  if (pt == PAWN && (PawnAttacks[side_][to] & bit(ksq))) return true;
+  if (pt == KNIGHT && (KnightAttacks[to] & bit(ksq))) return true;
+  if (pt == ROOK || pt == QUEEN) rooks ^= bit(from) ^ bit(to);
+  if (pt == BISHOP || pt == QUEEN) bishops ^= bit(from) ^ bit(to);
+  if (m.flags() == KING_CASTLE) { occ ^= bit(to + 1) ^ bit(to - 1); rooks ^= bit(to + 1) ^ bit(to - 1); }
+  if (m.flags() == QUEEN_CASTLE) { occ ^= bit(to - 2) ^ bit(to + 1); rooks ^= bit(to - 2) ^ bit(to + 1); }
+  return (rook_attacks(ksq, occ) & rooks) || (bishop_attacks(ksq, occ) & bishops);
+}
+
 Bitboard Position::attackers_to(Square s, Bitboard occ) const {
   return (PawnAttacks[BLACK][s] & pieces(WHITE, PAWN)) |
          (PawnAttacks[WHITE][s] & pieces(BLACK, PAWN)) |

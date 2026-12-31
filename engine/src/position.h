@@ -48,6 +48,10 @@ class Position {
   // Todas as peças (das duas cores) que atacam a casa s, dado o conjunto de casas ocupadas.
   Bitboard attackers_to(Square s, Bitboard occ) const;
 
+  // O lance m dá xeque? Perguntado antes de jogar. m tem que ser legal e quieto (nem captura, nem en passant, nem promoção);
+  // xeque descoberto e roque contam.
+  bool quiet_gives_check(Move m) const;
+
   // O rei de quem joga está em xeque?
   bool in_check() const { return (attackers_to(king_square(side_), occupied()) & pieces(~side_)) != 0; }
 
