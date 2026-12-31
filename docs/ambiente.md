@@ -7,7 +7,7 @@ O repositório tem o motor, os testes, as medições e as notas. Três coisas fi
 ```bash
 git clone https://github.com/KyowsAccount/Chess-Engine2.git
 cd Chess-Engine2
-git switch mapinguari-v2/fase-2        # a branch de trabalho atual do prompt "Mapinguari Chess Engine v2"; a main não foi tocada
+git switch main        # tem todo o trabalho até 2026-12-28; a branch em andamento, se houver, está no HANDOFF.md
 ```
 
 Um PC por vez em cada branch. Antes de trocar de PC: `git push`; no outro, `git pull`. Cada fase termina com um commit e, com autorização do usuário, um push.
@@ -48,8 +48,8 @@ Pastas esperadas pelo `Makefile` (Windows): `Tools/fastchess/fastchess-windows-x
 ## 4. Conferir que o PC novo está igual
 
 ```bash
-mingw32-make bench        # tem que imprimir 92973 nodes desde `32ab4d1`, com a rede embutida (era 3324716 no HEAD da `fase-2` e 7620255 na Fase 0, `66cbe2f`; o número independe da máquina, os nós por segundo não, e **muda a cada ideia de busca aceita**: o valor vigente está no `HANDOFF.md`)
-mingw32-make test         # 11 de 11 testes
+mingw32-make bench        # tem que imprimir 79631 nodes desde a rede g3, com a rede embutida (era 3324716 no HEAD da `fase-2` e 7620255 na Fase 0, `66cbe2f`; o número independe da máquina, os nós por segundo não, e **muda a cada ideia de busca aceita**: o valor vigente está no `HANDOFF.md`)
+mingw32-make test         # 14 de 14 testes
 mingw32-make perft-deep   # 5 de 5, cerca de 2 minutos
 ```
 

@@ -859,7 +859,7 @@ const cfgFromKey = (k) => LEVELS[k] || customConfig(k.slice(2));
 function drawCard(l) {
   $('ficha').hidden = !l;
   if (!l) return;
-  const forca = l.elo ? Math.min(1, Math.max(0, (l.elo.valor - 400) / 2800)) : 1;
+  const forca = l.elo ? Math.min(1, Math.max(0, l.elo.valor / 3200)) : 1;
   $('ficha').style.setProperty('--forca', forca.toFixed(2));
   $('ficha-nome').textContent = l.nome;
   $('ficha-desc').textContent = l.desc;

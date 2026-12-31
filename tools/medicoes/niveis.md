@@ -1,10 +1,10 @@
 # Elo dos níveis do app
 
-O app tem três famílias de níveis, e cada uma é medida de um jeito. Todos os logs completos (comando, data, commit, saída
+O app tem três famílias de níveis, e cada uma é medida de um jeito. Os logs históricos (comando, data, commit, saída
 inteira da ferramenta) estão em `tools/medicoes/logs/`. Em todas as rodadas: **zero lances ilegais, zero estouros de tempo,
 zero travadas**, nos dois lados.
 
-**Qual número vale.** As seções 1 a 5 ficam como registro de cada fase; os números de hoje estão na seção 6 (Fase 7).
+**Valores atuais do Mapinguari.** Veja a seção 8, com a G3 e os dois novos níveis. As seções 1 a 7 e o protocolo de reprodutibilidade abaixo são históricos. O Stockfish lite mantém as referências anteriores.
 
 **Reprodutibilidade.** A semente (1000, 500…) fixa só as aberturas sorteadas pela ferramenta. Os adaptadores não recebem
 `Seed`, então o sorteio dos próprios níveis (a escolha entre lances perto do melhor e o `erro`) usa `Math.random`: **rodar de
@@ -200,7 +200,7 @@ Arquivos: `cadeia-<nível>-contra-<vizinho>-200p-s8000.log` (o elo do Amador é 
 
 **Atenção na escada.** O Forte (2180) e o Máximo (2200) ficaram **no mesmo patamar do Mestre Nacional** do Stockfish lite (2200 ±100, estimado) e acima do Especialista (2000): as margens se sobrepõem, então a ordem entre o Máximo e o Mestre Nacional não é garantida. Os níveis do Stockfish não foram remedidos (o Stockfish não mudou). O Personalizado continua sem Elo e nenhum nível foi medido contra humanos.
 
-## 7. Motor do site com a rede NNUE e a busca nova (2026-12-24): é o que o app mostra
+## 7. Motor do site com a rede NNUE e a busca nova (2026-12-24): histórico antes da G3
 
 O `engine.wasm` passou a ter a rede e a busca nova (`5bc6c28`), então os níveis do Mapinguari foram remedidos. O Avançado foi para
 profundidade 6; o Forte e o Máximo continuam limitados por tempo (0,9 s e 2,8 s). Máquina: Ryzen 5 5600X, Windows 11, 4 partidas em
@@ -237,3 +237,78 @@ ficaram com 30 partidas cada, e não as 40 das medidas anteriores, a pedido, par
 - Entre o Avançado (1830) e o Forte (2680) não há nível do Mapinguari.
 - Forte e Máximo se sobrepõem entre si e com o Grande Mestre e o Super Grande Mestre do Stockfish lite (2600 e 2800, estimados).
   Os níveis do Stockfish não foram remedidos.
+
+## 8. Arena interna com a G3-192 · 30/12/2026
+
+Astra/Codex, cópia local sobre `186fa248`. Rede G3-192 (40M) (E19-parcial). A escala usa os perfis reais em WebAssembly com Node e adversários Stockfish 19 nativos limitados. Valores provisórios para orientar o seletor. Não use a diferença entre colunas como ganho da G3. Mudaram a rede anterior de referência, o protocolo e a máquina.
+
+| Nível | ID | Antes | G3 interna | IC 95% | Controle¹ |
+|---|---|---:|---:|---:|---:|
+| Primeiros Passos | `passos` | novo | **90 ±90** | 0 a 162 | 118 |
+| Aprendiz | `aprendiz` | novo | **310 ±80** | 231 a 385 | 351 |
+| Iniciante I | `ini1` | 490 | **530 ±80** | 452 a 599 | 571 |
+| Iniciante II | `ini2` | 680 | **770 ±70** | 700 a 834 | 810 |
+| Intermediário I | `int1` | 830 | **960 ±70** | 893 a 1017 | 993 |
+| Intermediário II | `int2` | 1020 | **1190 ±60** | 1136 a 1246 | 1224 |
+| Intermediário III | `int3` | 1120 | **1290 ±60** | 1242 a 1344 | 1316 |
+| Amador | `amador` | 1180 | **1390 ±60** | 1338 a 1434 | 1394 |
+| Casual | `casual` | 1460 | **1680 ±40** | 1650 a 1712 | — |
+| Avançado | `medio` | 1830 | **2620 ±60** | 2575 a 2679 | — |
+| Forte | `forte` | 2680 | **2940 ±90** | 2853 a 3022 | 2970 |
+| Máximo | `maximo` | 2810 | **3050 ±90** | 2985 a 3133 | 3020 |
+
+¹ O controle usa apenas confrontos entre vizinhos na parte inferior e apenas o respectivo Stockfish na parte superior. Os dois níveis centrais são referências. As margens da coluna G3 foram arredondadas para cima, em dezenas, para cobrir o intervalo bruto a partir do ponto exibido. São margens estatísticas condicionadas à arena. Não abrangem a troca do ritmo, do computador ou do algoritmo de limitação.
+
+As partidas usam pares de cores invertidas. As aberturas do 8moves_v3 começam depois de 16 meios-lances. Os lotes de controle com livro partem da posição inicial. A arena limpa a tabela a cada busca do Mapinguari e desativa a reflexão na vez do adversário. Uma thread, 16 MiB de hash e margem de 20 ms no Stockfish. No protocolo principal, a profundidade máxima do Stockfish é o maior valor entre 6 e a profundidade da seleção de força acrescida de um. Esse protocolo difere do relógio das seções anteriores.
+
+O ajuste Bradley–Terry usa a pontuação média, com empate valendo meio ponto. Há 20 mil reamostragens por pares, separadas por confronto. Os parâmetros do Casual e do Avançado usam, respectivamente, 1450/1600/1750 e 2300/2500 de UCI_Elo. As partidas com 1850 e 2000 serviram de triagem. Os oito bots seguintes em direção à base foram ajustados por confrontos a uma ou duas posições de distância. Forte e Máximo usam dois adversários limitados e um duelo direto, com poucos pares.
+
+| Primeiro × segundo | Jogos | V | E | D | Pontos | IC 95% dos pontos |
+|---|---:|---:|---:|---:|---:|---:|
+| Primeiros Passos × Aprendiz | 480 | 41 | 117 | 322 | 20,7% | 17,8% a 23,8% |
+| Aprendiz × Iniciante I | 480 | 64 | 83 | 333 | 22,0% | 18,8% a 25,3% |
+| Iniciante I × Iniciante II | 480 | 71 | 52 | 357 | 20,2% | 16,9% a 23,6% |
+| Iniciante II × Intermediário I | 480 | 113 | 22 | 345 | 25,8% | 22,0% a 29,8% |
+| Intermediário I × Intermediário II | 480 | 87 | 27 | 366 | 20,9% | 17,4% a 24,6% |
+| Intermediário II × Intermediário III | 480 | 169 | 17 | 294 | 37,0% | 32,9% a 41,2% |
+| Intermediário III × Amador | 480 | 181 | 12 | 287 | 39,0% | 34,7% a 43,2% |
+| Amador × Casual | 480 | 70 | 15 | 395 | 16,1% | 13,0% a 19,5% |
+| Casual × Avançado | 192 | 0 | 1 | 191 | 0,3% | 0,0% a 0,8% |
+| Máximo × Forte | 12 | 7 | 5 | 0 | 79,2% | 66,7% a 91,7% |
+
+| Primeiro × segundo | Jogos | V | E | D | Pontos | IC 95% dos pontos |
+|---|---:|---:|---:|---:|---:|---:|
+| Casual × Stockfish 1450 | 160 | 120 | 9 | 31 | 77,8% | 72,2% a 83,4% |
+| Casual × Stockfish 1600 | 160 | 88 | 19 | 53 | 60,9% | 54,4% a 67,5% |
+| Casual × Stockfish 1750 | 120 | 42 | 18 | 60 | 42,5% | 35,0% a 50,0% |
+| Avançado × Stockfish 1850 | 160 | 150 | 7 | 3 | 95,9% | 93,1% a 98,1% |
+| Avançado × Stockfish 2000 | 160 | 154 | 2 | 4 | 96,9% | 94,1% a 99,1% |
+| Avançado × Stockfish 2300 | 120 | 97 | 11 | 12 | 85,4% | 78,3% a 91,7% |
+| Avançado × Stockfish 2500 | 120 | 70 | 24 | 26 | 68,3% | 60,8% a 75,8% |
+| Forte × Stockfish 2800 | 32 | 18 | 11 | 3 | 73,4% | 60,9% a 85,9% |
+| Máximo × Stockfish 2900 | 32 | 15 | 13 | 4 | 67,2% | 56,2% a 78,1% |
+
+| Primeiro × segundo | Jogos | V | E | D | Pontos | IC 95% dos pontos |
+|---|---:|---:|---:|---:|---:|---:|
+| Casual × Stockfish 1600 | 32 | 14 | 0 | 18 | 43,8% | 31,2% a 56,2% |
+| Avançado × Stockfish 2300 | 32 | 16 | 7 | 9 | 60,9% | 43,8% a 76,6% |
+
+**Sensibilidade à forma de limitar o Stockfish.** Com relógio de 20 s + 200 ms para o Stockfish e os perfis originais do Mapinguari, o Casual ficou em 1556 [1463 a 1644] e o Avançado em 2377 [2256 a 2506] por confronto direto. Com o mesmo adversário limitado por profundidade, os resultados diretos foram 1677 [1630 a 1727] e 2607 [2523 a 2717]. Entre colchetes está o intervalo pareado de 95%. São só 16 pares por controle de relógio, com aberturas novas. O teste muda tanto o esforço de busca quanto as aberturas. Trate a distância observada como alerta de sensibilidade. Até a incerteza da referência Casual se propaga integralmente para os oito níveis abaixo dele.
+
+O ganho da rede foi testado separadamente com o mesmo código, compilador e perfis. O placar é da G3 contra a G2.
+
+| Perfil do confronto | Jogos | V | E | D | G3 | ΔElo | IC 95% de ΔElo |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Casual · profundidade 3 | 640 | 294 | 62 | 284 | 50,8% | 5,4 | -20,7 a 31,6 |
+| Avançado · profundidade 6 | 640 | 244 | 196 | 200 | 53,4% | 23,9 | 0,5 a 47,5 |
+| 100 ms por lance · PV única | 200 | 64 | 86 | 50 | 53,5% | 24,4 | -12,2 a 61,4 |
+
+### Réplica independente no Avançado
+
+Nos três perfis iniciais, o Avançado foi o único em que o intervalo percentil de 95% ficou inteiramente acima de zero, por apenas 0,54 Elo no limite inferior. Um teste bicaudal que inverte os sinais das diferenças por par deu p = 0,05093. Com correção de Holm para as três comparações, p = 0,1528. O intervalo simultâneo conservador no Avançado foi de −4,9 a +52,5 Elo. A diferença entre os métodos num resultado tão próximo do limite justifica cautela.
+
+Após ver os primeiros resultados, fixei uma verificação adicional em **1.024 novas aberturas**, índices 8600 a 9623 de starts.txt. A G3 fez **768 V, 684 E e 596 D** nas 2.048 partidas da réplica. Isso dá 54,2% dos pontos e **29,2 Elo**, IC de 95% de 17,1 a 41,4. No teste bicaudal por pares, p = 0,000003. O critério de ganho foi atendido para o Avançado. A regra era superar 50% com p inferior a 0,05. O resultado da exploração ficou separado. O cenário mede uma busca de profundidade 6 em WebAssembly e não se estende automaticamente aos outros níveis.
+
+Na posição inicial com o livro, Primeiros Passos marcou 19,2% contra Aprendiz e Aprendiz marcou 20,1% contra Iniciante I. Os níveis novos usam sorteio de lance legal em 74% e 60% das decisões, antes do livro. Um sorteio pode ser um bom lance.
+
+Os registros desta rodada ficam no pacote Mapinguari-G3-Provas.zip. Ele contém os resultados por partida, PGNs, roteiros da arena e conferência, amostra de lances e medições. Os sete níveis Stockfish lite são os da versão anterior. Nenhuma dessas estimativas é comparável a um título ou rating humano.

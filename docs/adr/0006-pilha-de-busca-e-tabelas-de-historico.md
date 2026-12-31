@@ -35,8 +35,8 @@ A tabela de continuação (ideia 8) fica no **heap** (`std::vector` dentro do `S
 |---|---|
 | linha principal da iteração anterior | 1.000.000 |
 | lance da tabela de transposição | 900.000 |
-| captura (MVV-LVA) | 10.090 a 10.999 |
-| promoção sem captura | 9.200 a 9.500 |
+| captura (MVV-LVA) | 10.090 a 10.899 |
+| promoção sem captura | 9.300 a 9.900 |
 | killer 1, killer 2, countermove | 8.000, 7.900, 7.800 |
 | quieto por histórico | de −7.000 a +7.000 (a atualização saturada garante o teto) |
 

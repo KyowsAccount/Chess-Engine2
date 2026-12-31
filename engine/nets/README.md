@@ -1,8 +1,18 @@
 # Redes do Mapinguari
 
-Cada arquivo aqui foi medido em partidas contra a avaliação anterior (a g1 num SPRT, a g2 em uma série sem SPRT). O formato está no [ADR 0005](../../docs/adr/0005-contrato-do-arquivo-de-pesos.md). A mais nova vai dentro do executável e é a avaliação padrão; para jogar com outra, `setoption name EvalFile value <caminho>`.
+O motor nativo usa a G3 embutida. Para comparar outra rede, envie `setoption name EvalFile value <caminho>` e depois `isready`. Para voltar à G3, use `setoption name EvalFile value <embutida>`. O WebAssembly embute a mesma G3. A decisão está no [ADR 0008](../../docs/adr/0008-rede-g3-192-no-motor-e-no-site.md). O formato está no [ADR 0005](../../docs/adr/0005-contrato-do-arquivo-de-pesos.md).
 
-## mapinguari-g2.mnue (segunda geração, a padrão)
+## mapinguari-g3.mnue (terceira geração, padrão nativo e web)
+
+**G3-192 (40M) (E19-parcial)** · `(768 → 192)×2 → 1`, SCReLU, QA 255, QB 64, SCALE 164. 148.033 parâmetros compartilhados e de saída, 296.104 bytes no arquivo. SHA-256 `ca8acf449ca16269185211585784a9e7a64ca5a9aece197253cdf9637e5ca177`.
+
+A campanha de 30 épocas usou 40.000.000 de posições por passagem, equivalentes a 39.765.094 entradas após normalizar o lado a jogar. A rede distribuída é a da atualização AdamW 75.000, com lote de 10.000, após 18 épocas completas e 30 milhões de registros da 19ª. Menor erro misto quantizado da campanha em 486.485 entradas de validação filtradas, 0,018625. A G2 marcou 0,018930 no mesmo conjunto.
+
+A G3-192 (50M) (E02) B empatou tecnicamente com esta rede em 4.418 partidas a 4 s + 40 ms e 1.024 a 1 s + 10 ms. A média com o mesmo peso para cada ritmo deu 50,0703% à E19. O desempate só escolheu a candidata a confirmar.
+
+Contra a G2-128 no mesmo executável com a busca de `186fa24`, em novas aberturas e com as cores invertidas, a G3 obteve 272 vitórias, 298 empates e 198 derrotas em 384 pares a 2 s + 20 ms por lance. 54,82% dos pontos, +33,6 Elo (IC de 95% de +15,4 a +52,0, bootstrap por abertura). A série teve tamanho fixado antes das partidas. No WebAssembly, o nível Avançado com a G3 fez +29,2 Elo [+17,1; +41,4] contra o mesmo nível com a G2 em 2.048 partidas; a 100 ms por lance o teste não separou as duas. A força contra outras engines continua em aberto. Nas nossas posições de validação (uma em cada cinco, 100.447), o erro no resultado foi 0,085015, contra 0,085708 da G2, e `verificar.py` deu 0 divergências em 506. Os arquivos `Mapinguari-G3-Decisao.md` e `Mapinguari-G3-Auditoria.zip` registram a avaliação.
+
+## mapinguari-g2.mnue (segunda geração, referência anterior)
 
 `(768 → 128)×2 → 1`, SCReLU, QA 255, QB 64, SCALE 164. 98.689 pesos, 197.416 bytes, sha256 `5c5ba88e18065847e442b62b9f409c52ec66c811e19e73b26846dc175888cc19`.
 
@@ -51,7 +61,7 @@ Em partidas, com o mesmo motor (`296dab4`) dos dois lados, 4+0,04, livro `8moves
 
 São partidas entre versões do próprio motor, que costumam exagerar a diferença contra outros adversários. Partidas com mais tempo por lance não foram medidas.
 
-O motor do site e do app (WebAssembly) usa esta rede desde 28/12. Contra o motor do site anterior (g1, sem as mudanças táticas na busca): +269 ±53 em 200 partidas a 100 ms por lance (`tools/medicoes/logs/fase3-wasm-g2-contra-site-antigo-100ms-s1.log`). Os Elos dos níveis ainda não foram medidos de novo.
+O motor do site e do app (WebAssembly) passou a usar a G2 em 28/12, antes desta migração. Contra o motor do site anterior (g1, sem as mudanças táticas na busca): +269 ±53 em 200 partidas a 100 ms por lance (`tools/medicoes/logs/fase3-wasm-g2-contra-site-antigo-100ms-s1.log`). Os Elos dos níveis ainda não foram medidos de novo.
 
 ## mapinguari-g1.mnue (primeira geração)
 
