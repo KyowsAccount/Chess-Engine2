@@ -13,6 +13,7 @@ Atualizado em 2026-12-30. **Retomar pela seção 3.**
 
 ## 2. Estado atual
 
+- **31/12: pesquisa PEXT/PDEP (artigo de Sturtevant), só análise, na branch local `mapinguari-v2/pesquisa-bmi2`.** Relatório e patches: `docs/research/pext-pdep-sturtevant/`. Nada novo com PEXT vale a pena; dois protótipos cortam trabalho inútil com a mesma árvore (só capturas na quiescência; xeque antes de jogar). Equivalência provada, **velocidade não medida**. O usuário pediu para não rodar benchmarks neste PC: a Astra mede no EPYC. A `main` já tem o BMI2 (PR #18). O site segue com a G2.
 - **30/12, noite: motor BMI2 opcional (PEXT/PDEP de 16 bits), na `main` desde 31/12 (branch `mapinguari-v2/bmi2`).** Saiu da `main` já com a G3 (PR #17, `7d0e83d`). Decisão, números e volta: `docs/adr/0009-pext-pdep-de-16-bits-no-motor-bmi2.md`. Site, WebAssembly, rede, busca e níveis não mudaram; nada foi publicado.
   - **Compilar:** `cmake -S engine -B build/bmi2 -G Ninja -DCHESS_BMI2=ON && cmake --build build/bmi2`. PGO: `bash scripts/build_pgo.sh bmi2` (sai em `build/pgo-bmi2/`). Nunca reaproveitar a pasta do genérico.
   - **Resultado no i3-9100:** +2,67% em ciclos contra o magic; PGO contra PGO, +2,20%, sem uma série disputada por outro programa. Mesmos nós e lances. Continua desligado por padrão.
