@@ -13,13 +13,13 @@ Atualizado em 2026-12-30. **Retomar pela seção 3.**
 
 ## 2. Estado atual
 
-- **30/12, noite: motor BMI2 opcional (PEXT/PDEP de 16 bits), na branch local `mapinguari-v2/bmi2`, NÃO enviada ao GitHub.** Saiu da `main` já com a G3 (PR #17, `7d0e83d`). Decisão, números e volta: `docs/adr/0009-pext-pdep-de-16-bits-no-motor-bmi2.md`. Site, WebAssembly, rede, busca e níveis não mudaram; nada foi publicado.
+- **30/12, noite: motor BMI2 opcional (PEXT/PDEP de 16 bits), na `main` desde 31/12 (branch `mapinguari-v2/bmi2`).** Saiu da `main` já com a G3 (PR #17, `7d0e83d`). Decisão, números e volta: `docs/adr/0009-pext-pdep-de-16-bits-no-motor-bmi2.md`. Site, WebAssembly, rede, busca e níveis não mudaram; nada foi publicado.
   - **Compilar:** `cmake -S engine -B build/bmi2 -G Ninja -DCHESS_BMI2=ON && cmake --build build/bmi2`. PGO: `bash scripts/build_pgo.sh bmi2` (sai em `build/pgo-bmi2/`). Nunca reaproveitar a pasta do genérico.
   - **Resultado no i3-9100:** +2,67% em ciclos contra o magic; PGO contra PGO, +2,20%, sem uma série disputada por outro programa. Mesmos nós e lances. Continua desligado por padrão.
   - **Conferido:** `ctest` 15/15 nos dois builds, `bench` 79631, UCI 44, 20.868 posições contra python-chess, `test_wasm` 46, telas 102 e 36.
   - **Medir:** `tools/medicoes/bmi2.py`. Decidir por **ciclos** e reabrir os motores a cada bloco: o tempo de relógio oscila até uns 30%. Com o jogo aberto, `uci_robust` estoura 180 s nos dois builds; com o PC livre, leva 4 s.
   - **Voltar:** compilar sem a opção. Cópia da wiki antes desta tarefa: `Downloads\bmi2-revisao\backup-wiki`.
-  - **Falta:** com o Roblox fechado, repetir a série PGO das posições novas em D11 e medir D12 (paradas porque o jogo abriu); medir no Ryzen 5 5600X (Zen 3); recompilar o WebAssembly (o wasi-sdk não está neste PC; o código dele não mudou); aval para enviar a branch.
+  - **Falta:** com o Roblox fechado, repetir a série PGO das posições novas em D11 e medir D12 (paradas porque o jogo abriu); medir no Ryzen 5 5600X (Zen 3); recompilar o WebAssembly (o wasi-sdk não está neste PC; o código dele não mudou).
 
 - **30/12: rede `G3-192 (40M) (E19-parcial)` no motor nativo e no WebAssembly, na branch `mapinguari-v2/g3`. O SITE NO AR AINDA É O DA G2 (`b511260`).** Treino, seleção e calibração da Astra; revisão e integração aqui. Decisão e números: `docs/adr/0008-rede-g3-192-no-motor-e-no-site.md`. A `g2` continua em `engine/nets/`; cópia do site no ar em `Downloads\g3-revisao\backup-g2` (fora do git).
   - **12 bots próprios:** entram Primeiros Passos (90 ±90) e Aprendiz (310 ±80). Os Elos são a estimativa interna da Astra, usada como veio, a pedido do usuário: não refazer. Método em `tools/medicoes/niveis.md`, seção 8.
