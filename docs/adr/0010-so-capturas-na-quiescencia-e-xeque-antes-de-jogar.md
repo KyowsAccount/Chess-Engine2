@@ -1,6 +1,6 @@
 # ADR 0010: só capturas na quiescência e teste de xeque antes de jogar
 
-**Status:** integrado na branch `mapinguari-v2/busca-ab` em 2026-12-31, à espera do merge · **Quem decide:** usuário
+**Status:** aceito em 2026-12-31 · **Quem decide:** usuário
 
 ## Contexto
 A quiescência gerava todos os lances legais e jogava fora 89% deles. A poda de futilidade executava cada lance só para saber se dava xeque, e desfazia na hora 34% dos lances executados.

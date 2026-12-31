@@ -13,9 +13,9 @@ Atualizado em 2026-12-30. **Retomar pela seção 3.**
 
 ## 2. Estado atual
 
-- **31/12, tarde: A e B integrados na branch `mapinguari-v2/busca-ab` (sai de `mapinguari-v2/pesquisa-bmi2`), sem merge.** Só capturas na quiescência e xeque testado antes de jogar. Mesma busca, +14,6% a +16,0% de velocidade no EPYC da Astra, inclusive no WebAssembly. Números, limites e volta: `docs/adr/0010-so-capturas-na-quiescencia-e-xeque-antes-de-jogar.md`.
+- **31/12, tarde: A e B integrados na `main` (branch `mapinguari-v2/busca-ab`).** Só capturas na quiescência e xeque testado antes de jogar. Mesma busca, +14,6% a +16,0% de velocidade no EPYC da Astra, inclusive no WebAssembly. Números, limites e volta: `docs/adr/0010-so-capturas-na-quiescencia-e-xeque-antes-de-jogar.md`.
   - **Conferido aqui:** `bench` 79631, `ctest` 15/15 no genérico e no BMI2, equivalência com 0 divergências, posição disputada igual até D21.
-  - **Falta:** merge na `main` (pedir aval); recompilar o WebAssembly (sem compilador neste PC) e só então o site pode ganhar isto; velocidade no i3, Ryzen e Android; PGO com BMI2.
+  - **Falta:** recompilar o WebAssembly (sem compilador neste PC) e só então o site pode ganhar isto; velocidade no i3, Ryzen e Android; PGO com BMI2.
   - **Anotado para depois (Astra):** nos níveis por tempo, o contador de nós do site pode mostrar menos que o total, porque usa a última linha emitida. Não afeta o lance.
 - **31/12: pesquisa PEXT/PDEP (artigo de Sturtevant).** Relatório e patches: `docs/research/pext-pdep-sturtevant/`. Nada novo com PEXT vale a pena; os dois protótipos que saíram dela são os A e B acima. O usuário pediu para não rodar benchmarks neste PC: a Astra mede no EPYC. A `main` já tem o BMI2 (PR #18). O site segue com a G2.
 - **30/12, noite: motor BMI2 opcional (PEXT/PDEP de 16 bits), na `main` desde 31/12 (branch `mapinguari-v2/bmi2`).** Saiu da `main` já com a G3 (PR #17, `7d0e83d`). Decisão, números e volta: `docs/adr/0009-pext-pdep-de-16-bits-no-motor-bmi2.md`. Site, WebAssembly, rede, busca e níveis não mudaram; nada foi publicado.
