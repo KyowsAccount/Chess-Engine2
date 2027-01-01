@@ -9,7 +9,7 @@ mkdir -p build-wasm
 cmake -DENTRADA=engine/nets/mapinguari-g3.mnue -DSAIDA=build-wasm/gerado/rede_embutida.h -P engine/cmake/embutir.cmake
 # -msimd128 dobra a velocidade da conta da rede (mesmos lances e nós). Em troca, pede Chrome 91, Firefox 89 ou Safari 16.4;
 # nos mais antigos o app avisa que o motor não carregou (app/src/main.js).
-# No Windows, sem pacote do sistema: CXX, SYSROOT e TARGET apontam para o wasi-sdk (docs/ambiente.md).
+# Para o site, CXX, SYSROOT e TARGET apontam para o wasi-sdk (docs/ambiente.md): sai uns 17% mais rápido que com o clang 18.
 "${CXX:-clang++-18}" --target="${TARGET:-wasm32-wasi}" --sysroot="${SYSROOT:-/usr}" -stdlib=libc++ -std=c++17 -O2 -flto -DNDEBUG -msimd128 \
   -fno-exceptions -fno-rtti -Wall -Wextra -mexec-model=reactor \
   -Wl,--no-entry -Wl,--strip-all -Wl,-z,stack-size=8388608 -Wl,--initial-memory=33554432 \

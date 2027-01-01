@@ -2,7 +2,7 @@
 
 Passagem de bastão entre sessões e entre computadores. **A parte de cima (até "Histórico") é o estado atual e vale mais que qualquer coisa escrita abaixo dela.** O histórico fica guardado porque registra medições, tentativas e motivos; trechos dele estão vencidos.
 
-Atualizado em 2026-12-30. **Retomar pela seção 3.**
+Atualizado em 2027-01-01. **Retomar pela seção 3.**
 
 ## 1. Objetivo
 
@@ -13,9 +13,16 @@ Atualizado em 2026-12-30. **Retomar pela seção 3.**
 
 ## 2. Estado atual
 
+- **01/01, feito na nuvem, com aval: site publicado com a G3, os 12 bots e a busca A e B.** Branch `claude/fervent-hawking-q60ryq`. Para voltar atrás: `b511260` (G2).
+  - **Compilador importa:** o mesmo código sai uns 17% mais rápido com o wasi-sdk 35 do que com o clang 18 do Ubuntu. Usar sempre o wasi-sdk no site (`docs/ambiente.md`).
+  - **Velocidade no Node da nuvem** (6 posições, profundidade 12, 12 rodadas intercaladas): +21% sobre o `engine.wasm` da G3 que estava na `main`, com a mesma nota, os mesmos nós e a mesma linha.
+  - **Site novo contra o da G2, Chromium imitando um Pixel 7 na nuvem** (6 posições, 5 rodadas): rótulo mediano 254 × 252 ms, p95 812 × 755; em 0,3 s, profundidade média 14,0 × 13,3.
+  - **Conferido:** `ctest` 15/15, `test_wasm` 46, unitários sem falha, telas 102, 42, 36, 14 e 25 sem falha.
+  - **Não testado:** Android e iPhone de verdade (o usuário decidiu publicar sem esse teste). O Forte e o Máximo jogam por tempo e agora calculam mais: os Elos deles são de antes da busca A e B.
+
 - **31/12, tarde: A e B integrados na `main` (branch `mapinguari-v2/busca-ab`).** Só capturas na quiescência e xeque testado antes de jogar. Mesma busca, +14,6% a +16,0% de velocidade no EPYC da Astra, inclusive no WebAssembly. Números, limites e volta: `docs/adr/0010-so-capturas-na-quiescencia-e-xeque-antes-de-jogar.md`.
   - **Conferido aqui:** `bench` 79631, `ctest` 15/15 no genérico e no BMI2, equivalência com 0 divergências, posição disputada igual até D21.
-  - **Falta:** recompilar o WebAssembly (sem compilador neste PC) e só então o site pode ganhar isto; velocidade no i3, Ryzen e Android; PGO com BMI2.
+  - **Falta:** velocidade no i3, Ryzen e Android; PGO com BMI2.
   - **Anotado para depois (Astra):** nos níveis por tempo, o contador de nós do site pode mostrar menos que o total, porque usa a última linha emitida. Não afeta o lance.
 - **31/12: pesquisa PEXT/PDEP (artigo de Sturtevant).** Relatório e patches: `docs/research/pext-pdep-sturtevant/`. Nada novo com PEXT vale a pena; os dois protótipos que saíram dela são os A e B acima. O usuário pediu para não rodar benchmarks neste PC: a Astra mede no EPYC. A `main` já tem o BMI2 (PR #18). O site segue com a G2.
 - **30/12, noite: motor BMI2 opcional (PEXT/PDEP de 16 bits), na `main` desde 31/12 (branch `mapinguari-v2/bmi2`).** Saiu da `main` já com a G3 (PR #17, `7d0e83d`). Decisão, números e volta: `docs/adr/0009-pext-pdep-de-16-bits-no-motor-bmi2.md`. Site, WebAssembly, rede, busca e níveis não mudaram; nada foi publicado.
@@ -26,7 +33,7 @@ Atualizado em 2026-12-30. **Retomar pela seção 3.**
   - **Voltar:** compilar sem a opção. Cópia da wiki antes desta tarefa: `Downloads\bmi2-revisao\backup-wiki`.
   - **Falta:** com o Roblox fechado, repetir a série PGO das posições novas em D11 e medir D12 (paradas porque o jogo abriu); medir no Ryzen 5 5600X (Zen 3); recompilar o WebAssembly (o wasi-sdk não está neste PC; o código dele não mudou).
 
-- **30/12: rede `G3-192 (40M) (E19-parcial)` no motor nativo e no WebAssembly, na branch `mapinguari-v2/g3`. O SITE NO AR AINDA É O DA G2 (`b511260`).** Treino, seleção e calibração da Astra; revisão e integração aqui. Decisão e números: `docs/adr/0008-rede-g3-192-no-motor-e-no-site.md`. A `g2` continua em `engine/nets/`; cópia do site no ar em `Downloads\g3-revisao\backup-g2` (fora do git).
+- **30/12: rede `G3-192 (40M) (E19-parcial)` no motor nativo e no WebAssembly, na branch `mapinguari-v2/g3`. No site desde 01/01.** Treino, seleção e calibração da Astra; revisão e integração aqui. Decisão e números: `docs/adr/0008-rede-g3-192-no-motor-e-no-site.md`. A `g2` continua em `engine/nets/`; cópia do site no ar em `Downloads\g3-revisao\backup-g2` (fora do git).
   - **12 bots próprios:** entram Primeiros Passos (90 ±90) e Aprendiz (310 ±80). Os Elos são a estimativa interna da Astra, usada como veio, a pedido do usuário: não refazer. Método em `tools/medicoes/niveis.md`, seção 8.
   - **Falha do Hash: causa provável, corrigida.** Parar a busca leva 0,3 ms; o atraso era zerar à mão 337 MB ao trocar a tabela quatro vezes. Agora usa `calloc`: 114 → 3,6 ms neste i3, e voltar para Hash 16 libera a memória (263 → 7 MB; antes ficava presa). Mesmos nós. Teste novo `hash_menor_devolve_a_memoria`, que falhava antes. A falha original da Astra (mais de 4 s) **não foi reproduzida**; aqui o pior caso foi 137 ms.
   - **Conferido no Windows (i3-9100):** `ctest` 14/14, UCI 44/44, `bench` 79631, `test_wasm` 46/46, unitários sem falha; telas `e2e` 102, `e2e_site` 36, `e2e_analise` 42 e `e2e_stockfish` 14 sem falha. `e2e_falhas` falhou em "mapinguari analisando: aprofunda" **com o Roblox aberto**: a G2 do ar, na mesma carga, também deu 0 em 2 de 3 rodadas (a G3 deu 1, 2 e 3). Repetida depois: 25 de 25.
@@ -74,7 +81,7 @@ Atualizado em 2026-12-30. **Retomar pela seção 3.**
 - **25/12, SPRT da fase 1 (passo B) terminou sem ganho:** H0 aceito, −10 ±14 Elo em 1294 partidas a 8+0,08. A nós fixos (5000 por lance, 3000 partidas) a busca nova ganha +67 ±11, mas calcula 22% menos posições por segundo (1,43 contra 1,83 milhão): é melhor por nó e perde a vantagem no relógio (a velocidade explica ao menos parte; o resto não foi medido). Logs: `tools/medicoes/logs/passo-b-*.log`. Uma partida interrompida se retoma com `fastchess -config file=config.json` na raiz.
 - **No ar:** `c7e67e4` (branch `claude/fervent-hawking-q60ryq`, pasta `/docs`), publicado e conferido em 24/12: os arquivos iguais aos do commit, uma partida Máximo × Super Grande Mestre no Chrome e as telas em 844×390 e 390×844 sem erro. Para voltar atrás: `37ad581`.
 - **Branch de trabalho:** `mapinguari-v2/fases-3-4-6`, juntada na `main` em 28/12 (com aval).
-- **Motor:** avaliação por rede NNUE `g3` embutida, no nativo e no WebAssembly (o site no ar ainda tem a `g2`). O Elo ≈ 2730 ±43 (escada do Stockfish 19) é da `g1`; a `g2` e a `g3` não foram medidas nela.
+- **Motor:** avaliação por rede NNUE `g3` embutida, no nativo e no WebAssembly (no site desde 01/01). O Elo ≈ 2730 ±43 (escada do Stockfish 19) é da `g1`; a `g2` e a `g3` não foram medidas nela.
 - **Site:** 10 níveis do Mapinguari (490 a 2810) e, só no site, níveis do Stockfish 19 lite (2000 a 3070 e sem limite); análise que sobe de 12 a 18 com a posição parada; rótulos; importação de PGN, Lichess e Chess.com; explorador e armadilhas; tema claro e escuro.
 - **Elos de Forte (2680) e Máximo (2810) são de uma versão anterior** (o uso do tempo mudou, e agora eles também pensam na vez do adversário). A tela avisa. O usuário decidiu não remedir.
 - **Publicado em 24/12 (parte 3):** (a) rótulos sem fila atrás do lance do motor; (b) Forte, Máximo e Stockfish sem limite pensam na vez do adversário; (c) o olho não se sobrepõe mais ao texto nem pula entre um lance e outro; (d) itens 1 a 6 da auditoria de Safari e celular.
@@ -129,13 +136,13 @@ Sem gradiente de enfeite, brilho colorido, emoji, caixa alta espaçada, itálico
 
 ## 3. Próximo passo e pendências
 
-**Próximo (30/12):** o usuário abre `Downloads\g3-revisao\teste-celular-G2-G3.html` no Android e manda o resultado. Se a G3 não travar nem ficar bem mais lenta, publicar (`git push origin HEAD:claude/fervent-hawking-q60ryq`) e conferir no ar. Para voltar atrás: `b511260`.
+**Próximo (01/01):** o usuário joga uma partida no celular dele, no site publicado. Se travar ou ficar lento, voltar para `b511260`.
 
 - Manter mudança de busca separada de troca de rede.
 
 Pendentes:
 
-1. **Buraco entre o Casual (1680) e o Avançado (2620):** falta um nível no meio.
+1. **Buraco entre o Casual (1680) e o Avançado (2620):** falta um nível no meio. O usuário deixou para depois (01/01).
 2. **50 milhões de posições:** ideia do usuário para mais tarde. O `datagen` agora rotula com a `g3`; os 30 milhões da `g2` foram rotulados com a `g1`.
 3. Ideias de velocidade não feitas: segundo Worker para rotular partida importada; compilar o wasm uma vez só.
 4. Dados locais: `build/dados` (texto 1,8 GB e `treino.npz` 2,2 GB); disco quase cheio.

@@ -61,7 +61,7 @@ Em partidas, com o mesmo motor (`296dab4`) dos dois lados, 4+0,04, livro `8moves
 
 São partidas entre versões do próprio motor, que costumam exagerar a diferença contra outros adversários. Partidas com mais tempo por lance não foram medidas.
 
-O motor do site e do app (WebAssembly) passou a usar a G2 em 28/12, antes desta migração. Contra o motor do site anterior (g1, sem as mudanças táticas na busca): +269 ±53 em 200 partidas a 100 ms por lance (`tools/medicoes/logs/fase3-wasm-g2-contra-site-antigo-100ms-s1.log`). Os Elos dos níveis ainda não foram medidos de novo.
+O motor do site e do app (WebAssembly) passou a usar a G2 em 28/12, e a G3 em 01/01/2027. Contra o motor do site anterior (g1, sem as mudanças táticas na busca): +269 ±53 em 200 partidas a 100 ms por lance (`tools/medicoes/logs/fase3-wasm-g2-contra-site-antigo-100ms-s1.log`).
 
 ## mapinguari-g1.mnue (primeira geração)
 

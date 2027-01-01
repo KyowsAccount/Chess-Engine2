@@ -32,7 +32,7 @@ Ganho de velocidade sobre o motor anterior, com IC de 95% por blocos. Refiz a co
 Velocidade no i3, no Ryzen e no Android; PGO junto com BMI2; Elo. O ganho em % vale para o EPYC.
 
 ## Consequências
-- O site só recebe isto quando o WebAssembly for recompilado (clang 18 ou wasi-sdk) e publicado.
+- No site desde 2027-01-01, compilado com o wasi-sdk 35: +21% de velocidade no Node da nuvem sobre o motor anterior, com os mesmos nós. Com o clang 18 o ganho quase some (+3%).
 - **Voltar:** `git revert` do commit que integrou este ADR.
 
 Dados brutos e relatório da Astra: `docs/research/dados/busca-ab/series.zip`. Análise de origem: `docs/research/pext-pdep-sturtevant/relatorio.md`.

@@ -36,13 +36,15 @@ O `Makefile` procura em `$(TOOLS)`, que no Windows é `%USERPROFILE%/Tools`. Par
 | `wac.epd` (*Win At Chess*, 300 posições táticas, para o teste de fumaça da seção 5) | cópia fixada no commit `b7942c1` | `https://raw.githubusercontent.com/lithander/MinimalChessEngine/b7942c1ed22d2486f5a7e01d9a0f4d822059e8b3/MinimalChessBoard/wac.epd` (repositório MIT; byte a byte igual à de `kervinck/floyd`) | `9bfb7b42cf5bbc7f3d60ff767ca3be460e0ae4d9110ef9a71ddf0bd7071d4d46` (22.862 bytes) | `Tools/wac/` |
 | wasi-sdk 35.0 (só para o site: compila o motor para WebAssembly) | `wasi-sdk-35` (publicada em 2026-12-11) | `https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-35/wasi-sdk-35.0-x86_64-windows.tar.gz` | `1b7b1a913800d15a033e70ec0d2ea5809023e683e08d0d57fd88c752545935ab` (674.205.817 bytes) | `Tools/wasi-sdk/` (extrair) |
 
-**Motor em WebAssembly no Windows** (não precisa de Linux; no Git Bash, da raiz do projeto):
+**Motor em WebAssembly para o site** (sempre com o wasi-sdk: o clang 18 do Ubuntu passa nos testes, mas o motor sai uns 17% mais lento). No Windows, no Git Bash, da raiz do projeto:
 
 ```bash
 S=$(cygpath -m "$HOME/Tools/wasi-sdk/wasi-sdk-35.0-x86_64-windows")
 CXX="$S/bin/clang++.exe" SYSROOT="$S/share/wasi-sysroot" TARGET=wasm32-wasip1 bash engine/wasm/build.sh
-node --no-warnings engine/wasm/test_wasm.mjs   # 40 verificações, 0 falhas
+node --no-warnings engine/wasm/test_wasm.mjs   # 46 verificações, 0 falhas
 ```
+
+No Linux, o pacote é `wasi-sdk-35.0-x86_64-linux.tar.gz`, na mesma página (SHA-256 `92848e3c1e3ba924d88489232ab916af7e7ff143ae9dd5f0e437ee0ba4e88d72`, calculado no arquivo baixado), e o compilador é `$S/bin/clang++`.
 
 Pastas esperadas pelo `Makefile` (Windows): `Tools/fastchess/fastchess-windows-x86-64/fastchess.exe`, `Tools/stockfish19/stockfish/stockfish-windows-x86-64-universal.exe`, `Tools/books/UHO_Lichess_4852_v1.epd`, `Tools/books/8moves_v3.pgn`. Confira o Stockfish com `printf 'uci\nquit\n' | <stockfish> | grep "id name"`: tem que dizer `Stockfish 19`.
 
@@ -50,7 +52,7 @@ Pastas esperadas pelo `Makefile` (Windows): `Tools/fastchess/fastchess-windows-x
 
 ```bash
 mingw32-make bench        # tem que imprimir 79631 nodes desde a rede g3, com a rede embutida (era 3324716 no HEAD da `fase-2` e 7620255 na Fase 0, `66cbe2f`; o número independe da máquina, os nós por segundo não, e **muda a cada ideia de busca aceita**: o valor vigente está no `HANDOFF.md`)
-mingw32-make test         # 14 de 14 testes
+mingw32-make test         # 15 de 15 testes
 mingw32-make perft-deep   # 5 de 5, cerca de 2 minutos
 ```
 

@@ -1,6 +1,6 @@
 # ADR 0008: rede G3-192 no motor e no site
 
-**Status:** aceito para o motor nativo em 2026-12-30; no site, depende da conferência num Android de verdade · **Quem decide:** usuário
+**Status:** aceito para o motor nativo em 2026-12-30 e publicado no site em 2027-01-01, a pedido do usuário, sem a conferência num Android de verdade · **Quem decide:** usuário
 
 ## Contexto
 A Astra treinou redes maiores com mais dados e entregou a **G3-192 (40M) (E19-parcial)**: 192 neurônios, 40 milhões de posições. A `g2` (128 neurônios, 30 milhões) está no motor e no site desde 28/12. O navegador tem menos fôlego que o PC, e uma rede maior custa tempo por posição.
