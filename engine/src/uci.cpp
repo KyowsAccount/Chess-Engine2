@@ -26,7 +26,11 @@ namespace chess {
 
 namespace {
 
+#ifdef CHESS_BMI2
+constexpr const char* ENGINE_NAME = "Mapinguari 0.5 BMI2";
+#else
 constexpr const char* ENGINE_NAME = "Mapinguari 0.5";
+#endif
 
 // Folga para o atraso de pipe e de processo entre o motor e quem o chama (opção "Move Overhead").
 constexpr int64_t DEFAULT_MOVE_OVERHEAD_MS = 30;

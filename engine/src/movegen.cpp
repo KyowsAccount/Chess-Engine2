@@ -10,7 +10,9 @@ namespace chess {
 //    (senão ele "esconderia" a casa atrás de si de uma torre que dá xeque).
 //  - En passant é o único lance que tira duas peças da mesma fileira de uma vez,
 //    então é verificado simulando o tabuleiro resultante.
-void generate_legal(const Position& pos, MoveList& list) {
+// CAPTURES: só capturas e promoções, para a quiescência fora de xeque.
+template <bool CAPTURES>
+static void generate(const Position& pos, MoveList& list) {
   list.count = 0;
 
   const Color us = pos.side_to_move();
@@ -33,7 +35,7 @@ void generate_legal(const Position& pos, MoveList& list) {
   }
 
   // Casas de destino aceitáveis para peças que não são o rei.
-  Bitboard target = ~0ULL;
+  Bitboard target = CAPTURES ? theirs : ~0ULL;
   if (checkers) {
     target = more_than_one(checkers) ? 0 : (Between[ksq][lsb(checkers)] | checkers);
   }
@@ -74,12 +76,13 @@ void generate_legal(const Position& pos, MoveList& list) {
   while (pawns) {
     const Square from = pop_lsb(pawns);
     const Bitboard pin_mask = (pinned & bit(from)) ? Line[from][ksq] : ~0ULL;
-    const Bitboard allowed = target & pin_mask;
+    const Bitboard allowed = (CAPTURES ? ~0ULL : target) & pin_mask;
+    if (CAPTURES && rank_of(from + up) != promo_rank && !(PawnAttacks[us][from] & (theirs | (ep != NO_SQUARE ? bit(ep) : 0)))) continue;
 
     const Square one = from + up;
     if (!(occ & bit(one))) {
-      if (allowed & bit(one)) add_pawn_move(from, one, false);
-      if (rank_of(from) == start_rank) {
+      if ((allowed & bit(one)) && (!CAPTURES || rank_of(one) == promo_rank)) add_pawn_move(from, one, false);
+      if (!CAPTURES && rank_of(from) == start_rank) {
         const Square two = one + up;
         if (!(occ & bit(two)) && (allowed & bit(two))) list.add(Move(from, two, DOUBLE_PUSH));
       }
@@ -98,7 +101,7 @@ void generate_legal(const Position& pos, MoveList& list) {
 
   // Rei (lances normais).
   const Bitboard occ_without_king = occ ^ bit(ksq);
-  Bitboard king_moves = KingAttacks[ksq] & ~ours;
+  Bitboard king_moves = KingAttacks[ksq] & (CAPTURES ? theirs : ~ours);
   while (king_moves) {
     const Square to = pop_lsb(king_moves);
     if (!(pos.attackers_to(to, occ_without_king) & theirs))
@@ -108,7 +111,7 @@ void generate_legal(const Position& pos, MoveList& list) {
   // Roque: sem xeque, casas entre rei e torre vazias, e o rei não passa nem
   // chega a casa atacada. (set_fen e do_move garantem rei e torre no lugar
   // sempre que o direito existe.)
-  if (!checkers) {
+  if (!CAPTURES && !checkers) {
     auto attacked = [&](Square s) { return (pos.attackers_to(s, occ) & theirs) != 0; };
     const int rights = pos.castling_rights();
     const Square base = us == WHITE ? 0 : 56;  // a1 ou a8
@@ -122,5 +125,8 @@ void generate_legal(const Position& pos, MoveList& list) {
       list.add(Move(base + 4, base + 2, QUEEN_CASTLE));
   }
 }
+
+void generate_legal(const Position& pos, MoveList& list) { generate<false>(pos, list); }
+void generate_captures(const Position& pos, MoveList& list) { generate<true>(pos, list); }
 
 }  // namespace chess

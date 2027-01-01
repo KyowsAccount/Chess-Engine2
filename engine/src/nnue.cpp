@@ -91,6 +91,7 @@ bool within(const std::vector<int16_t>& values, int limit) {
 
 }  // namespace
 
+#if !defined(__wasm__)
 std::string Network::load(const std::string& path) {
   std::ifstream in(path, std::ios::binary | std::ios::ate);
   if (!in) return "arquivo nao abre";
@@ -101,6 +102,7 @@ std::string Network::load(const std::string& path) {
   return load_bytes(bytes.data(), bytes.size());
 }
 
+#endif
 std::string Network::load_bytes(const uint8_t* data, size_t size) {
   if (size < HEADER + TRAILER || std::memcmp(data, "MNUE", 4) != 0) return "nao e um arquivo MNUE";
   if (read_le<uint32_t>(data + 4) != VERSION) return "versao desconhecida";

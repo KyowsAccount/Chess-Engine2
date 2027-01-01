@@ -1,0 +1,58 @@
+diff --git a/engine/src/position.cpp b/engine/src/position.cpp
+index ff5482e..edcb313 100644
+--- a/engine/src/position.cpp
++++ b/engine/src/position.cpp
+@@ -120,6 +120,20 @@ void Position::attach(const nnue::Network* net) {
+     if (board_[s] != NO_PIECE) net_->add(acc_, board_[s], s);
+ }
+ 
++bool Position::quiet_gives_check(Move m) const {
++  const Square ksq = king_square(~side_), from = m.from(), to = m.to();
++  const PieceType pt = type_of(board_[from]);
++  Bitboard occ = occupied() ^ bit(from) ^ bit(to);
++  Bitboard rooks = pieces(side_, ROOK) | pieces(side_, QUEEN), bishops = pieces(side_, BISHOP) | pieces(side_, QUEEN);
++  if (pt == PAWN && (PawnAttacks[side_][to] & bit(ksq))) return true;
++  if (pt == KNIGHT && (KnightAttacks[to] & bit(ksq))) return true;
++  if (pt == ROOK || pt == QUEEN) rooks ^= bit(from) ^ bit(to);
++  if (pt == BISHOP || pt == QUEEN) bishops ^= bit(from) ^ bit(to);
++  if (m.flags() == KING_CASTLE) { occ ^= bit(to + 1) ^ bit(to - 1); rooks ^= bit(to + 1) ^ bit(to - 1); }
++  if (m.flags() == QUEEN_CASTLE) { occ ^= bit(to - 2) ^ bit(to + 1); rooks ^= bit(to - 2) ^ bit(to + 1); }
++  return (rook_attacks(ksq, occ) & rooks) || (bishop_attacks(ksq, occ) & bishops);
++}
++
+ Bitboard Position::attackers_to(Square s, Bitboard occ) const {
+   return (PawnAttacks[BLACK][s] & pieces(WHITE, PAWN)) |
+          (PawnAttacks[WHITE][s] & pieces(BLACK, PAWN)) |
+diff --git a/engine/src/position.h b/engine/src/position.h
+index e82db45..579aa2b 100644
+--- a/engine/src/position.h
++++ b/engine/src/position.h
+@@ -49,6 +49,7 @@ class Position {
+   Bitboard attackers_to(Square s, Bitboard occ) const;
+ 
+   // O rei de quem joga está em xeque?
++  bool quiet_gives_check(Move m) const;  // lance quieto (sem captura nem promoção), antes de jogar
+   bool in_check() const { return (attackers_to(king_square(side_), occupied()) & pieces(~side_)) != 0; }
+ 
+   // O lance precisa ser legal na posição atual.
+diff --git a/engine/src/search.cpp b/engine/src/search.cpp
+index 56737c9..c62acb4 100644
+--- a/engine/src/search.cpp
++++ b/engine/src/search.cpp
+@@ -418,14 +418,13 @@ struct Searcher {
+       if (ply > 0 && !pv_node && !in_check && quiet && depth <= 8 && searched >= 3 + depth * depth && best > -MATE_BOUND)
+         continue;
+       played[ply] = m;
+-      pos.do_move(m, st);
+       // Futility: perto das folhas, com a avaliação bem abaixo de alpha, um quieto que não dá xeque não vai alcançá-lo.
+       // Mesmas guardas da LMP, e só depois de um lance buscado.
+       if (ply > 0 && !pv_node && !in_check && quiet && searched > 0 && depth <= 6 && std::abs(alpha) < MATE_BOUND &&
+-          static_eval + 100 + 90 * depth <= alpha && !pos.in_check()) {
+-        pos.undo_move(m, st);
++          static_eval + 100 + 90 * depth <= alpha && !pos.quiet_gives_check(m)) {
+         continue;
+       }
++      pos.do_move(m, st);
+       int score;
+       if (searched == 0) {
+         score = -negamax(depth - 1, -beta, -alpha, ply + 1, on_pv && m == pv_move);

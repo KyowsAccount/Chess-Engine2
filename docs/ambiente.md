@@ -17,6 +17,7 @@ Um PC por vez em cada branch. Antes de trocar de PC: `git push`; no outro, `git 
 | Para quê | Windows (usado aqui) | Linux |
 |---|---|---|
 | Compilar o motor | g++ 15.2 MinGW-w64 UCRT, CMake ≥ 3.16, Ninja | g++ ≥ 11, CMake, Ninja |
+| Motor BMI2, opcional (ADR 0009) | o mesmo, com `-DCHESS_BMI2=ON` numa pasta só para ele, como `build/bmi2`. Só para Intel a partir do Haswell e AMD a partir do Zen 3 | idem |
 | Rodar scripts e `make` | Git Bash, `mingw32-make` (do MinGW) | bash, make |
 | Teste `uci_robust.py` | Python 3 pelo comando `py` (o `python` da Microsoft Store não serve) | `python3` |
 
@@ -48,7 +49,7 @@ Pastas esperadas pelo `Makefile` (Windows): `Tools/fastchess/fastchess-windows-x
 ## 4. Conferir que o PC novo está igual
 
 ```bash
-mingw32-make bench        # tem que imprimir 92973 nodes desde `32ab4d1`, com a rede embutida (era 3324716 no HEAD da `fase-2` e 7620255 na Fase 0, `66cbe2f`; o número independe da máquina, os nós por segundo não, e **muda a cada ideia de busca aceita**: o valor vigente está no `HANDOFF.md`)
+mingw32-make bench        # tem que imprimir 79631 nodes desde a rede g3, com a rede embutida (era 3324716 no HEAD da `fase-2` e 7620255 na Fase 0, `66cbe2f`; o número independe da máquina, os nós por segundo não, e **muda a cada ideia de busca aceita**: o valor vigente está no `HANDOFF.md`)
 mingw32-make test         # 14 de 14 testes
 mingw32-make perft-deep   # 5 de 5, cerca de 2 minutos
 ```

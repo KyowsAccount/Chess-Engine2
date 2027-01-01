@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 mkdir -p build-wasm
 # A rede vai dentro do módulo, como no motor nativo.
-cmake -DENTRADA=engine/nets/mapinguari-g2.mnue -DSAIDA=build-wasm/gerado/rede_embutida.h -P engine/cmake/embutir.cmake
+cmake -DENTRADA=engine/nets/mapinguari-g3.mnue -DSAIDA=build-wasm/gerado/rede_embutida.h -P engine/cmake/embutir.cmake
 # -msimd128 dobra a velocidade da conta da rede (mesmos lances e nós). Em troca, pede Chrome 91, Firefox 89 ou Safari 16.4;
 # nos mais antigos o app avisa que o motor não carregou (app/src/main.js).
 # No Windows, sem pacote do sistema: CXX, SYSROOT e TARGET apontam para o wasi-sdk (docs/ambiente.md).

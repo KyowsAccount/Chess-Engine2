@@ -25,10 +25,25 @@ check('nível do Stockfish: grupo, sem livro, tempo por lance, UCI_Elo no limite
   doSf.length >= 5 && doSf.every(([, l]) => l.grupo === 'stockfish' && l.book === false && l.movetime > 0 && (l.uciElo ? l.uciElo >= 1320 && l.uciElo <= 3190 && l.elo.valor && l.elo.margem : !l.elo)), doSf.map(([k]) => k));
 check('nível do Stockfish compensa o lite (UCI_Elo do alvo + 95), menos o teto de 3190', doSf.filter(([, l]) => l.uciElo && l.uciElo < 3190).every(([, l]) => l.uciElo === l.elo.valor + 95), doSf.map(([k, l]) => [k, l.uciElo, l.elo && l.elo.valor]));
 check('Elo estimado aparece marcado', eloText({ elo: { valor: 500, margem: 190, estimado: true } }) === 'Elo ≈ 500 ±190 (estimado)');
-check('os níveis do Mapinguari avisam que o Elo é de uma versão anterior (falta medir com a rede atual); os do Stockfish não', Object.values(LEVELS).every((l) => !l.elo || (l.motor === 'stockfish') !== /versão anterior/.test(eloText(l))));
+check('12 níveis próprios estimados com a G3, sem aviso de versão anterior',
+  proprios.length === 12 && proprios.every(([, l]) => l.elo.estimado && !l.elo.anterior && l.elo.margem > 0 && !/versão anterior/.test(eloText(l))));
+check('os dois primeiros são mais acessíveis e preservam o Iniciante I',
+  proprios.slice(0, 3).map(([k]) => k).join(',') === 'passos,aprendiz,ini1' &&
+  LEVELS.passos.elo.valor < LEVELS.aprendiz.elo.valor && LEVELS.aprendiz.elo.valor < LEVELS.ini1.elo.valor &&
+  LEVELS.passos.erro === 0.74 && LEVELS.aprendiz.erro === 0.60 && LEVELS.ini1.erro === 0.46);
+check('em todo nível abaixo do Casual a base de busca é a do Casual', proprios.slice(0, 8).every(([, l]) =>
+  ['depth', 'multipv', 'margin', 'bookPlies'].every(k => l[k] === LEVELS.casual[k])));
+
 const legal = ['e2e4', 'd2d4', 'a2a3', 'h2h3'];
 const spy = () => { const calls = []; return { calls, analyze: async (...a) => { calls.push(a); return lines; } }; };
 (async () => {
+  for (const cfg of [LEVELS.passos, LEVELS.aprendiz]) {
+    const teste = async (xs, l = legal) => chooseEngineMove({ fen: '8/8/8/8/8/8/8/8 w - - 0 1', cfg,
+      legal: l, bookMoves: ['e2e4'], rng: () => xs.shift(), analyze: () => { throw new Error('não deveria buscar'); } });
+    check(cfg.nome + ' respeita o lance único', await teste([], ['h2h3']) === 'h2h3');
+    check(cfg.nome + ' sorteia antes de consultar o livro', await teste([cfg.erro - 1e-7, 0.99]) === 'h2h3');
+    check(cfg.nome + ' no limiar já usa o livro', await teste([cfg.erro, 0]) === 'e2e4');
+  }
   let s = spy();
   const inicio = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', lance7 = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 7';
   let m = await chooseEngineMove({ fen: inicio, cfg: { ...LEVELS.casual }, analyze: s.analyze, legal, bookMoves: ['h2h3'], rng: () => 0 });

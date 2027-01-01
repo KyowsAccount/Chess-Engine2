@@ -17,6 +17,7 @@ Magic BishopMagics[64];
 
 namespace {
 
+#ifndef CHESS_BMI2
 // Achados por busca aleatória de semente fixa; qualquer número errado aparece no perft.
 constexpr Bitboard RookMagicNumbers[64] = {
     0x3080004004603088ULL, 0x8080200082400094ULL, 0x0280200008100080ULL, 0x8180048008011000ULL,
@@ -55,7 +56,14 @@ constexpr Bitboard BishopMagicNumbers[64] = {
     0x0024880040429200ULL, 0x0020820408108100ULL, 0x0800842006020621ULL, 0x005002080104BA00ULL,
 };
 
-Bitboard slider_table[102400 + 5248];  // torres e bispos: a soma de 2^(casas que barram) das 64 casas
+#endif
+
+#ifdef CHESS_BMI2
+using SliderEntry = uint16_t;  // torre alcança até 14 casas e bispo até 13: cabem em 16 bits
+#else
+using SliderEntry = Bitboard;
+#endif
+SliderEntry slider_table[102400 + 5248];  // torres e bispos: a soma de 2^(casas que barram) das 64 casas
 
 // Gerador de números pseudoaleatórios (splitmix64) com semente fixa: as chaves são sempre as mesmas, então o hash de uma
 // posição é reproduzível entre execuções, entre o motor nativo e o WebAssembly.
@@ -113,7 +121,7 @@ void init_bitboards() {
   }
 
   // Tabelas das deslizantes: para cada casa, todas as combinações de bloqueadores.
-  Bitboard* next = slider_table;
+  SliderEntry* next = slider_table;
   for (const bool rook : {true, false}) {
     for (Square sqr = 0; sqr < 64; ++sqr) {
       const auto by_rays = [rook, sqr](Bitboard occ) {
@@ -126,12 +134,20 @@ void init_bitboards() {
                              ((0x8181818181818181ULL) & ~(0x0101010101010101ULL << file_of(sqr)));
       Magic& m = rook ? RookMagics[sqr] : BishopMagics[sqr];
       m.mask = by_rays(0) & ~edges;
+#ifdef CHESS_BMI2
+      m.rays = by_rays(0);
+#else
       m.magic = rook ? RookMagicNumbers[sqr] : BishopMagicNumbers[sqr];
       m.shift = 64 - popcount(m.mask);
+#endif
       m.table = next;
       Bitboard occ = 0;
       do {
+#ifdef CHESS_BMI2
+        next[_pext_u64(occ, m.mask)] = static_cast<uint16_t>(_pext_u64(by_rays(occ), m.rays));
+#else
         next[(occ * m.magic) >> m.shift] = by_rays(occ);
+#endif
         occ = (occ - m.mask) & m.mask;  // próxima combinação das casas da máscara
       } while (occ);
       next += 1 << popcount(m.mask);

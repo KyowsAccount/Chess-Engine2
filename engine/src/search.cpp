@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
+#include <memory>
 #include <vector>
 
 #include "eval.h"
@@ -39,7 +40,11 @@ class TranspositionTable {
     uint64_t entries = uint64_t(std::max(1, megabytes)) * 1024 * 1024 / sizeof(TTEntry);
     uint64_t pow2 = 1024;
     while (pow2 * 2 <= entries) pow2 *= 2;
-    table_.assign(pow2, TTEntry{});
+    // calloc: o sistema entrega páginas já zeradas (epoch 0 = vazia) sem percorrê-las, então a troca não atrasa o
+    // "readyok" com o computador ocupado. A tabela antiga sai antes, e diminuir o Hash devolve a memória.
+    table_.reset();
+    while (!(table_ = Table(static_cast<TTEntry*>(std::calloc(pow2, sizeof(TTEntry))))) && pow2 > 1024) pow2 /= 2;
+    if (!table_) std::abort();
     mask_ = pow2 - 1;
     epoch_ = 1;
   }
@@ -47,7 +52,7 @@ class TranspositionTable {
   void clear() {
     ensure();
     if (++epoch_ == 0) {  // deu a volta nos 256 valores: entradas muito antigas voltariam a valer, então apaga de verdade
-      std::fill(table_.begin(), table_.end(), TTEntry{});
+      std::fill_n(table_.get(), mask_ + 1, TTEntry{});
       epoch_ = 1;
     }
   }
@@ -81,10 +86,12 @@ class TranspositionTable {
 
  private:
   void ensure() {
-    if (table_.empty()) resize(TT_DEFAULT_MB);
+    if (!table_) resize(TT_DEFAULT_MB);
   }
 
-  std::vector<TTEntry> table_;
+  struct Free { void operator()(TTEntry* p) const { std::free(p); } };
+  using Table = std::unique_ptr<TTEntry[], Free>;
+  Table table_;
   uint64_t mask_ = 0;
   uint8_t epoch_ = 1;
   uint8_t age_ = 0;
@@ -294,7 +301,8 @@ struct Searcher {
     }
 
     MoveList list;
-    generate_legal(pos, list);
+    if (in_check) generate_legal(pos, list);
+    else generate_captures(pos, list);
     int scores[256];
     int n = 0;
     for (int i = 0; i < list.count; ++i) {
@@ -411,14 +419,13 @@ struct Searcher {
       if (ply > 0 && !pv_node && !in_check && quiet && depth <= 8 && searched >= 3 + depth * depth && best > -MATE_BOUND)
         continue;
       played[ply] = m;
-      pos.do_move(m, st);
       // Futility: perto das folhas, com a avaliação bem abaixo de alpha, um quieto que não dá xeque não vai alcançá-lo.
       // Mesmas guardas da LMP, e só depois de um lance buscado.
       if (ply > 0 && !pv_node && !in_check && quiet && searched > 0 && depth <= 6 && std::abs(alpha) < MATE_BOUND &&
-          static_eval + 100 + 90 * depth <= alpha && !pos.in_check()) {
-        pos.undo_move(m, st);
+          static_eval + 100 + 90 * depth <= alpha && !pos.quiet_gives_check(m)) {
         continue;
       }
+      pos.do_move(m, st);
       int score;
       if (searched == 0) {
         score = -negamax(depth - 1, -beta, -alpha, ply + 1, on_pv && m == pv_move);

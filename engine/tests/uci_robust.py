@@ -280,6 +280,35 @@ def setoption_hash_durante_busca(e):
     ok(e.alive() and e.ready(), "o motor não respondeu depois de mexer no Hash durante a busca")
 
 
+def memoria_mb(pid):
+    """Memória residente do processo, em MB; None onde não há como medir."""
+    if os.name != "nt":
+        try:
+            with open("/proc/%d/statm" % pid) as f:
+                return int(f.read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 2**20
+        except OSError:
+            return None
+    import ctypes
+    from ctypes import wintypes
+    campos = (ctypes.c_size_t * 10)()  # PROCESS_MEMORY_COUNTERS: o 3º campo de 8 bytes é o WorkingSetSize
+    k = ctypes.WinDLL("kernel32")
+    k.OpenProcess.restype = wintypes.HANDLE
+    k.K32GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD]
+    h = k.OpenProcess(0x1000, False, pid)
+    feito = k.K32GetProcessMemoryInfo(h, campos, 72)
+    k.CloseHandle(wintypes.HANDLE(h))
+    return campos[2] / 2**20 if feito else None
+
+
+def hash_menor_devolve_a_memoria(e):
+    # Trocar a tabela não pode percorrer a memória toda (era o que atrasava o readyok), nem guardar a tabela antiga.
+    for mb in (256, 16):
+        e.send("setoption name Hash value %d" % mb)
+    ok(e.ready(), "sem readyok")
+    usado = memoria_mb(e.p.pid)
+    ok(usado is None or usado < 100, "com Hash 16 o motor ocupa %s MB" % usado)
+
+
 def setoption_invalido(e):
     for cmd in ("setoption name Hash value abc", "setoption name Hash", "setoption name MultiPV value x",
                 "setoption name Foo value 1"):
@@ -345,11 +374,32 @@ def regra_peao_zera_o_relogio(e):
     ok(kind == "cp" and value >= 100, "um lance de peão zera o relógio: a nota não pode ser empate (%s %d)" % (kind, value))
 
 
-def regra_afogamento_nao_e_mate(e):
+def usar_g2(e):
+    arquivo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "nets", "mapinguari-g2.mnue")
+    e.send("setoption name EvalFile value %s" % arquivo)
+    ok(e.ready() and not e.mentions("info string erro"), "não carregou a G2")
+
+
+def regressao_g2_peoes(e):
+    # Preferência histórica da G2. A tabela KPvKP dá empate para os seis lances.
+    usar_g2(e)
     e.send("position fen 7k/7p/5K1P/8/8/8/8/8 w - - 0 1")
     e.send("go depth 4")
-    ok(e.bestmove() != "f6f7", "f6f7 afoga; não pode ser a escolha")
+    ok(e.bestmove() != "f6f7", "mudou a preferência histórica da G2 por evitar o afogamento")
     ok(score_of(e.last_info())[0] == "cp", "afogamento não vale mate")
+
+
+def regra_afogamento_nao_e_mate(e):
+    # Prove que a busca reconhece o afogamento, inclusive com a rede padrão.
+    e.send("position fen 7k/7p/5K1P/8/8/8/8/8 w - - 0 1")
+    e.send("go searchmoves f6f7 depth 4")
+    ok(e.bestmove() == "f6f7" and score_of(e.last_info()) == ("cp", 0), "afogamento deve valer zero")
+
+    # Aqui Dg6 e Df5 afogam, mas existem cinco mates imediatos (KQvK).
+    e.send("position fen 7k/5K2/8/6Q1/8/8/8/8 w - - 0 1")
+    e.send("go depth 4")
+    mates = ("g5g8", "g5g7", "g5h6", "g5h5", "g5h4")
+    ok(e.bestmove() in mates and score_of(e.last_info()) == ("mate", 1), "perdeu o mate em um")
 
 
 def regra_mate_vindo_da_tt(e):
@@ -385,11 +435,27 @@ def regra_cavalo_sozinho_empata(e):
 
 
 def regra_material_que_da_mate_nao_empata(e):
-    # Guarda contra uma regra de F9 exagerada: bispos de cores opostas (c1 escura, d1 clara) e dois cavalos ainda
-    # permitem mate, então a nota continua vencedora.
+    # Bispos de cores opostas. O tratamento especial de final deve reconhecer a vantagem.
+    kind, value = nota_de(e, "8/8/8/4k3/8/8/3K4/2BB4 w - - 0 1")
+    ok(kind == "cp" and value > 300, "não reconheceu a vitória dos dois bispos")
+
+    # Dois cavalos admitem mate, mas não forçam a vitória na posição aberta.
+    # Nesta posição KNNvK, só Cg6 dá mate. Se marcar o material como morto, não acha.
+    e.send("position fen 7k/5K2/5N2/4N3/8/8/8/8 w - - 0 1")
+    e.send("go depth 4")
+    ok(e.bestmove() == "e5g6" and score_of(e.last_info()) == ("mate", 1), "perdeu o mate dos cavalos")
+
+    # A posição do teste histórico é empate teórico. A busca não deve anunciar mate.
+    kind, _ = nota_de(e, "8/8/8/4k3/8/8/3K4/1N4N1 w - - 0 1")
+    ok(kind == "cp", "anunciou mate onde os dois cavalos não forçam vitória")
+
+
+def regressao_g2_material(e):
+    # Guarde a referência numérica da G2 sem impor a mesma calibração às demais redes.
+    usar_g2(e)
     for fen in ("8/8/8/4k3/8/8/3K4/2BB4 w - - 0 1", "8/8/8/4k3/8/8/3K4/1N4N1 w - - 0 1"):
         kind, value = nota_de(e, fen)
-        ok(kind == "cp" and value > 300, "material que dá mate não é empate: %s (%s %d)" % (fen, kind, value))
+        ok(kind == "cp" and value > 300, "mudou a referência de material da G2 em %s (%s %d)" % (fen, kind, value))
 
 
 def regra_cinquenta_lances_no_horizonte(e):
@@ -528,7 +594,7 @@ def rede_do_evalfile_entra_na_avaliacao(e):
 def rede_embutida_e_o_padrao(e):
     # Sem nenhum setoption, o motor avalia com a rede que vai dentro do executável: a mesma de engine/nets/.
     fen = "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"
-    arquivo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "nets", "mapinguari-g2.mnue")
+    arquivo = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "nets", "mapinguari-g3.mnue")
 
     def nota(*comandos):
         for comando in comandos:
@@ -551,9 +617,9 @@ def rede_embutida_e_o_padrao(e):
     ok(not e.mentions("info string erro"), "o motor reclamou da rede")
 
 
-TESTS = [rede_embutida_e_o_padrao, rede_do_evalfile_entra_na_avaliacao, fen_com_excesso_de_pecas, fen_com_byte_nulo, bom_antes_de_uci, go_com_argumento_ruim, go_nodes, go_mate, go_searchmoves,
+TESTS = [regressao_g2_peoes, regressao_g2_material, rede_embutida_e_o_padrao, rede_do_evalfile_entra_na_avaliacao, fen_com_excesso_de_pecas, fen_com_byte_nulo, bom_antes_de_uci, go_com_argumento_ruim, go_nodes, go_mate, go_searchmoves,
          go_movetime_enorme_nao_estoura, movetime_curto_nao_estoura_com_muitas_damas, relogio_de_300_ms_responde_rapido, limite_minusculo_devolve_lance_legal, go_ponder, bestmove_leva_o_lance_de_ponder_so_com_a_opcao, position_invalido, position_com_lance_em_maiusculas,
-         setoption_hash_durante_busca, setoption_invalido, opcoes_anunciadas, perft_com_limite, bench_determinista,
+         setoption_hash_durante_busca, hash_menor_devolve_a_memoria, setoption_invalido, opcoes_anunciadas, perft_com_limite, bench_determinista,
          regra_mate_no_lance_100, regra_peao_zera_o_relogio, regra_afogamento_nao_e_mate, regra_mate_vindo_da_tt,
          regra_bispo_sozinho_empata, regra_bispos_da_mesma_cor_empatam, regra_cavalo_sozinho_empata,
          regra_material_que_da_mate_nao_empata, regra_cinquenta_lances_no_horizonte,
